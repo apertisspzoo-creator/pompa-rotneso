@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-17T20:31:05Z",
-  "data_time": "2026-12-17T20:31:11Z",
+  "timestamp": "2026-12-17T20:33:01Z",
+  "data_time": "2026-12-17T20:33:06Z",
   "fresh": true,
   "TA": 2.9,
   "TR": 21.7,
-  "T5": 52.6,
+  "T5": 52.7,
   "TWwy1": null,
   "TWwy2": null,
   "TWW1": null,
@@ -51,7 +51,7 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 52.6
+      "value": 52.7
     },
     {
       "label": "TWout2_ac temp. wody",
