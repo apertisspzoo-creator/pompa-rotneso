@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-12-17T20:08:54Z",
+  "ta": null,
+  "twwy1": null,
+  "tww1": null,
+  "t5": null,
+  "td": null,
+  "rps": null,
+  "power_kw": null,
+  "flow_lh": null,
+  "invt_info": 0,
+  "raw_dp": {
+    "switch": true,
+    "temp_set": 50,
+    "temp_current": -20,
+    "mode": "auto"
+  }
+}

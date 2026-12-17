@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-12-17T20:08:54Z",
+  "raw": {
+    "result": [
+      {
+        "code": "switch",
+        "value": true
+      },
+      {
+        "code": "temp_set",
+        "value": 50
+      },
+      {
+        "code": "temp_current",
+        "value": -20
+      },
+      {
+        "code": "mode",
+        "value": "auto"
+      }
+    ],
+    "success": true,
+    "t": 1797538134495,
+    "tid": "af37b015fa5511f189cfca02e052db18"
+  }
+}
