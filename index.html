@@ -1890,6 +1890,8 @@ jobs:
       document.getElementById('customUrlGroup').classList.toggle('hidden', mode !== 'custom');
     }
 
+    const LIVE_URL = 'https://pompa-rotenso.apertisspzoo.workers.dev/';
+
     async function refreshFromCloud(manualClick = false) {
       const mode = document.getElementById('cloudModeSelect').value;
       const latestUrl = mode === 'custom' && document.getElementById('customLatestUrl').value.trim()
@@ -1900,29 +1902,36 @@ jobs:
         : './data/history.json';
 
       const statusEl = document.getElementById('cloudStatusText');
+      let liveOk = false;
+      if (mode !== 'custom') {
+        // 1) odczyt na żywo przez serwer Cloudflare (pyta pompę teraz)
+        statusEl.textContent = 'Pytam pompę o aktualne dane…';
+        statusEl.className = 'text-xs text-sky-300';
+        try {
+          const ctl = new AbortController();
+          const tm = setTimeout(() => ctl.abort(), 30000);
+          const resLive = await fetch(LIVE_URL, { cache: 'no-store', signal: ctl.signal });
+          clearTimeout(tm);
+          const liveJson = await resLive.json();
+          if (resLive.ok && !liveJson.error) {
+            showLatest(liveJson, true);
+            liveOk = true;
+            if (manualClick) showToast('Pobrano dane prosto z pompy.');
+          }
+        } catch (_) {}
+      }
       try {
+        if (liveOk) throw 'skip';
         const resL = await fetch(latestUrl + '?t=' + Date.now(), { cache: 'no-store' });
         if (resL.ok) {
           const latestJson = await resL.json();
-          if (simTimer) toggleSimulation();
-          currentData = {};
-          renderDashboard(latestJson);
-          setBadge('CHMURA 24/7', 'emerald');
-          const dt = latestJson.data_time || latestJson.timestamp;
-          const dtTxt = dt ? new Date(dt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-          const ageMin = dt ? Math.round((Date.now() - new Date(dt).getTime()) / 60000) : null;
-          const mod = latestJson.groups && latestJson.groups.module;
-          const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
-          statusEl.textContent = `Odczyt pompy: ${dtTxt}` + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt;
-          statusEl.className = (latestJson.fresh === false || (ageMin !== null && ageMin > 45)) ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
-          const lbl = document.getElementById('liveLabel');
-          if (lbl && dt) lbl.textContent = `POMPA ${new Date(dt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
-          if (manualClick) showToast('Pobrano najnowsze dane z chmury.');
+          showLatest(latestJson, false);
+          if (manualClick) showToast('Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.');
         } else if (manualClick) {
           throw new Error('Brak pliku latest.json na tym serwerze');
         }
       } catch (e) {
-        if (manualClick) {
+        if (e !== 'skip' && manualClick) {
           statusEl.textContent = 'Brak pliku w chmurze — używam presetów / danych przykładowych.';
           statusEl.className = 'text-xs text-orange-400';
           showToast('Nie znaleziono ./data/latest.json (tryb podglądu lokalnego).');
@@ -1941,6 +1950,23 @@ jobs:
           }
         }
       } catch (_) {}
+    }
+
+    function showLatest(latestJson, isLive) {
+          const statusEl = document.getElementById('cloudStatusText');
+          if (simTimer) toggleSimulation();
+          currentData = {};
+          renderDashboard(latestJson);
+          setBadge(isLive ? 'NA ŻYWO' : 'CHMURA 24/7', 'emerald');
+          const dt = latestJson.data_time || latestJson.timestamp;
+          const dtTxt = dt ? new Date(dt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+          const ageMin = dt ? Math.round((Date.now() - new Date(dt).getTime()) / 60000) : null;
+          const mod = latestJson.groups && latestJson.groups.module;
+          const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
+          statusEl.textContent = (isLive ? 'Na żywo z pompy: ' : 'Ostatni zapis z chmury: ') + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt;
+          statusEl.className = (latestJson.fresh === false || (ageMin !== null && ageMin > 45)) ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
+          const lbl = document.getElementById('liveLabel');
+          if (lbl && dt) lbl.textContent = `${isLive ? 'NA ŻYWO' : 'POMPA'} ${new Date(dt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
     }
 
     function applyPreset(key) {
