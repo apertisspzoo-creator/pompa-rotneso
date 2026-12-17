@@ -28,7 +28,7 @@ QUERIES = [(0x08, 0x00, 0x00)]     # status systemu - to samo zapytanie co aplik
 # Dane modułu (TWW1, TD, sprężarka, falownik...) pompa wysyła, gdy w aplikacji
 # otworzysz zakładkę "00#moduł"; skrypt zbiera je z logów urządzenia (3 h wstecz).
 RAW_LEN = 244                     # długość bloków raw tej pompy
-WAIT_S = 25                       # ile czekać na odpowiedź pompy
+WAIT_S = 30                       # ile czekać na odpowiedź pompy (s)
 
 os.makedirs("data", exist_ok=True)
 now = datetime.now(timezone.utc)
@@ -183,12 +183,43 @@ for q in QUERIES:
         debug["errors"].append(f"sendcommand page {page}: {e}")
     time.sleep(2)
 
-time.sleep(WAIT_S)
+def read_status():
+    r = cloud.getstatus(DEVICE_ID)
+    lst = r.get("result", []) if isinstance(r, dict) else []
+    return r, {it["code"]: it.get("value") for it in lst if "code" in it}
 
-# ------------------------------------------------------------- zbieranie bloków
-raw = cloud.getstatus(DEVICE_ID)
-status_list = raw.get("result", []) if isinstance(raw, dict) else []
-dp = {it["code"]: it.get("value") for it in status_list if "code" in it}
+
+def has_session(dpv, sess_list):
+    for code, v in dpv.items():
+        if code.startswith("mod_stat"):
+            b = b64(v)
+            if len(b) > 4 and b[0] == 2 and b[1:4].hex() in sess_list:
+                return True
+    return False
+
+
+# czekaj na odpowiedź pompy (sprawdzanie co 3 s, maks. WAIT_S); jeśli brak - ponów raz
+raw, dp = read_status()
+for attempt in range(2):
+    deadline = time.time() + WAIT_S
+    while time.time() < deadline and not has_session(dp, sessions):
+        time.sleep(3)
+        raw, dp = read_status()
+    if has_session(dp, sessions) or attempt == 1 or not sessions:
+        break
+    sess = secrets.token_bytes(3)
+    payload = (bytes([0x02]) + sess + bytes(QUERIES[0])).ljust(RAW_LEN, b"\x00")
+    try:
+        res = cloud.sendcommand(DEVICE_ID, {"commands": [{"code": QUERY_DP,
+                                "value": base64.b64encode(payload).decode()}]})
+        if res and res.get("success"):
+            sessions.append(sess.hex())
+            debug["query"].append({"page": "retry", "session": sess.hex(), "ok": True})
+    except Exception as e:  # noqa
+        debug["errors"].append(f"retry: {e}")
+time.sleep(4)   # pozostałe bloki odpowiedzi
+raw, dp = read_status()
+debug["got_response"] = has_session(dp, sessions)
 
 collected = []   # (czas_ms, kod, bajty)
 for code, v in dp.items():
