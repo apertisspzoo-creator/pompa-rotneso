@@ -169,6 +169,8 @@ function toValues(params) {
   return v;
 }
 
+const LOG_PAGES = 8;   // maks. stron logów (po 100 wpisów)
+const LOG_HOURS = 12;  // jak daleko wstecz szukać danych modułu
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -215,15 +217,26 @@ async function liveReading(env) {
   };
   for (const [c, v] of Object.entries(dp)) if (c.startsWith("mod_stat")) add(b64ToBytes(v), now);
 
-  // 4. dane modułu (z ostatniego otwarcia zakładki „00#moduł” w aplikacji) - z logów, 3 h
+  // 4. dane modułu (z ostatniego otwarcia zakładki „00#moduł” w aplikacji) - z logów, 12 h.
+  //    Logi idą od najnowszych, po 100 wpisów na stronę; każde zapytanie o status dokłada
+  //    kilkanaście wpisów, więc przewijamy strony, aż trafimy na bloki modułu (+1 strona zapasu).
   try {
     const codes = Array.from({ length: 16 }, (_, i) => `mod_stat_data_${String(i).padStart(2, "0")}`).join(",");
-    const logs = await tuya(env, "GET", `/v1.0/devices/${env.TUYA_DEVICE_ID}/logs`, {
-      token, query: { codes, end_time: now, query_type: 1, size: 100, start_time: now - 3 * 3600 * 1000, type: 7 },
-    });
-    for (const e of ((logs && logs.result && logs.result.logs) || [])) {
-      const b = b64ToBytes(e.value);
-      if (b.length > 6 && (b[6] === 0x06 || b[6] === 0x07)) add(b, e.event_time || 0);
+    let rowKey = null, extra = -1;
+    for (let page = 0; page < LOG_PAGES; page++) {
+      const query = { codes, end_time: now, query_type: 1, size: 100, start_time: now - LOG_HOURS * 3600 * 1000, type: 7 };
+      if (rowKey) query.start_row_key = rowKey;
+      const logs = await tuya(env, "GET", `/v1.0/devices/${env.TUYA_DEVICE_ID}/logs`, { token, query });
+      const res = (logs && logs.result) || {};
+      let found = false;
+      for (const e of (res.logs || [])) {
+        const b = b64ToBytes(e.value);
+        if (b.length > 6 && (b[6] === 0x06 || b[6] === 0x07)) { add(b, e.event_time || 0); found = true; }
+      }
+      if (found && extra < 0) extra = 1;
+      else if (extra > 0) extra--;
+      if (extra === 0 || !res.has_next || !res.next_row_key || res.next_row_key === rowKey) break;
+      rowKey = res.next_row_key;
     }
   } catch { /* dane modułu opcjonalne */ }
 
