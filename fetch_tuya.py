@@ -24,7 +24,8 @@ ACCESS_SECRET = os.environ["TUYA_ACCESS_SECRET"]
 DEVICE_ID = os.environ["TUYA_DEVICE_ID"]
 
 QUERY_DP = "sys_sta_cmd"          # "System status transmission command"
-QUERY_PAGES = [0x00, 0x01]        # 08 00 00 i 08 00 01 - tak jak aplikacja
+QUERIES = [(0x08, 0x00, 0x00),     # status systemu (jak aplikacja)
+           (0x00, 0x00, 0x00)]     # status modułu 00#
 RAW_LEN = 244                     # długość bloków raw tej pompy
 WAIT_S = 25                       # ile czekać na odpowiedź pompy
 
@@ -52,16 +53,19 @@ def utf16(b):
         return b.hex()
 
 
+UNITS = {0x01: "°C", 0x03: "A", 0x05: "bar", 0x08: "rps", 0x09: "rpm",
+         0x10: "step", 0x11: "V"}
+
+
 def decode_value(tag, val, strings):
-    """tag 01 0N -> liczba ze znakiem z N miejscami po przecinku,
-    tag ff fe -> odwołanie do tekstu (np. ON / OFF)."""
-    if tag[0] == 0x01:
-        n = int.from_bytes(val, "big", signed=True)
-        dec = tag[1]
-        return round(n / (10 ** dec), dec) if dec else n
+    """tag = (miejsca po przecinku, kod jednostki); ff fe = odwołanie do tekstu (ON/OFF)."""
     if tag == b"\xff\xfe":
         sid = int.from_bytes(val, "big")
         return strings.get(sid, f"#{sid}")
+    if tag[0] <= 4:
+        n = int.from_bytes(val, "big", signed=True)
+        dec = tag[0]
+        return round(n / (10 ** dec), dec) if dec else n
     return "raw:" + (tag + val).hex()
 
 
@@ -83,6 +87,21 @@ def parse_block(b):
                 blk["entries"].append({"tag": b[i:i + 2], "val": b[i + 2:i + 4],
                                        "label": utf16(b[i + 6:i + 6 + ln])})
                 i += 6 + ln
+        elif kind == 0x06:                     # opisy parametrów modułu (id, tekst)
+            while i + 4 <= len(b):
+                pid = int.from_bytes(b[i:i + 2], "big")
+                ln = int.from_bytes(b[i + 2:i + 4], "big")
+                if pid == 0 and ln == 0:
+                    break
+                blk["entries"].append({"pid": pid, "label": utf16(b[i + 4:i + 4 + ln])})
+                i += 4 + ln
+        elif kind == 0x07:                     # wartości modułu (id, 0000, typ, wartość)
+            while i + 8 <= len(b):
+                pid = int.from_bytes(b[i:i + 2], "big")
+                if pid in (0, 0xFFFF):
+                    break
+                blk["entries"].append({"pid": pid, "tag": b[i + 4:i + 6], "val": b[i + 6:i + 8]})
+                i += 8
         elif kind == 0x0D:                     # tabela tekstów
             while i + 4 <= len(b):
                 sid = int.from_bytes(b[i:i + 2], "big")
@@ -118,21 +137,37 @@ def summarize(blocks):
                 params.append({"label": e["label"].strip(),
                                "value": decode_value(e["tag"], e["val"], strings),
                                "tag": e["tag"].hex()})
+    # moduł: opisy (0x06) + wartości (0x07) po id parametru
+    mlabels = {}
+    for blk in blocks:
+        if blk["kind"] == 0x06:
+            for e in blk["entries"]:
+                mlabels[e["pid"]] = e["label"].strip()
+    for blk in blocks:
+        if blk["kind"] == 0x07:
+            for e in blk["entries"]:
+                lbl = mlabels.get(e["pid"])
+                if lbl:
+                    params.append({"label": lbl, "value": decode_value(e["tag"], e["val"], strings),
+                                   "unit": UNITS.get(e["tag"][1], ""),
+                                   "tag": e["tag"].hex(), "pid": e["pid"]})
     # bloki "same wartości" - dopasowanie po kolejności do opisów
     if values and params:
         flat = [e for blk in sorted(values, key=lambda x: (x["b4"], x["chunk"]))
                 for e in blk["entries"]]
-        if len(flat) == len(params):
-            for p, e in zip(params, flat):
+        sysp = [p for p in params if "pid" not in p]
+        if len(flat) == len(sysp):
+            for p, e in zip(sysp, flat):
                 p["value"] = decode_value(e["tag"], e["val"], strings)
     return params
 
 
 # ------------------------------------------------------------ zapytanie o status
 sessions = []
-for page in QUERY_PAGES:
+for q in QUERIES:
+    page = "%02x %02x %02x" % q
     sess = secrets.token_bytes(3)
-    payload = bytes([0x02]) + sess + bytes([0x08, 0x00, page])
+    payload = bytes([0x02]) + sess + bytes(q)
     payload = payload.ljust(RAW_LEN, b"\x00")
     cmd = {"commands": [{"code": QUERY_DP,
                          "value": base64.b64encode(payload).decode()}]}
@@ -169,7 +204,7 @@ try:
         code, val, t = e.get("code", ""), e.get("value"), e.get("event_time", 0)
         b = b64(val)
         log_view.append({"t": t, "type": e.get("event_id"), "code": code,
-                         "hex": b.rstrip(b"\x00").hex(" ")[:600]})
+                         "hex": b.rstrip(b"\x00").hex(" ")})
         if code.startswith(("mod_stat", "sys_stat")):
             collected.append((t, code, b))
     debug["log"] = sorted(log_view, key=lambda x: x["t"])
@@ -271,7 +306,8 @@ entry = {
     "SET_CWU": dp.get("temp_set"),
     "switch": dp.get("switch"),
     "mode": dp.get("mode"),
-    "params": [{"label": p["label"], "value": p["value"]} for p in params],
+    "params": [{"label": p["label"], "value": p["value"], "unit": p.get("unit", "")}
+               for p in params],
 }
 with open("data/latest.json", "w", encoding="utf-8") as f:
     json.dump(entry, f, ensure_ascii=False, indent=2)
