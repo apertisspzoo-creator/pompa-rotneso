@@ -24,8 +24,9 @@ ACCESS_SECRET = os.environ["TUYA_ACCESS_SECRET"]
 DEVICE_ID = os.environ["TUYA_DEVICE_ID"]
 
 QUERY_DP = "sys_sta_cmd"          # "System status transmission command"
-QUERIES = [(0x08, 0x00, 0x00),     # status systemu (jak aplikacja)
-           (0x08, 0x01, 0x00)]     # status modułu 00# (próba)
+QUERIES = [(0x08, 0x00, 0x00)]     # status systemu - to samo zapytanie co aplikacja
+# Dane modułu (TWW1, TD, sprężarka, falownik...) pompa wysyła, gdy w aplikacji
+# otworzysz zakładkę "00#moduł"; skrypt zbiera je z logów urządzenia (3 h wstecz).
 RAW_LEN = 244                     # długość bloków raw tej pompy
 WAIT_S = 25                       # ile czekać na odpowiedź pompy
 
@@ -195,8 +196,10 @@ for code, v in dp.items():
         collected.append((int(now.timestamp() * 1000), code, b64(v)))
 
 try:
-    start = int((time.time() - 15 * 60) * 1000)
-    logs = cloud.getdevicelog(DEVICE_ID, start=start, evtype="5,7", size=400)
+    start = int((time.time() - 3 * 3600) * 1000)
+    codes = ",".join(f"mod_stat_data_{i:02d}" for i in range(16))
+    logs = cloud.getdevicelog(DEVICE_ID, start=start, evtype=7, size=600,
+                              params={"codes": codes})
     entries = ((logs or {}).get("result") or {}).get("logs") or []
     debug["log_count"] = len(entries)
     log_view = []
@@ -298,6 +301,20 @@ for p in params:
 if vals["TA"] is None and vals["TA_SYS"] is not None:
     vals["TA"] = vals["TA_SYS"]
 
+# jeśli w tym przebiegu brak danych modułu - zostaw ostatnie znane (z ich czasem)
+MODULE_KEYS = ["TWwy1", "TWwy2", "TWW1", "FLOW", "PUMP_RPM", "PWM", "COMP", "FAN", "TD",
+               "TS", "TCS", "TF", "PRSd", "EEV", "SHPV", "TPRZECH", "INVT_KW", "INVT_I",
+               "INVT_V", "INVT_INFO", "PUMP_ERR", "PWM_IN", "WSSW", "TAFD", "COMP_SET",
+               "INVT_I_IN", "FAN_SET"]
+prev = {}
+if os.path.exists("data/latest.json"):
+    try:
+        with open("data/latest.json", "r", encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception:
+        prev = {}
+
+
 def group_info(ps):
     if not ps:
         return {"time": None, "fresh": False}
@@ -308,6 +325,13 @@ def group_info(ps):
 
 groups = {"system": group_info([p for p in params if "pid" not in p]),
           "module": group_info([p for p in params if "pid" in p])}
+if groups["module"]["time"] is None and (prev.get("groups") or {}).get("module", {}).get("time"):
+    for k in MODULE_KEYS:
+        if vals.get(k) is None and prev.get(k) is not None:
+            vals[k] = prev[k]
+    groups["module"] = {"time": prev["groups"]["module"]["time"], "fresh": False}
+    params += [dict(p, t=0, session="prev") for p in prev.get("params", [])
+               if p.get("label") not in {x["label"] for x in params} and "unit" in p and p.get("module")]
 debug["groups"] = groups
 
 entry = {
@@ -319,7 +343,8 @@ entry = {
     "SET_CWU": dp.get("temp_set"),
     "switch": dp.get("switch"),
     "mode": dp.get("mode"),
-    "params": [{"label": p["label"], "value": p["value"], "unit": p.get("unit", "")}
+    "params": [{"label": p["label"], "value": p["value"], "unit": p.get("unit", ""),
+                "module": ("pid" in p) or bool(p.get("module"))}
                for p in params],
 }
 with open("data/latest.json", "w", encoding="utf-8") as f:
