@@ -176,11 +176,11 @@ try:
 except Exception as e:  # noqa
     debug["errors"].append(f"getdevicelog: {e}")
 
-# historia poleceń (tylko publish) z 7 dni - diagnostyka formatu zapytań aplikacji
+# historia poleceń (tylko publish) z 3 godzin - diagnostyka formatu zapytań aplikacji
 try:
-    pub = cloud.getdevicelog(DEVICE_ID, start=-7, evtype=5, size=200)
+    pub = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 3 * 3600) * 1000), evtype=5, size=100)
     pl = ((pub or {}).get("result") or {}).get("logs") or []
-    debug["publish_7d"] = sorted([{"t": e.get("event_time", 0), "code": e.get("code"),
+    debug["publish_3h"] = sorted([{"t": e.get("event_time", 0), "code": e.get("code"),
                                    "from": e.get("event_from"),
                                    "hex": b64(e.get("value")).rstrip(b"\x00").hex(" ")[:200]}
                                   for e in pl], key=lambda x: x["t"])
