@@ -1,78 +1,306 @@
+"""
+Odczyt pompy Rotenso (Tuya, tryb DP Instruction).
+
+1. Wysyła do pompy wyłącznie zapytanie o status (DP sys_sta_cmd) - to samo,
+   które wysyła aplikacja Smart Life na ekranie "Zapytanie o status".
+   Skrypt NIGDY nie wysyła poleceń zmieniających ustawienia.
+2. Czeka na odpowiedź, zbiera bloki mod_stat_data_* (z logów urządzenia
+   i z bieżącego stanu), dekoduje je i zapisuje:
+   data/latest.json, data/history.json, data/history.csv, data/raw_debug.json
+"""
 import os
 import json
 import csv
+import time
+import base64
+import secrets
 from datetime import datetime, timezone
+
 import tinytuya
 
-REGION = os.environ.get("TUYA_REGION", "eu")
+REGION = os.environ.get("TUYA_REGION") or "eu"
 ACCESS_ID = os.environ["TUYA_ACCESS_ID"]
 ACCESS_SECRET = os.environ["TUYA_ACCESS_SECRET"]
 DEVICE_ID = os.environ["TUYA_DEVICE_ID"]
 
+QUERY_DP = "sys_sta_cmd"          # "System status transmission command"
+QUERY_PAGES = [0x00, 0x01]        # 08 00 00 i 08 00 01 - tak jak aplikacja
+RAW_LEN = 244                     # długość bloków raw tej pompy
+WAIT_S = 25                       # ile czekać na odpowiedź pompy
+
 os.makedirs("data", exist_ok=True)
+now = datetime.now(timezone.utc)
+now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+debug = {"timestamp": now_iso, "query": [], "errors": []}
 
-cloud = tinytuya.Cloud(
-    apiRegion=REGION,
-    apiKey=ACCESS_ID,
-    apiSecret=ACCESS_SECRET,
-    apiDeviceID=DEVICE_ID,
-)
+cloud = tinytuya.Cloud(apiRegion=REGION, apiKey=ACCESS_ID,
+                       apiSecret=ACCESS_SECRET, apiDeviceID=DEVICE_ID)
 
+
+# ---------------------------------------------------------------- dekodowanie
+def b64(v):
+    try:
+        return base64.b64decode(v) if isinstance(v, str) and v else b""
+    except Exception:
+        return b""
+
+
+def utf16(b):
+    try:
+        return b.decode("utf-16-be")
+    except Exception:
+        return b.hex()
+
+
+def decode_value(tag, val, strings):
+    """tag 01 0N -> liczba ze znakiem z N miejscami po przecinku,
+    tag ff fe -> odwołanie do tekstu (np. ON / OFF)."""
+    if tag[0] == 0x01:
+        n = int.from_bytes(val, "big", signed=True)
+        dec = tag[1]
+        return round(n / (10 ** dec), dec) if dec else n
+    if tag == b"\xff\xfe":
+        sid = int.from_bytes(val, "big")
+        return strings.get(sid, f"#{sid}")
+    return "raw:" + (tag + val).hex()
+
+
+def parse_block(b):
+    """Blok odpowiedzi: 02 | sesja(3) | b4 | część | typ | b7 | liczba | dane..."""
+    if len(b) < 9 or b[0] != 0x02:
+        return None
+    blk = {"session": b[1:4].hex(), "b4": b[4], "chunk": b[5], "kind": b[6],
+           "b7": b[7], "count": b[8], "entries": []}
+    i, kind = 9, b[6]
+    try:
+        if kind == 0x0C:                       # same wartości
+            while i + 4 <= len(b) and b[i:i + 2] != b"\xff\xff":
+                blk["entries"].append({"tag": b[i:i + 2], "val": b[i + 2:i + 4]})
+                i += 4
+        elif kind == 0x0B:                     # wartość + opis
+            while i + 6 <= len(b) and b[i:i + 2] != b"\xff\xff":
+                ln = int.from_bytes(b[i + 4:i + 6], "big")
+                blk["entries"].append({"tag": b[i:i + 2], "val": b[i + 2:i + 4],
+                                       "label": utf16(b[i + 6:i + 6 + ln])})
+                i += 6 + ln
+        elif kind == 0x0D:                     # tabela tekstów
+            while i + 4 <= len(b):
+                sid = int.from_bytes(b[i:i + 2], "big")
+                ln = int.from_bytes(b[i + 2:i + 4], "big")
+                if sid == 0 and ln == 0:
+                    break
+                blk["entries"].append({"sid": sid, "text": utf16(b[i + 4:i + 4 + ln])})
+                i += 4 + ln
+        else:
+            blk["hex"] = b.rstrip(b"\x00").hex(" ")
+    except Exception as e:  # noqa
+        blk["error"] = str(e)
+        blk["hex"] = b.rstrip(b"\x00").hex(" ")
+    return blk
+
+
+GLOBAL_STRINGS = {}
+
+
+def summarize(blocks):
+    """Łączy bloki jednej sesji w listę (opis, wartość)."""
+    strings = dict(GLOBAL_STRINGS)
+    for blk in blocks:
+        if blk["kind"] == 0x0D:
+            for e in blk["entries"]:
+                strings[e["sid"]] = e["text"]
+    params = []
+    titled = [x for x in blocks if x["kind"] == 0x0B]
+    values = [x for x in blocks if x["kind"] == 0x0C]
+    for group in (titled,):
+        for blk in sorted(group, key=lambda x: (x["b4"], x["chunk"])):
+            for e in blk["entries"]:
+                params.append({"label": e["label"].strip(),
+                               "value": decode_value(e["tag"], e["val"], strings),
+                               "tag": e["tag"].hex()})
+    # bloki "same wartości" - dopasowanie po kolejności do opisów
+    if values and params:
+        flat = [e for blk in sorted(values, key=lambda x: (x["b4"], x["chunk"]))
+                for e in blk["entries"]]
+        if len(flat) == len(params):
+            for p, e in zip(params, flat):
+                p["value"] = decode_value(e["tag"], e["val"], strings)
+    return params
+
+
+# ------------------------------------------------------------ zapytanie o status
+sessions = []
+for page in QUERY_PAGES:
+    sess = secrets.token_bytes(3)
+    payload = bytes([0x02]) + sess + bytes([0x08, 0x00, page])
+    payload = payload.ljust(RAW_LEN, b"\x00")
+    cmd = {"commands": [{"code": QUERY_DP,
+                         "value": base64.b64encode(payload).decode()}]}
+    try:
+        res = cloud.sendcommand(DEVICE_ID, cmd)
+        ok = bool(res and res.get("success"))
+        debug["query"].append({"page": page, "session": sess.hex(), "ok": ok,
+                               "msg": None if ok else (res or {}).get("Payload") or res})
+        if ok:
+            sessions.append(sess.hex())
+    except Exception as e:  # noqa
+        debug["errors"].append(f"sendcommand page {page}: {e}")
+    time.sleep(2)
+
+time.sleep(WAIT_S)
+
+# ------------------------------------------------------------- zbieranie bloków
 raw = cloud.getstatus(DEVICE_ID)
-now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-with open("data/raw_debug.json", "w", encoding="utf-8") as f:
-    json.dump({"timestamp": now_iso, "raw": raw}, f, ensure_ascii=False, indent=2)
-
 status_list = raw.get("result", []) if isinstance(raw, dict) else []
-dp = {item["code"]: item["value"] for item in status_list if "code" in item}
+dp = {it["code"]: it.get("value") for it in status_list if "code" in it}
 
-def pick(*keys, scale=1.0, default=None):
-    for k in keys:
-        if k in dp and dp[k] is not None:
-            try:
-                return round(float(dp[k]) * scale, 2)
-            except (ValueError, TypeError):
-                return dp[k]
-    return default
+collected = []   # (czas_ms, kod, bajty)
+for code, v in dp.items():
+    if code.startswith(("mod_stat", "sys_stat")):
+        collected.append((int(now.timestamp() * 1000), code, b64(v)))
+
+try:
+    start = int((time.time() - 15 * 60) * 1000)
+    logs = cloud.getdevicelog(DEVICE_ID, start=start, evtype="5,7", size=400)
+    entries = ((logs or {}).get("result") or {}).get("logs") or []
+    debug["log_count"] = len(entries)
+    log_view = []
+    for e in entries:
+        code, val, t = e.get("code", ""), e.get("value"), e.get("event_time", 0)
+        b = b64(val)
+        log_view.append({"t": t, "type": e.get("event_id"), "code": code,
+                         "hex": b.rstrip(b"\x00").hex(" ")[:600]})
+        if code.startswith(("mod_stat", "sys_stat")):
+            collected.append((t, code, b))
+    debug["log"] = sorted(log_view, key=lambda x: x["t"])
+except Exception as e:  # noqa
+    debug["errors"].append(f"getdevicelog: {e}")
+
+by_session = {}
+for t, code, b in collected:
+    blk = parse_block(b)
+    if not blk:
+        continue
+    key = (blk["session"], blk["b4"], blk["chunk"], blk["kind"])
+    cur = by_session.setdefault(blk["session"], {})
+    if key not in cur or cur[key][0] <= t:
+        cur[key] = (t, code, blk)
+
+for _s, _d in by_session.items():
+    for _k, (_t, _c, _blk) in _d.items():
+        if _blk["kind"] == 0x0D:
+            for _e in _blk["entries"]:
+                GLOBAL_STRINGS.setdefault(_e["sid"], _e["text"])
+
+debug["sessions_seen"] = {s: [f"{k[1]}/{k[2]}/0x{k[3]:02x}@{v[1]}" for k, v in d.items()]
+                          for s, d in by_session.items()}
+
+# preferuj nasze sesje, potem najnowsze
+params, data_time, used = [], None, []
+ordered = sessions + sorted(
+    [s for s in by_session if s not in sessions],
+    key=lambda s: max(v[0] for v in by_session[s].values()), reverse=True)
+merged = {}
+for s in ordered:
+    if s not in by_session:
+        continue
+    blocks = [v[2] for v in by_session[s].values()]
+    ps = summarize(blocks)
+    if not ps:
+        continue
+    used.append(s)
+    t = max(v[0] for v in by_session[s].values())
+    for p in ps:
+        if p["label"] not in merged:
+            merged[p["label"]] = dict(p, session=s, t=t)
+params = list(merged.values())
+if params:
+    data_time = datetime.fromtimestamp(max(p["t"] for p in params) / 1000,
+                                       timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+debug["used_sessions"] = used
+debug["fresh"] = any(p["session"] in sessions for p in params)
+
+# ------------------------------------------------------ mapowanie na interfejs
+MAP = [
+    ("TR ", "TR"), ("TA'", "TA_SYS"), ("TA ", "TA"), ("T5 ", "T5"),
+    ("TWout2", "TWOUT2"), ("TWW1", "TWW1"), ("TWwy1", "TWwy1"), ("TWwy2", "TWwy2"),
+    ("PUMPf.SET", "PUMP_RPM"), ("PUMPf.CUR", "FLOW"), ("PUMPf.PWM.OUT", "PWM"),
+    ("PUMPf.PWM.IN", "PWM_IN"), ("Kod błędu PUMPf.ERR", "PUMP_ERR"),
+    ("EEVm.CUR", "EEV"), ("Temp. lameli TF", "TF"), ("TD ", "TD"), ("TS ", "TS"),
+    ("TCS", "TCS"), ("Ciśnienie tłoczenia PRSd", "PRSd"), ("WSSW.EEVm", "WSSW"),
+    ("SHPV.EEVm", "SHPV"), ("temp. TAFD", "TAFD"), ("COMPf.SET", "COMP_SET"),
+    ("COMPf.CUR", "COMP"), ("INVT.Vout", "INVT_V"), ("INVT.I prąd wyjściowy", "INVT_I"),
+    ("Temp.T.PRZECH", "TPRZECH"), ("INVT.INFO", "INVT_INFO"),
+    ("INVT.I w prądzie", "INVT_I_IN"), ("INVT. Moc wyjściowa", "INVT_KW"),
+    ("FAN1.SET", "FAN_SET"), ("FAN1.CUR", "FAN"),
+    ("Wyjście S3V1", "S3V1"), ("Wyjście S3V2", "S3V2"), ("Wyjście S3V3", "S3V3"),
+]
+KEYS = ["TA", "TR", "T5", "TWwy1", "TWwy2", "TWW1", "FLOW", "PUMP_RPM", "PWM", "COMP",
+        "FAN", "TD", "TS", "TCS", "TF", "PRSd", "EEV", "SHPV", "TPRZECH", "INVT_KW",
+        "INVT_I", "INVT_V", "INVT_INFO", "PUMP_ERR", "S3V1", "S3V2", "S3V3",
+        "TA_SYS", "TWOUT2", "PWM_IN", "WSSW", "TAFD", "COMP_SET", "INVT_I_IN", "FAN_SET"]
+
+vals = {k: None for k in KEYS}
+for p in params:
+    for prefix, key in MAP:
+        if p["label"].startswith(prefix):
+            v = p["value"]
+            if key.startswith("S3V"):
+                v = (str(v).upper() == "ON")
+            vals[key] = v
+            break
+if vals["TA"] is None and vals["TA_SYS"] is not None:
+    vals["TA"] = vals["TA_SYS"]
 
 entry = {
-    "timestamp": now_iso,
-    "ta": pick("temp_ambient", "ta", "TA", "outside_temp"),
-    "twwy1": pick("temp_out", "twwy1", "TWwy1", "water_out_temp"),
-    "tww1": pick("temp_in", "tww1", "TWW1", "water_in_temp"),
-    "t5": pick("temp_dhw", "t5", "T5", "dhw_temp"),
-    "td": pick("temp_discharge", "td", "TD"),
-    "rps": pick("comp_freq", "comp_cur", "COMPf_CUR"),
-    "power_kw": pick("invt_power", "power", "cur_power"),
-    "flow_lh": pick("pump_flow", "flow", "PUMPf_CUR"),
-    "invt_info": pick("invt_info", "INVT_INFO", default=0),
-    "raw_dp": dp,
+    "timestamp": now_iso,          # kiedy działał automat
+    "data_time": data_time,        # kiedy pompa wysłała dane
+    "fresh": debug["fresh"],       # czy to odpowiedź na zapytanie z tego przebiegu
+    **vals,
+    "SET_CWU": dp.get("temp_set"),
+    "switch": dp.get("switch"),
+    "mode": dp.get("mode"),
+    "params": [{"label": p["label"], "value": p["value"]} for p in params],
 }
-
 with open("data/latest.json", "w", encoding="utf-8") as f:
     json.dump(entry, f, ensure_ascii=False, indent=2)
 
-history_path = "data/history.json"
+# ------------------------------------------------------------------- historia
+hist_path = "data/history.json"
 history = []
-if os.path.exists(history_path):
+if os.path.exists(hist_path):
     try:
-        with open(history_path, "r", encoding="utf-8") as f:
+        with open(hist_path, "r", encoding="utf-8") as f:
             history = json.load(f)
     except Exception:
         history = []
-
-history.append({k: v for k, v in entry.items() if k != "raw_dp"})
+# stare wpisy (z małych liter, bez danych) odrzucamy
+history = [h for h in history if "ts" in h]
+if params:
+    history.append({"ts": data_time or now_iso, "fresh": entry["fresh"],
+                    **{k: vals[k] for k in KEYS}})
 history = history[-2880:]
+with open(hist_path, "w", encoding="utf-8") as f:
+    json.dump(history, f, ensure_ascii=False, indent=1)
 
-with open(history_path, "w", encoding="utf-8") as f:
-    json.dump(history, f, ensure_ascii=False, indent=2)
-
-csv_fields = ["timestamp", "ta", "twwy1", "tww1", "t5", "td", "rps", "power_kw", "flow_lh", "invt_info"]
+csv_fields = ["ts", "fresh"] + KEYS
 with open("data/history.csv", "w", newline="", encoding="utf-8") as f:
-    writer = csv.DictWriter(f, fieldnames=csv_fields)
-    writer.writeheader()
+    w = csv.DictWriter(f, fieldnames=csv_fields, extrasaction="ignore")
+    w.writeheader()
     for row in history:
-        writer.writerow({k: row.get(k, "") for k in csv_fields})
+        w.writerow(row)
 
-print(f"Zapisano odczyt z {now_iso}. Liczba parametrów DP: {len(dp)}")
+# ------------------------------------------------------------------ diagnostyka
+debug["basic_dp"] = {k: dp.get(k) for k in ("switch", "temp_set", "temp_current", "mode")}
+debug["params"] = params
+for s, d in by_session.items():
+    for k, (t, code, blk) in d.items():
+        for e in blk.get("entries", []):
+            for kk in ("tag", "val"):
+                if isinstance(e.get(kk), bytes):
+                    e[kk] = e[kk].hex()
+with open("data/raw_debug.json", "w", encoding="utf-8") as f:
+    json.dump(debug, f, ensure_ascii=False, indent=1, default=str)
+
+print(f"{now_iso}: zapytania OK={sessions}, parametrów={len(params)}, "
+      f"świeże={debug['fresh']}, błędy={debug['errors']}")
