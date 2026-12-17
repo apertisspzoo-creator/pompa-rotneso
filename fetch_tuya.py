@@ -25,7 +25,7 @@ DEVICE_ID = os.environ["TUYA_DEVICE_ID"]
 
 QUERY_DP = "sys_sta_cmd"          # "System status transmission command"
 QUERIES = [(0x08, 0x00, 0x00),     # status systemu (jak aplikacja)
-           (0x00, 0x00, 0x00)]     # status modułu 00#
+           (0x08, 0x01, 0x00)]     # status modułu 00# (próba)
 RAW_LEN = 244                     # długość bloków raw tej pompy
 WAIT_S = 25                       # ile czekać na odpowiedź pompy
 
@@ -298,8 +298,21 @@ for p in params:
 if vals["TA"] is None and vals["TA_SYS"] is not None:
     vals["TA"] = vals["TA_SYS"]
 
+def group_info(ps):
+    if not ps:
+        return {"time": None, "fresh": False}
+    t = max(p["t"] for p in ps)
+    return {"time": datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "fresh": any(p["session"] in sessions for p in ps)}
+
+
+groups = {"system": group_info([p for p in params if "pid" not in p]),
+          "module": group_info([p for p in params if "pid" in p])}
+debug["groups"] = groups
+
 entry = {
     "timestamp": now_iso,          # kiedy działał automat
+    "groups": groups,              # czas i świeżość danych systemu i modułu
     "data_time": data_time,        # kiedy pompa wysłała dane
     "fresh": debug["fresh"],       # czy to odpowiedź na zapytanie z tego przebiegu
     **vals,

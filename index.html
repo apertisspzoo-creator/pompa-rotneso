@@ -1911,7 +1911,9 @@ jobs:
           const dt = latestJson.data_time || latestJson.timestamp;
           const dtTxt = dt ? new Date(dt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
           const ageMin = dt ? Math.round((Date.now() - new Date(dt).getTime()) / 60000) : null;
-          statusEl.textContent = `Odczyt pompy: ${dtTxt}` + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '');
+          const mod = latestJson.groups && latestJson.groups.module;
+          const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
+          statusEl.textContent = `Odczyt pompy: ${dtTxt}` + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt;
           statusEl.className = (latestJson.fresh === false || (ageMin !== null && ageMin > 45)) ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
           const lbl = document.getElementById('liveLabel');
           if (lbl && dt) lbl.textContent = `POMPA ${new Date(dt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
