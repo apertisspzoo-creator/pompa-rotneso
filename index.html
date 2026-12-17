@@ -1200,7 +1200,8 @@ jobs:
     let historyRange = '24h';
     let isRealCloudHistory = false;
 
-    const fmt = (v, d = 1) => Number(v ?? 0).toFixed(d);
+    const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(d);
+    const fr = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Math.round(v);
 
     // =========================================================================
     // 2. GENERATOR REALISTYCZNEJ HISTORII 24H (GDY BRAK PLIKU ./data/history.json)
@@ -1357,10 +1358,10 @@ jobs:
       document.getElementById('svgTd').textContent = `${fmt(d.TD)} °C`;
       document.getElementById('svgPrsd').textContent = `${fmt(d.PRSd)} bar`;
       document.getElementById('svgTcs').textContent = `${fmt(d.TCS)} °C`;
-      document.getElementById('svgInvtI').textContent = `${fmt(d.INVT_I)} A / ${Math.round(d.INVT_V || 0)} V`;
-      document.getElementById('svgEevStep').textContent = `${Math.round(d.EEV)} st`;
+      document.getElementById('svgInvtI').textContent = `${fmt(d.INVT_I)} A / ${fr(d.INVT_V || 0)} V`;
+      document.getElementById('svgEevStep').textContent = `${fr(d.EEV)} st`;
       document.getElementById('svgCompRps').textContent = fmt(d.COMP);
-      document.getElementById('svgFanRpm').textContent = `${Math.round(d.FAN)} rpm`;
+      document.getElementById('svgFanRpm').textContent = `${fr(d.FAN)} rpm`;
       document.getElementById('svgTprzech').textContent = `${fmt(d.TPRZECH)} °C`;
       document.getElementById('svgShpv').textContent = `${fmt(d.SHPV)} °C`;
 
@@ -1389,10 +1390,10 @@ jobs:
       document.getElementById('svgHydroLiq').textContent = `${fmt(d.TPRZECH)} °C`;
       document.getElementById('svgTww1').textContent = `${fmt(d.TWW1)} °C`;
       document.getElementById('svgDeltaT').textContent = `${fmt(deltaT)} K`;
-      document.getElementById('svgFlowLH').textContent = `${Math.round(d.FLOW)} L/H`;
+      document.getElementById('svgFlowLH').textContent = `${fr(d.FLOW)} L/H`;
       document.getElementById('svgFlowLmin').textContent = `${fmt(d.FLOW / 60)} L/min`;
-      document.getElementById('svgPwm').textContent = `${Math.round(d.PWM)}%`;
-      document.getElementById('svgPumpRpm').textContent = `${Math.round(d.PUMP_RPM)} rpm`;
+      document.getElementById('svgPwm').textContent = `${fr(d.PWM)}%`;
+      document.getElementById('svgPumpRpm').textContent = `${fr(d.PUMP_RPM)} rpm`;
 
       document.getElementById('ibhBox').setAttribute('stroke', isIbhOn ? '#ef4444' : '#475569');
       document.getElementById('ibhCoil').setAttribute('stroke', isIbhOn ? '#f87171' : '#64748b');
@@ -1443,19 +1444,19 @@ jobs:
       document.getElementById('mobTd').textContent = `${fmt(d.TD)} °C`;
       document.getElementById('mobPrsd').textContent = `${fmt(d.PRSd)} bar`;
       document.getElementById('mobTf').textContent = `${fmt(d.TF)} °C`;
-      document.getElementById('mobEevFan').textContent = `${Math.round(d.EEV)} / ${Math.round(d.FAN)}`;
+      document.getElementById('mobEevFan').textContent = `${fr(d.EEV)} / ${fr(d.FAN)}`;
       document.getElementById('mobInvt').textContent = `${fmt(d.INVT_KW, 2)} kW`;
       document.getElementById('mobValveBadge').textContent = isCO ? 'CO (S3V1 ON)' : 'CWU (S3V1 OFF)';
       document.getElementById('mobTwwy1').textContent = `${fmt(d.TWwy1)} °C`;
       document.getElementById('mobTww1').textContent = `${fmt(d.TWW1)} °C`;
       document.getElementById('mobT5').textContent = `${fmt(d.T5)} °C`;
-      document.getElementById('mobFlow').textContent = `${Math.round(d.FLOW)} L/H`;
+      document.getElementById('mobFlow').textContent = `${fr(d.FLOW)} L/H`;
       document.getElementById('mobTr').textContent = `${fmt(d.TR)} °C`;
       document.getElementById('mobIbh').textContent = isIbhOn ? 'ON' : 'OFF';
 
       // KPI
       document.getElementById('kpiPower').textContent = fmt(thermalPower, 2);
-      document.getElementById('kpiPowerSub').textContent = `${Math.round(d.FLOW)} L/H • ΔT ${fmt(deltaT)} K`;
+      document.getElementById('kpiPowerSub').textContent = `${fr(d.FLOW)} L/H • ΔT ${fmt(deltaT)} K`;
       document.getElementById('kpiElec').textContent = fmt(totalElec, 2);
       document.getElementById('kpiElecSub').textContent = `falownik ${fmt(d.INVT_KW, 2)} kW`;
 
@@ -1464,12 +1465,12 @@ jobs:
       copEl.className = `text-xl font-bold font-mono-num ${cop >= 4.0 ? 'text-emerald-400' : (cop >= 2.5 ? 'text-orange-400' : 'text-slate-400')}`;
 
       document.getElementById('kpiComp').textContent = fmt(d.COMP);
-      document.getElementById('kpiCompSub').textContent = `FAN ${Math.round(d.FAN)} rpm`;
+      document.getElementById('kpiCompSub').textContent = `FAN ${fr(d.FAN)} rpm`;
       document.getElementById('kpiTa').textContent = fmt(d.TA);
       document.getElementById('kpiTaSub').textContent = `Lamele TF ${fmt(d.TF)} °C`;
 
       const statusEl = document.getElementById('kpiStatus');
-      if (d.INVT_INFO !== 0 && d.INVT_INFO !== 7) {
+      if (d.INVT_INFO != null && d.INVT_INFO !== 0 && d.INVT_INFO !== 7) {
         statusEl.textContent = 'ALARM'; statusEl.className = 'text-xl font-bold text-red-400';
       } else if (!isCompRunning) {
         statusEl.textContent = 'STANDBY'; statusEl.className = 'text-xl font-bold text-purple-400';
@@ -1620,7 +1621,7 @@ jobs:
       });
 
       const line = (key, color) => {
-        const pts = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapY(pt[key]).toFixed(1)}`).join(' ');
+        const pts = data.map((pt, i) => (pt[key] == null ? null : `${mapX(i).toFixed(1)},${mapY(pt[key]).toFixed(1)}`)).filter(Boolean).join(' ');
         return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
       };
       html += line('T5', '#ef4444');
@@ -1667,7 +1668,7 @@ jobs:
         }
       });
 
-      const ptsComp = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYRight(pt.COMP).toFixed(1)}`).join(' ');
+      const ptsComp = data.map((pt, i) => (pt.COMP == null ? null : `${mapX(i).toFixed(1)},${mapYRight(pt.COMP).toFixed(1)}`)).filter(Boolean).join(' ');
       const ptsPow = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYLeft(pt.POWER_KW ?? 0).toFixed(1)}`).join(' ');
       const ptsCop = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYLeft(pt.COP ?? 0).toFixed(1)}`).join(' ');
 
@@ -1904,10 +1905,16 @@ jobs:
         if (resL.ok) {
           const latestJson = await resL.json();
           if (simTimer) toggleSimulation();
+          currentData = {};
           renderDashboard(latestJson);
           setBadge('CHMURA 24/7', 'emerald');
-          statusEl.textContent = `Połączono z chmurą (${new Date().toLocaleTimeString('pl-PL')})`;
-          statusEl.className = 'text-xs text-emerald-400';
+          const dt = latestJson.data_time || latestJson.timestamp;
+          const dtTxt = dt ? new Date(dt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+          const ageMin = dt ? Math.round((Date.now() - new Date(dt).getTime()) / 60000) : null;
+          statusEl.textContent = `Odczyt pompy: ${dtTxt}` + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '');
+          statusEl.className = (latestJson.fresh === false || (ageMin !== null && ageMin > 45)) ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
+          const lbl = document.getElementById('liveLabel');
+          if (lbl && dt) lbl.textContent = `POMPA ${new Date(dt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
           if (manualClick) showToast('Pobrano najnowsze dane z chmury.');
         } else if (manualClick) {
           throw new Error('Brak pliku latest.json na tym serwerze');
