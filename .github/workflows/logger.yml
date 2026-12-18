@@ -1,9 +1,16 @@
 name: Rotenso Tuya Logger
 
 on:
+  # Główny harmonogram: Cloudflare Worker co 15 minut (workflow_dispatch).
+  # Harmonogram GitHub zostaje jako zapas co godzinę, bo GitHub bywa opóźniony.
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
+
+# Jedno uruchomienie naraz, żeby dwa zapisy danych się nie zderzyły.
+concurrency:
+  group: logger
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -37,4 +44,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/
           git diff --staged --quiet || git commit -m "Aktualizacja danych pompy Rotenso"
+          git pull --rebase origin main
           git push

@@ -8,7 +8,16 @@
 //   TUYA_ACCESS_ID, TUYA_ACCESS_SECRET  - sekrety (wpisuje właściciel)
 //   TUYA_DEVICE_ID                      - numer pompy
 //   ALLOWED_ORIGIN                      - https://apertisspzoo-creator.github.io
+//   GH_TOKEN                            - sekret: token GitHub tylko do repo pompa-rotneso,
+//                                         uprawnienie Actions: Read and write (wpisuje właściciel)
+//
+// Harmonogram (Settings -> Trigger Events -> Cron Triggers): */15 * * * *
+// Co 15 minut Worker uruchamia w GitHub workflow loggera (logger.yml), bo
+// harmonogram GitHub Actions bywa opóźniany i pomijany. Worker sam nie pyta
+// wtedy pompy o nic - tylko prosi GitHub o uruchomienie loggera.
 
+const GH_REPO = "apertisspzoo-creator/pompa-rotneso";
+const GH_WORKFLOW = "logger.yml";
 const HOST = "https://openapi.tuyaeu.com";   // Central Europe Data Center
 const RAW_LEN = 244;
 const CACHE_SECONDS = 20;
@@ -310,5 +319,27 @@ export default {
       return new Response(JSON.stringify({ error: String(e && e.message || e) }),
         { status: 502, headers: { "content-type": "application/json", ...cors(env, origin) } });
     }
+  },
+
+  // Wywoływane przez Cron Trigger co 15 minut: uruchamia logger w GitHub Actions.
+  async scheduled(controller, env, ctx) {
+    if (!env.GH_TOKEN) { console.log("Brak sekretu GH_TOKEN - logger nie uruchomiony"); return; }
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.GH_TOKEN}`,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "pompa-rotenso-cron",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    if (r.status !== 204 && r.status !== 200) {
+      const txt = await r.text();
+      console.log(`GitHub odrzucił uruchomienie loggera: ${r.status} ${txt.slice(0, 300)}`);
+      throw new Error(`workflow_dispatch ${r.status}`);
+    }
+    console.log("Logger uruchomiony w GitHub Actions");
   },
 };
