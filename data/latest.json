@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-18T23:30:19Z",
+  "timestamp": "2026-12-18T23:45:24Z",
   "groups": {
     "system": {
-      "time": "2026-12-18T23:30:24Z",
+      "time": "2026-12-18T23:45:29Z",
       "fresh": true
     },
     "module": {
@@ -10,9 +10,9 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-18T23:30:24Z",
+  "data_time": "2026-12-18T23:45:29Z",
   "fresh": true,
-  "TA": 9.3,
+  "TA": 9.4,
   "TR": 23.8,
   "T5": 43.8,
   "TWwy1": 32.3,
@@ -39,7 +39,7 @@
   "S3V1": true,
   "S3V2": false,
   "S3V3": true,
-  "TA_SYS": 9.3,
+  "TA_SYS": 9.4,
   "TWOUT2": 32.9,
   "PWM_IN": 25.4,
   "WSSW": 2.0,
@@ -59,7 +59,7 @@
     },
     {
       "label": "TA' temp. otoczenia",
-      "value": 9.3,
+      "value": 9.4,
       "unit": "",
       "module": false
     },
