@@ -1,29 +1,17 @@
 {
- "timestamp": "2026-12-18T20:45:24Z",
+ "timestamp": "2026-12-18T21:00:25Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "ab27b9",
+   "session": "f07687",
    "ok": true,
    "msg": null
   }
  ],
  "errors": [],
  "got_response": true,
- "log_count": 108,
+ "log_count": 110,
  "log": [
-  {
-   "t": 1797616831211,
-   "type": 7,
-   "code": "mod_stat_data_01",
-   "hex": "02 4c d1 0c 01 00 0d 00 00 01 75 00 06 00 4f 00 46 00 46 01 74 00 04 00 4f 00 4e"
-  },
-  {
-   "t": 1797616832165,
-   "type": 7,
-   "code": "mod_stat_data_02",
-   "hex": "02 4c d1 0c 02 00 0b 08 07 01 01 00 ed 00 22 00 54 00 52 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 70 00 6f 00 6b 00 6f 00 6a 00 6f 00 77 00 61 01 01 00 5e 00 26 00 54 00 41 00 27 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 6f 00 74 00 6f 00 63 00 7a 00 65 00 6e 00 69 00 61 01 01 01 b0 00 18 00 54 00 35 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 43 00 57 00 55 01 01 01 e7 00 28 00 54 00 57 00 6f 00 75 00 74 00 32 00 5f 00 61 00 63 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 77 00 6f 00 64 00 79 ff fe 01 75 00 18 00 57 00 79 00 6a 01 5b 00 63 00 69 00 65 00 20 00 53 00 33 00 56 00 31 ff fe 01 75 00 18 00 57 00 79 00 6a 01 5b 00 63 00 69 00 65 00 20 00 53 00 33 00 56 00 32 ff ff"
-  },
   {
    "t": 1797616833210,
    "type": 7,
@@ -659,15 +647,33 @@
    "type": 7,
    "code": "mod_stat_data_06",
    "hex": "02 ab 27 b9 01 00 0c 08 07 01 01 00 ee 01 01 00 60 01 01 01 37 01 01 01 a7 ff fe 01 75 ff fe 01 75 ff fe 01 74 ff ff"
+  },
+  {
+   "t": 1797627627220,
+   "type": 7,
+   "code": "mod_stat_data_01",
+   "hex": "02 f0 76 87 01 00 0d 00 00 01 75 00 06 00 4f 00 46 00 46 01 74 00 04 00 4f 00 4e"
+  },
+  {
+   "t": 1797627628172,
+   "type": 7,
+   "code": "mod_stat_data_02",
+   "hex": "02 f0 76 87 02 00 0b 08 07 01 01 00 f7 00 22 00 54 00 52 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 70 00 6f 00 6b 00 6f 00 6a 00 6f 00 77 00 61 01 01 00 61 00 26 00 54 00 41 00 27 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 6f 00 74 00 6f 00 63 00 7a 00 65 00 6e 00 69 00 61 01 01 01 b5 00 18 00 54 00 35 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 43 00 57 00 55 01 01 02 04 00 28 00 54 00 57 00 6f 00 75 00 74 00 32 00 5f 00 61 00 63 00 20 00 74 00 65 00 6d 00 70 00 2e 00 20 00 77 00 6f 00 64 00 79 ff fe 01 75 00 18 00 57 00 79 00 6a 01 5b 00 63 00 69 00 65 00 20 00 53 00 33 00 56 00 31 ff fe 01 75 00 18 00 57 00 79 00 6a 01 5b 00 63 00 69 00 65 00 20 00 53 00 33 00 56 00 32 ff ff"
+  },
+  {
+   "t": 1797627628800,
+   "type": 7,
+   "code": "mod_stat_data_03",
+   "hex": "02 f0 76 87 02 01 0b 08 07 ff fe 01 74 00 18 00 57 00 79 00 6a 01 5b 00 63 00 69 00 65 00 20 00 53 00 33 00 56 00 33 ff ff"
+  },
+  {
+   "t": 1797627629512,
+   "type": 7,
+   "code": "mod_stat_data_04",
+   "hex": "02 f0 76 87 01 00 0c 08 07 01 01 00 f7 01 01 00 61 01 01 01 b5 01 01 02 04 ff fe 01 75 ff fe 01 75 ff fe 01 74 ff ff"
   }
  ],
  "publish_3h": [
-  {
-   "t": 1797616829444,
-   "code": "sys_sta_cmd",
-   "from": "cloud2cloud",
-   "hex": "02 4c d1 0c 08"
-  },
   {
    "t": 1797617726659,
    "code": "sys_sta_cmd",
@@ -739,20 +745,32 @@
    "code": "sys_sta_cmd",
    "from": "cloud2cloud",
    "hex": "02 ab 27 b9 08"
+  },
+  {
+   "t": 1797627626004,
+   "code": "sys_sta_cmd",
+   "from": "cloud2cloud",
+   "hex": "02 f0 76 87 08"
   }
  ],
  "sessions_seen": {
-  "ed356a": [
-   "2/1/0x0b@mod_stat_data_01",
-   "1/0/0x0c@mod_stat_data_02",
-   "2/0/0x0b@mod_stat_data_06",
-   "1/0/0x0d@mod_stat_data_05"
+  "f07687": [
+   "1/0/0x0d@mod_stat_data_01",
+   "2/0/0x0b@mod_stat_data_02",
+   "2/1/0x0b@mod_stat_data_03",
+   "1/0/0x0c@mod_stat_data_04"
   ],
   "ab27b9": [
-   "1/0/0x0d@mod_stat_data_03",
-   "2/0/0x0b@mod_stat_data_04",
    "2/1/0x0b@mod_stat_data_05",
-   "1/0/0x0c@mod_stat_data_06"
+   "1/0/0x0c@mod_stat_data_06",
+   "2/0/0x0b@mod_stat_data_04",
+   "1/0/0x0d@mod_stat_data_03"
+  ],
+  "ed356a": [
+   "1/0/0x0c@mod_stat_data_02",
+   "2/1/0x0b@mod_stat_data_01",
+   "2/0/0x0b@mod_stat_data_06",
+   "1/0/0x0d@mod_stat_data_05"
   ],
   "72db3b": [
    "1/0/0x0c@mod_stat_data_04",
@@ -890,12 +908,11 @@
   ],
   "4cd10c": [
    "1/0/0x0c@mod_stat_data_04",
-   "2/1/0x0b@mod_stat_data_03",
-   "2/0/0x0b@mod_stat_data_02",
-   "1/0/0x0d@mod_stat_data_01"
+   "2/1/0x0b@mod_stat_data_03"
   ]
  },
  "used_sessions": [
+  "f07687",
   "ab27b9",
   "ed356a",
   "72db3b",
@@ -922,7 +939,7 @@
  "fresh": true,
  "groups": {
   "system": {
-   "time": "2026-12-18T20:45:29Z",
+   "time": "2026-12-18T21:00:29Z",
    "fresh": true
   },
   "module": {
@@ -939,52 +956,52 @@
  "params": [
   {
    "label": "TR temp. pokojowa",
-   "value": 23.8,
+   "value": 24.7,
    "tag": "0101",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "TA' temp. otoczenia",
-   "value": 9.6,
+   "value": 9.7,
    "tag": "0101",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "T5 temp. CWU",
-   "value": 31.1,
+   "value": 43.7,
    "tag": "0101",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "TWout2_ac temp. wody",
-   "value": 42.3,
+   "value": 51.6,
    "tag": "0101",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "Wyjście S3V1",
    "value": "OFF",
    "tag": "fffe",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "Wyjście S3V2",
    "value": "OFF",
    "tag": "fffe",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "Wyjście S3V3",
    "value": "ON",
    "tag": "fffe",
-   "session": "ab27b9",
-   "t": 1797626729559
+   "session": "f07687",
+   "t": 1797627629512
   },
   {
    "label": "EEVm.CUR krok",
