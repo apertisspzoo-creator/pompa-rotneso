@@ -851,11 +851,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
-                <input id="bufG1Sup" type="number" step="0.5" value="30.0" oninput="evaluateBufferBalance()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG1Sup" type="text" inputmode="decimal" autocomplete="off" value="30,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
               <div>
                 <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
-                <input id="bufG1Ret" type="number" step="0.5" value="25.0" oninput="evaluateBufferBalance()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG1Ret" type="text" inputmode="decimal" autocomplete="off" value="25,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
             </div>
           </div>
@@ -865,11 +865,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
-                <input id="bufG2Sup" type="number" step="0.5" value="29.5" oninput="evaluateBufferBalance()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG2Sup" type="text" inputmode="decimal" autocomplete="off" value="29,5" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
               <div>
                 <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
-                <input id="bufG2Ret" type="number" step="0.5" value="25.0" oninput="evaluateBufferBalance()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG2Ret" type="text" inputmode="decimal" autocomplete="off" value="25,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
             </div>
           </div>
@@ -879,11 +879,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
-                <input id="bufG3Sup" type="number" step="0.5" value="30.0" oninput="evaluateBufferBalance()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG3Sup" type="text" inputmode="decimal" autocomplete="off" value="30,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
               <div>
                 <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
-                <input id="bufG3Ret" type="number" step="0.5" value="25.5" oninput="evaluateBufferBalance()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG3Ret" type="text" inputmode="decimal" autocomplete="off" value="25,5" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
             </div>
           </div>
@@ -1872,27 +1872,104 @@ jobs:
         </div>`).join('');
     }
 
+    // Pola bufora: przecinek lub kropka, puste pole = brak odczytu (nie 0).
+    const BUF_IDS = ['bufG1Sup', 'bufG1Ret', 'bufG2Sup', 'bufG2Ret', 'bufG3Sup', 'bufG3Ret'];
+    const BUF_NAMES = ['Piwnica', 'Piętro', 'Parter'];
+    function parseTempInput(el) {
+      const raw = String(el.value || '').trim().replace(',', '.');
+      if (raw === '') return null;
+      const v = Number(raw);
+      return (Number.isFinite(v) && v > -10 && v < 90) ? v : NaN;
+    }
+    function onBufferInput() {
+      try {
+        localStorage.setItem('rotenso_bufor', JSON.stringify(BUF_IDS.map(id => document.getElementById(id).value)));
+      } catch (e) {}
+      evaluateBufferBalance();
+    }
+    function loadBufferInputs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('rotenso_bufor') || 'null');
+        if (Array.isArray(saved) && saved.length === BUF_IDS.length) {
+          BUF_IDS.forEach((id, i) => { if (saved[i] != null) document.getElementById(id).value = saved[i]; });
+        }
+      } catch (e) {}
+    }
+
     function evaluateBufferBalance() {
       const supPC = currentData.TWwy1, retPC = currentData.TWW1;
       document.getElementById('bufRefSup').textContent = fmt(supPC);
       document.getElementById('bufRefRet').textContent = fmt(retPC);
-      const avgSup = ((+bufG1Sup.value || 0) + (+bufG2Sup.value || 0) + (+bufG3Sup.value || 0)) / 3;
-      const avgRet = ((+bufG1Ret.value || 0) + (+bufG2Ret.value || 0) + (+bufG3Ret.value || 0)) / 3;
-      const dropSup = supPC - avgSup, riseRet = retPC - avgRet;
       const box = document.getElementById('bufferVerdictBox');
-      if (dropSup >= 2.0) {
-        box.className = 'p-4 rounded-xl border bg-orange-500/10 border-orange-500/35';
-        box.innerHTML = `<div class="text-xs font-bold text-orange-300">⚠️ Bufor wychładza zasilanie (spadek śr. o ${fmt(dropSup)}°C)</div>
-          <p class="text-xs text-slate-300 mt-1">Grupy pompowe (${fmt(avgSup)}°C) ciągną więcej wody niż hydroboks (${Math.round(currentData.FLOW)} L/H) i zasysają chłodny powrót z dołu bufora. <strong>Zalecenie:</strong> obniż bieg na pompach za buforem.</p>`;
-      } else if (riseRet >= 2.0) {
-        box.className = 'p-4 rounded-xl border bg-sky-500/10 border-sky-500/35';
-        box.innerHTML = `<div class="text-xs font-bold text-sky-300">ℹ️ Nadmierne podmieszanie powrotu (TWW1 wyższe o ${fmt(riseRet)}°C)</div>
-          <p class="text-xs text-slate-300 mt-1">Pompy za buforem pracują wolniej niż hydroboks. Opcjonalnie lekko podnieś bieg, jeśli brakuje dogrzania.</p>`;
-      } else {
-        box.className = 'p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/35';
-        box.innerHTML = `<div class="text-xs font-bold text-emerald-300">✅ Idealny balans hydrauliczny bufora 100 L</div>
-          <p class="text-xs text-slate-300 mt-1">Średnie zasilanie grup (${fmt(avgSup)}°C) jest bliskie TWwy1 (${fmt(supPC)}°C), a powrót (${fmt(avgRet)}°C) zbliżony do TWW1 (${fmt(retPC)}°C).</p>`;
+
+      const vals = BUF_IDS.map(id => {
+        const el = document.getElementById(id);
+        const v = parseTempInput(el);
+        el.style.borderColor = Number.isNaN(v) ? '#ef4444' : '';
+        return v;
+      });
+      if (vals.some(v => Number.isNaN(v))) {
+        box.className = 'p-4 rounded-xl border bg-red-500/10 border-red-500/35';
+        box.innerHTML = `<div class="text-xs font-bold text-red-300">Błędna wartość w polu zaznaczonym na czerwono</div>
+          <p class="text-xs text-slate-300 mt-1">Wpisz temperaturę w °C, np. 25,5 albo 25.5.</p>`;
+        return;
       }
+      const groups = [0, 1, 2].map(i => ({ name: BUF_NAMES[i], sup: vals[2 * i], ret: vals[2 * i + 1] }));
+      const sups = groups.map(g => g.sup).filter(v => v != null);
+      const rets = groups.map(g => g.ret).filter(v => v != null);
+      const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+      const avgSup = avg(sups), avgRet = avg(rets);
+      const hasPC = Number.isFinite(Number(supPC)) && Number.isFinite(Number(retPC));
+      const dropSup = (hasPC && avgSup != null) ? supPC - avgSup : null;
+      const riseRet = (hasPC && avgRet != null) ? retPC - avgRet : null;
+
+      const rows = groups.map(g => {
+        const dt = (g.sup != null && g.ret != null) ? g.sup - g.ret : null;
+        let note = '';
+        if (dt != null && dt < 0) note = '<span class="text-red-300">powrót cieplejszy niż zasilanie – sprawdź odczyt</span>';
+        else if (dt != null && dt < 2) note = '<span class="text-sky-300">mała różnica – duży przepływ lub małe zapotrzebowanie</span>';
+        else if (dt != null && dt > 8) note = '<span class="text-orange-300">duża różnica – mały przepływ, rozważ wyższy bieg</span>';
+        return `<tr><td class="pr-3">${g.name}</td><td class="pr-3 text-red-300">${g.sup != null ? fmt(g.sup) : '—'}</td>
+          <td class="pr-3 text-sky-300">${g.ret != null ? fmt(g.ret) : '—'}</td><td class="pr-3 font-bold">${dt != null ? fmt(dt) + ' K' : '—'}</td><td>${note}</td></tr>`;
+      }).join('');
+
+      const msgs = [];
+      let level = 'ok';
+      if (!sups.length && !rets.length) {
+        level = 'info';
+        msgs.push('<div class="text-xs font-bold text-slate-200">Wpisz odczyty z termometrów grup</div>');
+      } else if (!hasPC) {
+        level = 'info';
+        msgs.push('<div class="text-xs font-bold text-slate-200">Brak odczytu TWwy1/TWW1 z pompy – nie da się porównać z buforem</div>');
+      } else {
+        if (dropSup != null && dropSup >= 2.0) {
+          level = 'warn';
+          msgs.push(`<div class="text-xs font-bold text-orange-300">⚠️ Bufor wychładza zasilanie (spadek śr. o ${fmt(dropSup)}°C)</div>
+            <p class="text-xs text-slate-300 mt-1">Grupy pompowe (zasilanie śr. ${fmt(avgSup)}°C) ciągną więcej wody niż hydroboks (${Math.round(currentData.FLOW || 0)} L/H) i zasysają chłodny powrót z dołu bufora. <strong>Zalecenie:</strong> obniż bieg na pompach za buforem.</p>`);
+        }
+        if (riseRet != null && riseRet >= 2.0) {
+          if (level === 'ok') level = 'info';
+          msgs.push(`<div class="text-xs font-bold text-sky-300 mt-1">ℹ️ Nadmierne podmieszanie powrotu (TWW1 wyższe o ${fmt(riseRet)}°C niż powrót grup)</div>
+            <p class="text-xs text-slate-300 mt-1">Pompy za buforem pracują wolniej niż hydroboks. Opcjonalnie lekko podnieś bieg, jeśli brakuje dogrzania.</p>`);
+        }
+        if (riseRet != null && riseRet <= -2.0) {
+          if (level === 'ok') level = 'info';
+          msgs.push(`<div class="text-xs font-bold text-sky-300 mt-1">ℹ️ Powrót grup (${fmt(avgRet)}°C) wyższy niż TWW1 (${fmt(retPC)}°C) o ${fmt(-riseRet)}°C</div>
+            <p class="text-xs text-slate-300 mt-1">Możliwe opóźnienie odczytu (pompa właśnie ruszyła lub stoi) albo niedokładny termometr. Porównuj w trakcie pracy sprężarki.</p>`);
+        }
+        if (!msgs.length) {
+          msgs.push(`<div class="text-xs font-bold text-emerald-300">✅ Dobry balans hydrauliczny bufora 100 L</div>
+            <p class="text-xs text-slate-300 mt-1">Zasilanie grup śr. ${fmt(avgSup)}°C vs TWwy1 ${fmt(supPC)}°C (różnica ${fmt(dropSup)}°C), powrót grup śr. ${fmt(avgRet)}°C vs TWW1 ${fmt(retPC)}°C (różnica ${fmt(riseRet)}°C).</p>`);
+        }
+      }
+      const cls = { ok: 'bg-emerald-500/10 border-emerald-500/35', warn: 'bg-orange-500/10 border-orange-500/35', info: 'bg-sky-500/10 border-sky-500/35' }[level];
+      box.className = 'p-4 rounded-xl border ' + cls;
+      const now = new Date().toLocaleTimeString('pl-PL');
+      box.innerHTML = msgs.join('') + `
+        <table class="mt-3 text-[11px] text-slate-300 font-mono-num"><thead><tr class="text-slate-500">
+          <th class="pr-3 text-left font-normal">Grupa</th><th class="pr-3 text-left font-normal">Zasil.</th><th class="pr-3 text-left font-normal">Powrót</th><th class="pr-3 text-left font-normal">ΔT</th><th class="text-left font-normal">Uwagi</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <p class="text-[10px] text-slate-500 mt-2">Przeliczono ${now}. Odczyty zapisują się w tej przeglądarce.</p>`;
     }
 
     // =========================================================================
@@ -2087,6 +2164,7 @@ jobs:
 
     window.addEventListener('DOMContentLoaded', () => {
       loadCloudSettings();
+      loadBufferInputs();
       cloudHistory = generateDemoHistory24h();
       switchTab('scada');
       applyPreset('co');
