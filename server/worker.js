@@ -273,6 +273,19 @@ async function liveReading(env) {
     } catch { /* zadana CWU opcjonalna */ }
   }
 
+  // 4c. bieżący stan obszaru 1 i CWU z zone1_func_info / dhw_func_info (tylko odczyt stanu).
+  //     Zadana w bajtach 14-15, włączenie w bajcie 5.
+  const funcInfo = (v) => {
+    const b = v ? b64ToBytes(v) : null;
+    if (!b || b.length < 30 || b[0] !== 1 || b[1] !== 1 || b[2] !== 1 || b[8] !== 2 || b[9] !== 1 || b[10] !== 2) return null;
+    const set = (b[14] << 8) | b[15];
+    return set >= 15 && set <= 80 ? { on: !!b[5], set } : null;
+  };
+  const zone1Info = funcInfo(dp.zone1_func_info);
+  const dhwInfo = funcInfo(dp.dhw_func_info);
+  let setCwuSrc = setCwu !== null ? "dhw_func_cmd" : null;
+  if (dhwInfo) { setCwu = dhwInfo.set; setCwuSrc = "dhw_func_info"; setCwuTime = iso(now); }
+
   // 5. złożenie wyniku: najpierw moja sesja, potem najnowsze
   const order = Object.keys(bySess).sort((a, c) =>
     (a === mySess ? -1 : c === mySess ? 1 : 0) ||
@@ -299,7 +312,10 @@ async function liveReading(env) {
     groups,
     ...toValues(params),
     SET_CWU: setCwu,
-    SET_CWU_SRC: setCwu !== null ? "dhw_func_cmd" : null,
+    SET_CWU_SRC: setCwuSrc,
+    SET_CO: zone1Info ? zone1Info.set : null,
+    SET_CO_SRC: zone1Info ? "zone1_func_info" : null,
+    ZONE1_ON: zone1Info ? zone1Info.on : null,
     SET_CWU_TIME: setCwuTime,
     switch: dp.switch ?? null,
     mode: dp.mode ?? null,
