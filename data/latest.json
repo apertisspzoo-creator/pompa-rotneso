@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-19T19:00:25Z",
+  "timestamp": "2026-12-19T19:15:26Z",
   "groups": {
     "system": {
-      "time": "2026-12-19T19:00:30Z",
+      "time": "2026-12-19T19:15:31Z",
       "fresh": true
     },
     "module": {
@@ -10,11 +10,11 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-19T19:00:30Z",
+  "data_time": "2026-12-19T19:15:31Z",
   "fresh": true,
   "TA": 11.9,
   "TR": 23.1,
-  "T5": 41.4,
+  "T5": 40.9,
   "TWwy1": 21.5,
   "TWwy2": 21.5,
   "TWW1": 21.5,
@@ -40,7 +40,7 @@
   "S3V2": false,
   "S3V3": true,
   "TA_SYS": 10.3,
-  "TWOUT2": 31.7,
+  "TWOUT2": 32.0,
   "PWM_IN": 25.4,
   "WSSW": 2.0,
   "TAFD": 7.2,
@@ -67,13 +67,13 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 41.4,
+      "value": 40.9,
       "unit": "",
       "module": false
     },
     {
       "label": "TWout2_ac temp. wody",
-      "value": 31.7,
+      "value": 32.0,
       "unit": "",
       "module": false
     },
