@@ -303,6 +303,31 @@ if "dhw_func_cmd" in func_dp:
     if set_cwu is not None:
         set_cwu_time = datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+# diagnostyka (tylko odczyt): wszystkie kody DP ze stanu urządzenia oraz raporty i polecenia
+# z 24 h inne niż status - do znalezienia pola z trybem obszaru 1 (krzywa / ręcznie)
+def dp_short(v):
+    if isinstance(v, str):
+        b = b64(v).rstrip(b"\x00")
+        return {"hex": b.hex(" ")[:240]} if b else {"str": v[:60]}
+    return v
+
+
+debug["all_dp"] = {k: dp_short(v) for k, v in dp.items() if not k.startswith("mod_stat_data")}
+try:
+    other = []
+    for ev in (7, 5):
+        ol = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 24 * 3600) * 1000),
+                                evtype=ev, size=500)
+        for e in ((ol or {}).get("result") or {}).get("logs") or []:
+            code = e.get("code") or ""
+            if code.startswith("mod_stat_data") or code == "sys_sta_cmd":
+                continue
+            other.append({"t": e.get("event_time", 0), "ev": ev, "from": e.get("event_from"),
+                          "code": code, "val": dp_short(e.get("value"))})
+    debug["other_24h"] = sorted(other, key=lambda x: x["t"])[-80:]
+except Exception as e:  # noqa
+    debug["errors"].append(f"other log: {e}")
+
 by_session = {}
 for t, code, b in collected:
     blk = parse_block(b)

@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070c12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pompa" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="ikony/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="ikony/favicon-32.png" />
+  <title>Rotenso Heatmi Split 8 kW — SCADA & Chmura 24/7</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #070c12;
+      --bg-card: #0d151f;
+      --border-card: #1b2b3c;
+      --text-main: #e6edf3;
+      --text-muted: #7d8590;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+      background-size: 24px 24px;
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Animacje SCADA */
+    @keyframes flowForward {
+      from { stroke-dashoffset: 32; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes compPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.35)); }
+      50% { filter: drop-shadow(0 0 18px rgba(249, 115, 22, 0.78)); }
+    }
+
+    .pipe-flow {
+      stroke-dasharray: 10 6;
+      animation: flowForward 1.05s linear infinite;
+    }
+    .pipe-flow-slow {
+      stroke-dasharray: 10 6;
+      animation: flowForward 1.6s linear infinite;
+    }
+    @keyframes ibhPulse {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45)); }
+      50% { filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.95)); }
+    }
+    .ibh-active { animation: ibhPulse 1.4s ease-in-out infinite; }
+    .pipe-paused {
+      animation-play-state: paused !important;
+      opacity: 0.16 !important;
+    }
+
+    .fan-blades {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin var(--fan-dur, 1.2s) linear infinite;
+    }
+    .fan-stopped { animation: none !important; }
+
+    .pump-rotor {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin var(--pump-dur, 0.9s) linear infinite;
+    }
+    .pump-stopped { animation: none !important; }
+
+    .comp-active { animation: compPulse 2.2s ease-in-out infinite; }
+
+    .scada-scroll::-webkit-scrollbar { height: 7px; width: 7px; }
+    .scada-scroll::-webkit-scrollbar-track { background: #070c12; }
+    .scada-scroll::-webkit-scrollbar-thumb { background: #1b2b3c; border-radius: 4px; }
+
+    /* Responsywność Desktop (Win11) vs Mobile (iPhone PWA < 900px) */
+    @media (max-width: 899px) {
+      .desktop-nav-tabs { display: none !important; }
+      .mobile-bottom-nav { display: flex !important; }
+      main { padding-bottom: 88px !important; }
+    }
+    @media (min-width: 900px) {
+      .mobile-bottom-nav { display: none !important; }
+      .mobile-view-switch { display: none !important; }
+      #mobileCardsContainer { display: none !important; }
+      #scadaDiagramContainer { display: block !important; }
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-sky-500/30">
+
+  <!-- ==================== GÓRNY PASEK NAWIGACJI (WIN11 + NAGŁÓWEK IPHONE) ==================== -->
+  <header class="sticky top-0 z-30 border-b border-[#1b2b3c] bg-[#070c12]/92 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+    <div class="max-w-[1740px] mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2.5">
+      <!-- Logo & Status -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-[#0d151f] border border-[#1b2b3c] flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100 truncate">ROTENSO HEATMI 8 kW</h1>
+            <span id="liveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
+              <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+              <span id="liveLabel">PRESET</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate hidden sm:block">
+            HES80X10 R14 + HES80X13i R14 • R32 • Bufor 100 L (3 obiegi) • CWU 300 L (3,3 m²)
+          </p>
+        </div>
+      </div>
+
+      <!-- 5 Zakładek Desktop (Win11) -->
+      <nav class="desktop-nav-tabs flex items-center gap-1 bg-[#0d151f] p-1 rounded-xl border border-[#1b2b3c]">
+        <button onclick="switchTab('scada')" data-tab="scada" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">SCADA</button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Historia 24/7</button>
+        <button onclick="switchTab('curve')" data-tab="curve" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Krzywa & Koszty</button>
+        <button onclick="switchTab('diag')" data-tab="diag" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Diagnostyka & Bufor</button>
+        <button onclick="switchTab('cloud')" data-tab="cloud" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Chmura 24/7</button>
+      </nav>
+
+      <!-- Prawa strona: Odśwież z chmury + Symulacja + Zegar -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="refreshFromCloud(true)" title="Pobierz najnowsze dane z chmury" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition-all">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/></svg>
+          <span class="hidden md:inline">Odśwież z chmury</span>
+        </button>
+        <button id="btnSimToggle" onclick="toggleSimulation()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0d151f] hover:bg-slate-800 text-slate-300 border border-[#1b2b3c] transition-all">
+          <span id="simDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span class="hidden sm:inline">Symulacja Live</span>
+          <span class="sm:hidden">Live</span>
+        </button>
+        <div id="clockDisplay" class="hidden xl:block text-xs font-mono-num text-slate-400 px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c]">--:--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== GŁÓWNA ZAWARTOŚĆ ==================== -->
+  <main class="flex-1 max-w-[1740px] w-full mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA 1: SCADA (NA ŻYWO)                                         -->
+    <!-- =================================================================== -->
+    <section id="tab-scada" class="tab-panel flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 bg-[#0d151f] p-1 rounded-xl border border-[#1b2b3c]">
+          <button id="btnPreset-co" onclick="applyPreset('co')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CO (Stabilne)</button>
+          <button id="btnPreset-defrost" onclick="applyPreset('defrost')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CO (Po defroście)</button>
+          <button id="btnPreset-cwu" onclick="applyPreset('cwu')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CWU (Szczyt)</button>
+          <button id="btnPreset-standby" onclick="applyPreset('standby')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Postój / Standby</button>
+        </div>
+
+        <!-- Przełącznik tylko dla iPhone (< 900px) -->
+        <div class="mobile-view-switch flex items-center gap-1 bg-[#0d151f] p-1 rounded-xl border border-[#1b2b3c]">
+          <button id="btnMobCards" onclick="setMobileView('cards')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Widok Kart</button>
+          <button id="btnMobScada" onclick="setMobileView('svg')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400">Schemat SVG</button>
+        </div>
+      </div>
+
+      <!-- WIDOK KART DLA IPHONE'A -->
+      <div id="mobileCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[#1b2b3c] pb-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Jednostka Zewnętrzna</h3>
+              <p class="text-[10px] text-slate-400">HES80X10 R14 • R32</p>
+            </div>
+            <span id="mobCompBadge" class="px-2 py-0.5 rounded-md text-xs font-bold font-mono-num bg-orange-500/15 text-orange-300 border border-orange-500/30">67.9 rps</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Powietrze TA</div>
+              <div id="mobTa" class="text-sm font-bold font-mono-num text-sky-300 mt-0.5">2.7 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Tłoczenie TD</div>
+              <div id="mobTd" class="text-sm font-bold font-mono-num text-red-400 mt-0.5">54.8 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Ciśn. PRSd</div>
+              <div id="mobPrsd" class="text-sm font-bold font-mono-num text-slate-100 mt-0.5">18.8 bar</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Lamele TF</div>
+              <div id="mobTf" class="text-sm font-bold font-mono-num text-cyan-400 mt-0.5">-2.9 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">EEV / FAN</div>
+              <div id="mobEevFan" class="text-xs font-bold font-mono-num text-emerald-400 mt-1">119 / 645</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Falownik</div>
+              <div id="mobInvt" class="text-sm font-bold font-mono-num text-sky-300 mt-0.5">1.58 kW</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[#1b2b3c] pb-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Hydrobox • CO • CWU</h3>
+              <p class="text-[10px] text-slate-400">HES80X13i R14 • Bufor 100 L • CWU 300 L</p>
+            </div>
+            <span id="mobValveBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">CO (S3V1 ON)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Zasilanie</div>
+              <div id="mobTwwy1" class="text-sm font-bold font-mono-num text-orange-400 mt-0.5">30.8 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Powrót</div>
+              <div id="mobTww1" class="text-sm font-bold font-mono-num text-sky-300 mt-0.5">25.7 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">CWU (T5)</div>
+              <div id="mobT5" class="text-sm font-bold font-mono-num text-red-400 mt-0.5">41.4 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Przepływ</div>
+              <div id="mobFlow" class="text-sm font-bold font-mono-num text-slate-100 mt-0.5">1619 L/H</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Pokój (TR)</div>
+              <div id="mobTr" class="text-sm font-bold font-mono-num text-slate-100 mt-0.5">21.5 °C</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[10px] text-slate-400">Grzałka IBH</div>
+              <div id="mobIbh" class="text-sm font-bold font-mono-num text-slate-400 mt-0.5">OFF</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GŁÓWNY SCHEMAT SCADA SVG (1440x740) -->
+      <div id="scadaDiagramContainer" class="scada-scroll w-full overflow-x-auto rounded-xl border border-[#1b2b3c] bg-[#070c12]/80 p-1 sm:p-2">
+        <svg id="scadaSvg" viewBox="0 0 1440 740" class="w-full min-w-[1040px] h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cwuGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.42" />
+              <stop offset="55%" stop-color="#f97316" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.28" />
+            </linearGradient>
+            <linearGradient id="bufGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f97316" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.28" />
+            </linearGradient>
+            <filter id="glowOrange" filterUnits="userSpaceOnUse" x="0" y="0" width="1500" height="800">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <filter id="glowRed" filterUnits="userSpaceOnUse" x="0" y="0" width="1500" height="800">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          <!-- 4 KARTY TŁA -->
+          <rect x="16" y="14" width="420" height="712" rx="14" fill="#0d151f" stroke="#1b2b3c" stroke-width="1.5" />
+          <text x="34" y="42" fill="#e6edf3" font-size="15" font-weight="700" letter-spacing="0.8">JEDNOSTKA ZEWNĘTRZNA</text>
+          <text x="34" y="60" fill="#7d8590" font-size="11.5" font-weight="500">Rotenso HEATMI SPLIT • HES80X10 R14 • 8 kW • R32</text>
+          <circle id="ledOdu" cx="414" cy="36" r="5.5" fill="#22c55e" />
+
+          <rect x="474" y="14" width="460" height="712" rx="14" fill="#0d151f" stroke="#1b2b3c" stroke-width="1.5" />
+          <text x="494" y="42" fill="#e6edf3" font-size="15" font-weight="700" letter-spacing="0.8">HYDROBOX</text>
+          <text x="494" y="60" fill="#7d8590" font-size="11.5" font-weight="500">HES80X13i R14 • grzałka IBH 9 kW (3×3 kW)</text>
+          <circle id="ledHydro" cx="912" cy="36" r="5.5" fill="#22c55e" />
+
+          <rect x="972" y="14" width="452" height="314" rx="14" fill="#0d151f" stroke="#1b2b3c" stroke-width="1.5" />
+          <text x="992" y="42" fill="#e6edf3" font-size="15" font-weight="700" letter-spacing="0.8">BUFOR 100 L • OBIEG CO (3 GRUPY)</text>
+          <text x="992" y="60" fill="#7d8590" font-size="11.5" font-weight="500">Sprzęgło hydrauliczne • Podłogówka bez mieszaczy</text>
+          <circle id="ledCo" cx="1402" cy="36" r="5.5" fill="#22c55e" />
+
+          <rect x="972" y="346" width="452" height="380" rx="14" fill="#0d151f" stroke="#1b2b3c" stroke-width="1.5" />
+          <text x="992" y="374" fill="#e6edf3" font-size="15" font-weight="700" letter-spacing="0.8">ZASOBNIK CWU 300 L</text>
+          <text x="992" y="392" fill="#7d8590" font-size="11.5" font-weight="500">Wężownica 3,3 m² • Pompa cyrkulacyjna</text>
+          <circle id="ledCwu" cx="1402" cy="368" r="5.5" fill="#22c55e" />
+
+          <!-- LINIE CHŁODNICZE R32 -->
+          <path d="M 192 456 L 192 384 L 450 384 L 450 184 L 560 184" fill="none" stroke="#451a1a" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeGas" d="M 192 456 L 192 384 L 450 384 L 450 184 L 560 184" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" filter="url(#glowRed)" />
+          <text x="455" y="295" fill="#f87171" font-size="10.5" font-weight="700" transform="rotate(-90 455 295)" letter-spacing="1">GAZ R32 ▲</text>
+
+          <path d="M 560 310 L 502 310 L 502 642 L 414 642 L 414 298 L 352 298" fill="none" stroke="#143622" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeLiquid" d="M 560 310 L 502 310 L 502 642 L 414 642 L 414 298 L 352 298" fill="none" stroke="#22c55e" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" />
+          <text x="494" y="485" fill="#4ade80" font-size="10.5" font-weight="700" transform="rotate(-90 494 485)" letter-spacing="1">▼ CIECZ R32</text>
+
+          <path d="M 56 298 L 32 298 L 32 522 L 124 522" fill="none" stroke="#172554" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeSuction" d="M 56 298 L 32 298 L 32 522 L 124 522" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" />
+
+          <!-- LINIE WODNE -->
+          <path d="M 636 184 L 848 184" fill="none" stroke="#452710" stroke-width="7" />
+          <path id="pipeSupplyMain" d="M 636 184 L 848 184" fill="none" stroke="#f97316" stroke-width="4.5" class="pipe-flow" filter="url(#glowOrange)" />
+
+          <path d="M 868 184 L 1002 184 L 1002 124" fill="none" stroke="#3b2612" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeSupplyCO" d="M 868 184 L 1002 184 L 1002 124" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" filter="url(#glowOrange)" />
+
+          <!-- 3 pętle podłogówki -->
+          <path d="M 1068 106 L 1388 106 L 1388 124 L 1110 124" fill="none" stroke="#2c241b" stroke-width="5" stroke-linejoin="round" />
+          <path id="loopCo1" d="M 1068 106 L 1388 106 L 1388 124 L 1110 124" fill="none" stroke="#f97316" stroke-width="3" stroke-linejoin="round" class="pipe-flow-slow" />
+          <path d="M 1068 148 L 1388 148 L 1388 166 L 1110 166" fill="none" stroke="#2c241b" stroke-width="5" stroke-linejoin="round" />
+          <path id="loopCo2" d="M 1068 148 L 1388 148 L 1388 166 L 1110 166" fill="none" stroke="#f97316" stroke-width="3" stroke-linejoin="round" class="pipe-flow-slow" />
+          <path d="M 1068 190 L 1388 190 L 1388 208 L 1110 208" fill="none" stroke="#2c241b" stroke-width="5" stroke-linejoin="round" />
+          <path id="loopCo3" d="M 1068 190 L 1388 190 L 1388 208 L 1110 208" fill="none" stroke="#f97316" stroke-width="3" stroke-linejoin="round" class="pipe-flow-slow" />
+          <path d="M 1110 124 L 1110 218 L 1068 218" fill="none" stroke="#16324a" stroke-width="5" stroke-linejoin="round" />
+          <path id="loopCoRet" d="M 1110 124 L 1110 218 L 1068 218" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" class="pipe-flow-slow" />
+
+          <text x="1125" y="100" fill="#94a3b8" font-size="10.5" font-weight="600">PIWNICA (grupa 1)</text>
+          <text x="1125" y="142" fill="#94a3b8" font-size="10.5" font-weight="600">PIĘTRO (grupa 2)</text>
+          <text x="1125" y="184" fill="#94a3b8" font-size="10.5" font-weight="600">PARTER (grupa 3)</text>
+
+          <path d="M 858 204 L 858 510 L 1152 510" fill="none" stroke="#3b2612" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeSupplyCWU" d="M 858 204 L 858 510 L 1152 510" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" filter="url(#glowOrange)" />
+
+          <path d="M 1002 222 L 1002 288 L 952 288 L 952 674 L 664 674" fill="none" stroke="#16324a" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeReturnCO" d="M 1002 222 L 1002 288 L 952 288 L 952 674 L 664 674" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" />
+
+          <path d="M 1152 630 L 1228 630 L 1228 674 L 952 674" fill="none" stroke="#16324a" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeReturnCWU" d="M 1152 630 L 1228 630 L 1228 674 L 952 674" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" />
+
+          <path d="M 664 674 L 664 310 L 636 310" fill="none" stroke="#16324a" stroke-width="7" stroke-linejoin="round" />
+          <path id="pipeReturnMain" d="M 664 674 L 664 310 L 636 310" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" />
+
+          <!-- KOMPONENTY ODU -->
+          <g transform="translate(226, 162)">
+            <circle cx="0" cy="0" r="64" fill="#070c12" stroke="#243447" stroke-width="2" />
+            <circle cx="0" cy="0" r="56" fill="none" stroke="#1a2634" stroke-width="1" stroke-dasharray="4 4" />
+            <g id="fanBlades" class="fan-blades">
+              <path d="M0,-6 C12,-14 26,-44 6,-50 C-10,-54 -14,-24 -4,-6 Z" fill="#64748b" />
+              <path d="M6,0 C14,12 44,26 50,6 C54,-10 24,-14 6,-4 Z" fill="#64748b" />
+              <path d="M0,6 C-12,14 -26,44 -6,50 C10,54 14,24 4,6 Z" fill="#64748b" />
+              <path d="M-6,0 C-14,-12 -44,-26 -50,-6 C-54,10 -24,14 -6,4 Z" fill="#64748b" />
+              <circle cx="0" cy="0" r="10" fill="#1e293b" stroke="#94a3b8" stroke-width="2" />
+            </g>
+          </g>
+          <text id="svgFanRpm" x="226" y="242" text-anchor="middle" fill="#94a3b8" font-size="11" class="font-mono-num">645 rpm</text>
+
+          <g transform="translate(56, 272)">
+            <rect x="0" y="0" width="296" height="52" rx="6" fill="#0f1822" stroke="#2d4054" stroke-width="1.5" />
+            <g stroke="#334155" stroke-width="2">
+              <line x1="16" y1="5" x2="16" y2="47" /><line x1="30" y1="5" x2="30" y2="47" />
+              <line x1="44" y1="5" x2="44" y2="47" /><line x1="58" y1="5" x2="58" y2="47" />
+              <line x1="72" y1="5" x2="72" y2="47" /><line x1="86" y1="5" x2="86" y2="47" />
+              <line x1="100" y1="5" x2="100" y2="47" /><line x1="114" y1="5" x2="114" y2="47" />
+              <line x1="128" y1="5" x2="128" y2="47" /><line x1="142" y1="5" x2="142" y2="47" />
+              <line x1="156" y1="5" x2="156" y2="47" /><line x1="170" y1="5" x2="170" y2="47" />
+              <line x1="184" y1="5" x2="184" y2="47" /><line x1="198" y1="5" x2="198" y2="47" />
+              <line x1="212" y1="5" x2="212" y2="47" /><line x1="226" y1="5" x2="226" y2="47" />
+              <line x1="240" y1="5" x2="240" y2="47" /><line x1="254" y1="5" x2="254" y2="47" />
+              <line x1="268" y1="5" x2="268" y2="47" /><line x1="282" y1="5" x2="282" y2="47" />
+            </g>
+            <text x="148" y="68" text-anchor="middle" fill="#7d8590" font-size="11">wymiennik lamelowy</text>
+          </g>
+
+          <g transform="translate(384, 298)">
+            <polygon points="-11,-8 0,0 -11,8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+            <polygon points="11,-8 0,0 11,8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="0" y1="0" x2="0" y2="-15" stroke="#94a3b8" stroke-width="1.5" />
+            <rect x="-8" y="-23" width="16" height="8" rx="2" fill="#0d151f" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="0" y="24" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">EEVm</text>
+            <text id="svgEevStep" x="0" y="37" text-anchor="middle" fill="#4ade80" font-size="10.5" class="font-mono-num">119 st</text>
+          </g>
+
+          <g id="compGroup" transform="translate(124, 456)" class="comp-active">
+            <rect id="compBox" x="0" y="0" width="136" height="132" rx="44" fill="#0e1621" stroke="#f97316" stroke-width="2.5" />
+            <circle id="compLed" cx="106" cy="24" r="4.5" fill="#22c55e" />
+            <text id="svgCompRps" x="68" y="72" text-anchor="middle" fill="#ffffff" font-size="28" font-weight="700" class="font-mono-num">67.9</text>
+            <text x="68" y="92" text-anchor="middle" fill="#f97316" font-size="12" font-weight="600">rps</text>
+            <text x="68" y="114" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600" letter-spacing="0.8">SPRĘŻARKA</text>
+          </g>
+
+          <!-- Boksy ODU -->
+          <g transform="translate(34, 78)">
+            <rect width="112" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="10" font-weight="600">POWIETRZE (TA)</text>
+            <text id="svgTa" x="102" y="39" text-anchor="end" fill="#38bdf8" font-size="16" font-weight="700" class="font-mono-num">2.7 °C</text>
+          </g>
+          <g transform="translate(306, 206)">
+            <rect width="114" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="10" font-weight="600">LAMELE (TF)</text>
+            <text id="svgTf" x="104" y="39" text-anchor="end" fill="#22d3ee" font-size="16" font-weight="700" class="font-mono-num">-2.9 °C</text>
+          </g>
+          <g transform="translate(34, 386)">
+            <rect width="116" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="10" font-weight="600">SSANIE (TS)</text>
+            <text id="svgTs" x="106" y="39" text-anchor="end" fill="#60a5fa" font-size="16" font-weight="700" class="font-mono-num">-3.5 °C</text>
+          </g>
+          <g transform="translate(278, 404)">
+            <rect width="124" height="46" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">TŁOCZENIE (TD)</text>
+            <text id="svgTd" x="114" y="36" text-anchor="end" fill="#ef4444" font-size="15.5" font-weight="700" class="font-mono-num">54.8 °C</text>
+          </g>
+          <g transform="translate(278, 456)">
+            <rect width="124" height="46" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">WYS. CIŚN. (PRSd)</text>
+            <text id="svgPrsd" x="114" y="36" text-anchor="end" fill="#e6edf3" font-size="15.5" font-weight="700" class="font-mono-num">18.8 bar</text>
+          </g>
+          <g transform="translate(278, 508)">
+            <rect width="124" height="46" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">SKRAPLANIE (TCS)</text>
+            <text id="svgTcs" x="114" y="36" text-anchor="end" fill="#f97316" font-size="15.5" font-weight="700" class="font-mono-num">31.1 °C</text>
+          </g>
+          <g transform="translate(278, 560)">
+            <rect width="124" height="46" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">FALOWNIK (A / V)</text>
+            <text id="svgInvtI" x="114" y="36" text-anchor="end" fill="#e6edf3" font-size="13.5" font-weight="700" class="font-mono-num">7.5 A / 198 V</text>
+          </g>
+          <g transform="translate(34, 654)">
+            <rect width="120" height="52" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">DOCHŁODZ. (PRZECH)</text>
+            <text id="svgTprzech" x="110" y="40" text-anchor="end" fill="#22c55e" font-size="15" font-weight="700" class="font-mono-num">13.2 °C</text>
+          </g>
+          <g transform="translate(164, 654)">
+            <rect width="116" height="52" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">PRZEGRZ. (SHPV)</text>
+            <text id="svgShpv" x="106" y="40" text-anchor="end" fill="#e6edf3" font-size="15" font-weight="700" class="font-mono-num">-0.6 °C</text>
+          </g>
+          <g transform="translate(290, 654)">
+            <rect width="114" height="52" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">KOD FALOWNIKA</text>
+            <text id="svgInvtInfo" x="104" y="40" text-anchor="end" fill="#22c55e" font-size="15" font-weight="700" class="font-mono-num">INFO: 0</text>
+          </g>
+
+          <!-- KOMPONENTY HYDROBOX -->
+          <g transform="translate(560, 158)">
+            <rect x="0" y="0" width="76" height="174" rx="7" fill="#0f1822" stroke="#334155" stroke-width="1.8" />
+            <g stroke="#475569" stroke-width="2">
+              <line x1="12" y1="10" x2="12" y2="164" /><line x1="22" y1="10" x2="22" y2="164" />
+              <line x1="32" y1="10" x2="32" y2="164" /><line x1="42" y1="10" x2="42" y2="164" />
+              <line x1="52" y1="10" x2="52" y2="164" /><line x1="62" y1="10" x2="62" y2="164" />
+            </g>
+            <text x="38" y="192" text-anchor="middle" fill="#7d8590" font-size="11">wymiennik płytowy</text>
+          </g>
+
+          <g transform="translate(494, 80)">
+            <rect width="134" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">CZYNNIK GAZ (TD)</text>
+            <text id="svgHydroGas" x="124" y="39" text-anchor="end" fill="#ef4444" font-size="15.5" font-weight="700" class="font-mono-num">54.8 °C</text>
+          </g>
+          <g transform="translate(640, 80)">
+            <rect width="132" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">ZASILANIE (TWwy1)</text>
+            <text id="svgTwwy1" x="122" y="39" text-anchor="end" fill="#f97316" font-size="15.5" font-weight="700" class="font-mono-num">30.8 °C</text>
+          </g>
+          <g transform="translate(784, 80)">
+            <rect width="132" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">ZA GRZAŁKĄ (TWwy2)</text>
+            <text id="svgTwwy2" x="122" y="39" text-anchor="end" fill="#f97316" font-size="15.5" font-weight="700" class="font-mono-num">30.7 °C</text>
+          </g>
+
+          <!-- Grzałka IBH -->
+          <g id="ibhGroup" transform="translate(716, 162)">
+            <rect id="ibhBox" x="0" y="0" width="60" height="44" rx="6" fill="#0d151f" stroke="#475569" stroke-width="1.6" />
+            <polyline id="ibhCoil" points="8,22 14,12 22,32 30,12 38,32 46,12 52,22" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+            <text x="30" y="59" text-anchor="middle" fill="#94a3b8" font-size="10.5">grzałka IBH</text>
+            <text id="svgIbhStatus" x="30" y="72" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">OFF (9 kW)</text>
+          </g>
+
+          <!-- Zawór 3D -->
+          <g transform="translate(858, 184)">
+            <polygon points="-20,-11 0,0 -20,11" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+            <polygon id="valvePortCO" points="20,-11 0,0 20,11" fill="#38bdf8" stroke="#e2e8f0" stroke-width="1.6" />
+            <polygon id="valvePortCWU" points="-11,20 0,0 11,20" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+            <circle cx="0" cy="0" r="4.5" fill="#f8fafc" />
+            <text x="0" y="-22" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">ZAWÓR 3D (S3V1)</text>
+            <text id="svgValveLabel" x="0" y="-9" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">→ OBIEG CO</text>
+          </g>
+
+          <g transform="translate(524, 376)">
+            <rect width="128" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">CIECZ (T.PRZECH.)</text>
+            <text id="svgHydroLiq" x="118" y="39" text-anchor="end" fill="#22c55e" font-size="15.5" font-weight="700" class="font-mono-num">13.2 °C</text>
+          </g>
+          <g transform="translate(692, 418)">
+            <rect width="136" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">POWRÓT (TWW1)</text>
+            <text id="svgTww1" x="126" y="39" text-anchor="end" fill="#38bdf8" font-size="15.5" font-weight="700" class="font-mono-num">25.7 °C</text>
+          </g>
+          <g transform="translate(692, 476)">
+            <rect width="136" height="50" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="17" fill="#7d8590" font-size="9.5" font-weight="600">RÓŻNICA TEMP. (ΔT)</text>
+            <text id="svgDeltaT" x="126" y="39" text-anchor="end" fill="#a855f7" font-size="15.5" font-weight="700" class="font-mono-num">5.1 K</text>
+          </g>
+          <g transform="translate(692, 536)">
+            <rect width="138" height="56" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">PRZEPŁYW (PUMPf)</text>
+            <text id="svgFlowLH" x="128" y="36" text-anchor="end" fill="#e6edf3" font-size="14.5" font-weight="700" class="font-mono-num">1619 L/H</text>
+            <text id="svgFlowLmin" x="128" y="50" text-anchor="end" fill="#7d8590" font-size="10.5" class="font-mono-num">27.0 L/min</text>
+          </g>
+          <g transform="translate(838, 536)">
+            <rect width="78" height="56" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">PWM</text>
+            <text id="svgPwm" x="68" y="40" text-anchor="end" fill="#e6edf3" font-size="14.5" font-weight="700" class="font-mono-num">38%</text>
+          </g>
+
+          <!-- Filtr magnetyczny FM -->
+          <g transform="translate(692, 654)">
+            <rect x="0" y="0" width="44" height="38" rx="6" fill="#0d151f" stroke="#38bdf8" stroke-width="1.6" />
+            <text x="22" y="23" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">FM</text>
+          </g>
+
+          <!-- Pompa obiegowa DC -->
+          <g transform="translate(804, 674)">
+            <circle cx="0" cy="0" r="24" fill="#0d151f" stroke="#38bdf8" stroke-width="2" />
+            <g id="pumpRotor" class="pump-rotor">
+              <path d="M0,-15 L5,-4 L15,0 L4,5 L0,15 L-5,4 L-15,0 L-4,-5 Z" fill="#38bdf8" />
+              <circle cx="0" cy="0" r="4" fill="#0d151f" />
+            </g>
+            <text x="0" y="-32" text-anchor="middle" fill="#94a3b8" font-size="10.5">pompa obiegowa</text>
+            <text id="svgPumpRpm" x="0" y="38" text-anchor="middle" fill="#38bdf8" font-size="10.5" class="font-mono-num">3056 rpm</text>
+          </g>
+
+          <!-- BUFOR 100 L & CO -->
+          <g transform="translate(996, 86)">
+            <rect x="0" y="0" width="72" height="148" rx="22" fill="url(#bufGrad)" stroke="#475569" stroke-width="2" />
+            <text x="36" y="70" text-anchor="middle" fill="#e6edf3" font-size="11.5" font-weight="700">BUFOR</text>
+            <text x="36" y="86" text-anchor="middle" fill="#cbd5e1" font-size="11" class="font-mono-num">100 L</text>
+            <text x="36" y="106" text-anchor="middle" fill="#94a3b8" font-size="9">sprzęgło</text>
+          </g>
+
+          <g transform="translate(1096, 250)">
+            <rect width="152" height="58" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">ZADANA ZASIL. (KRZYWA #9)</text>
+            <text id="svgSetCo" x="142" y="42" text-anchor="end" fill="#f97316" font-size="17" font-weight="700" class="font-mono-num">31.0 °C</text>
+          </g>
+          <g transform="translate(1258, 250)">
+            <rect width="146" height="58" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">POKÓJ (TR)</text>
+            <text id="svgTr" x="136" y="42" text-anchor="end" fill="#e6edf3" font-size="17" font-weight="700" class="font-mono-num">21.5 °C</text>
+          </g>
+
+          <!-- ZASOBNIK CWU 300 L + CYRKULACJA -->
+          <g transform="translate(1036, 412)">
+            <rect x="0" y="0" width="232" height="278" rx="52" fill="url(#cwuGrad)" stroke="#475569" stroke-width="2.2" />
+            <text id="svgT5" x="116" y="72" text-anchor="middle" fill="#ffffff" font-size="38" font-weight="700" class="font-mono-num">41.4°</text>
+            <path d="M 70 98 L 162 112 L 70 134 L 162 156 L 70 178 L 162 200 L 70 218" fill="none" stroke="#3b2612" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+            <path id="cwuCoil" d="M 70 98 L 162 112 L 70 134 L 162 156 L 70 178 L 162 200 L 70 218" fill="none" stroke="#f97316" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="pipe-flow" filter="url(#glowOrange)" />
+            <text id="svgSetCwu" x="116" y="254" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="600" class="font-mono-num">zadana 46.0 °C</text>
+          </g>
+
+          <path d="M 1268 530 L 1368 530 L 1368 470 L 1268 470" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4" opacity="0.55" />
+          <g transform="translate(1368, 500)">
+            <circle cx="0" cy="0" r="16" fill="#070c12" stroke="#fb923c" stroke-width="1.5" />
+            <polygon points="-5,-6 7,0 -5,6" fill="#fb923c" />
+            <text x="0" y="30" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="600">CYRKULACJA</text>
+          </g>
+
+          <text id="svgCwuStatus" x="1152" y="712" text-anchor="middle" fill="#7d8590" font-size="11.5" font-weight="600">CWU: Czuwanie (Priorytet CO)</text>
+        </svg>
+      </div>
+
+      <!-- DOLNY PASEK KPI (6 KLUCZOWYCH KART) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Moc cieplna</span>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpiPower" class="text-xl font-bold text-orange-400 font-mono-num">9.60</span>
+            <span class="text-xs text-slate-400">kW</span>
+          </div>
+          <span id="kpiPowerSub" class="text-[10px] text-slate-500 font-mono-num">1619 L/H • ΔT 5.1 K</span>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Pobór el. całk.</span>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpiElec" class="text-xl font-bold text-sky-400 font-mono-num">1.76</span>
+            <span class="text-xs text-slate-400">kW</span>
+          </div>
+          <span id="kpiElecSub" class="text-[10px] text-slate-500 font-mono-num">falownik 1.58 kW</span>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Chwilowe COP</span>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpiCop" class="text-xl font-bold text-emerald-400 font-mono-num">5.45</span>
+          </div>
+          <span class="text-[10px] text-slate-500">z osprzętem (~0.18 kW)</span>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Sprężarka</span>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpiComp" class="text-xl font-bold text-slate-100 font-mono-num">67.9</span>
+            <span class="text-xs text-slate-400">rps</span>
+          </div>
+          <span id="kpiCompSub" class="text-[10px] text-slate-500 font-mono-num">FAN 645 rpm</span>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Zewnątrz (TA)</span>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpiTa" class="text-xl font-bold text-cyan-300 font-mono-num">2.7</span>
+            <span class="text-xs text-slate-400">°C</span>
+          </div>
+          <span id="kpiTaSub" class="text-[10px] text-slate-500 font-mono-num">Lamele TF -2.9 °C</span>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Status układu</span>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpiStatus" class="text-xl font-bold text-emerald-400">PRACA</span>
+          </div>
+          <span id="kpiStatusSub" class="text-[10px] text-slate-500 font-mono-num">INVT.INFO: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA 2: HISTORIA 24/7 (CHMURA GITHUB ACTIONS)                   -->
+    <!-- =================================================================== -->
+    <section id="tab-history" class="tab-panel hidden flex-col gap-4">
+      <!-- Pasek filtrów, źródła danych i eksportu -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0d151f] border border-[#1b2b3c] rounded-xl p-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 bg-[#070c12] p-1 rounded-lg border border-[#1b2b3c]">
+            <button onclick="setHistoryRange('24h')" id="btnRange-24h" class="range-btn px-3 py-1 rounded-md text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Ostatnie 24h</button>
+            <button onclick="setHistoryRange('7d')" id="btnRange-7d" class="range-btn px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200">7 dni</button>
+            <button onclick="setHistoryRange('all')" id="btnRange-all" class="range-btn px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200">Wszystko</button>
+          </div>
+          <span id="historySourceBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+            <span id="historySourceText">Dane przykładowe (24h)</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer px-3 py-1.5 rounded-lg text-xs font-medium bg-[#070c12] hover:bg-slate-800 text-slate-200 border border-[#1b2b3c] transition-colors">
+            Wczytaj history.json
+            <input type="file" accept=".json" onchange="importHistoryJson(event)" class="hidden" />
+          </label>
+          <button onclick="exportHistoryCsv()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/90 hover:bg-emerald-500 text-white transition-colors">
+            Eksportuj do CSV (Excel)
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 kart podsumowania okresu -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Zużyty prąd</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="histKwhElec" class="text-xl font-bold font-mono-num text-sky-400">0.0</span>
+            <span class="text-xs text-slate-400">kWh</span>
+          </div>
+          <div id="histCostPeriod" class="text-[10px] text-slate-500 font-mono-num">~0.00 zł</div>
+        </div>
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Oddane ciepło</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="histKwhHeat" class="text-xl font-bold font-mono-num text-orange-400">0.0</span>
+            <span class="text-xs text-slate-400">kWh</span>
+          </div>
+          <div class="text-[10px] text-slate-500">CO + CWU łącznie</div>
+        </div>
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Średnie SCOP</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="histScop" class="text-xl font-bold font-mono-num text-emerald-400">0.00</span>
+          </div>
+          <div class="text-[10px] text-slate-500">sprawność okresu</div>
+        </div>
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Liczba defrostów</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="histDefrosts" class="text-xl font-bold font-mono-num text-cyan-300">0</span>
+          </div>
+          <div class="text-[10px] text-slate-500">wykryte odszraniania</div>
+        </div>
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Cykle CWU</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="histCwuCycles" class="text-xl font-bold font-mono-num text-red-400">0</span>
+          </div>
+          <div class="text-[10px] text-slate-500">grzania zasobnika 300 L</div>
+        </div>
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Postój CO (INFO=7)</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="histStandbyHrs" class="text-xl font-bold font-mono-num text-purple-400">0.0</span>
+            <span class="text-xs text-slate-400">h</span>
+          </div>
+          <div class="text-[10px] text-slate-500">sprężarka 0 rps</div>
+        </div>
+      </div>
+
+      <!-- 2 duże interaktywne wykresy SVG z tooltipem -->
+      <div class="grid grid-cols-1 gap-4">
+        <!-- Wykres A: Temperatury -->
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2.5 relative">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-100">Temperatury w czasie (°C) + Zdarzenia</h2>
+              <p class="text-[11px] text-slate-400">Najedź kursorem lub dotknij wykresu, aby odczytać dokładne wartości dla danej godziny</p>
+            </div>
+            <div class="flex flex-wrap gap-3 text-[11px] font-semibold">
+              <span class="text-orange-400">● TWwy1 (Zasil.)</span>
+              <span class="text-sky-400">● TWW1 (Powr.)</span>
+              <span class="text-red-400">● T5 (CWU)</span>
+              <span class="text-cyan-300">● TA (Zewn.)</span>
+              <span class="text-purple-400">┆ Defrost / CWU</span>
+            </div>
+          </div>
+          <div class="relative w-full rounded-lg bg-[#070c12] border border-[#1b2b3c] p-2">
+            <svg id="histChartTemp" viewBox="0 0 1100 260" class="w-full h-auto block touch-none"></svg>
+            <div id="tooltipTemp" class="pointer-events-none hidden absolute z-20 px-3 py-2 rounded-lg bg-[#0d151f]/95 border border-sky-500/40 shadow-2xl text-[11px] font-mono-num text-slate-100 min-w-[170px]"></div>
+          </div>
+        </div>
+
+        <!-- Wykres B: Sprężarka, Moc i COP -->
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2.5 relative">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-100">Sprężarka (rps), Moc cieplna (kW) & COP</h2>
+              <p class="text-[11px] text-slate-400">Skala lewa: Moc (kW) i COP (0–12) • Skala prawa: Sprężarka (0–100 rps)</p>
+            </div>
+            <div class="flex flex-wrap gap-3 text-[11px] font-semibold">
+              <span class="text-purple-400">● Sprężarka (rps)</span>
+              <span class="text-orange-400">● Moc cieplna (kW)</span>
+              <span class="text-emerald-400">● COP</span>
+            </div>
+          </div>
+          <div class="relative w-full rounded-lg bg-[#070c12] border border-[#1b2b3c] p-2">
+            <svg id="histChartPower" viewBox="0 0 1100 250" class="w-full h-auto block touch-none"></svg>
+            <div id="tooltipPower" class="pointer-events-none hidden absolute z-20 px-3 py-2 rounded-lg bg-[#0d151f]/95 border border-purple-500/40 shadow-2xl text-[11px] font-mono-num text-slate-100 min-w-[170px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Automatyczny Dziennik Zdarzeń -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-100">Automatyczny Dziennik Zdarzeń</h2>
+            <p class="text-[11px] text-slate-400">Wykryte defrosty, cykle grzania CWU oraz dłuższe postoje obiegu CO (INVT.INFO = 7)</p>
+          </div>
+          <span id="eventsCountBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-num bg-[#070c12] border border-[#1b2b3c] text-slate-300">0 zdarzeń</span>
+        </div>
+        <div id="eventsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA 3: KRZYWA & KOSZTY                                         -->
+    <!-- =================================================================== -->
+    <section id="tab-curve" class="tab-panel hidden flex-col gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Krzywa Pogodowa #9 -->
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-100">Krzywa Pogodowa #9 (Podłogówka)</h2>
+              <p class="text-[11px] text-slate-400">Zadana temperatura wody zasilającej względem temperatury zewnętrznej TA</p>
+            </div>
+            <span id="curvePointBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30">
+              TA: 2.7°C → 31.0°C
+            </span>
+          </div>
+          <div class="w-full overflow-hidden rounded-lg bg-[#070c12] border border-[#1b2b3c] p-2">
+            <svg id="chartCurve" viewBox="0 0 640 240" class="w-full h-auto block"></svg>
+          </div>
+        </div>
+
+        <!-- Kalkulator Kosztów -->
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 flex flex-col justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-100">Kalkulator Kosztów i Oszczędności</h2>
+              <p class="text-[11px] text-slate-400">Przeliczane na bieżąco z aktualnej mocy, poboru i chwilowego COP</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="tariffInput" class="text-xs text-slate-400">Stawka prądu:</label>
+              <input id="tariffInput" type="text" inputmode="decimal" autocomplete="off" value="1.15" oninput="onTariffInput()" onblur="normalizeTariffInput()" class="w-20 px-2.5 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <span class="text-xs text-slate-400">zł/kWh</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c]">
+              <div class="text-[11px] text-slate-400">Koszt godzinowy / dobowy</div>
+              <div id="calcHour" class="text-xl font-bold font-mono-num text-orange-400 mt-1">2.02 zł/h</div>
+              <div id="calcDay" class="text-xs text-slate-400 mt-0.5 font-mono-num">~48.58 zł / 24h</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#070c12] border border-emerald-500/30">
+              <div class="text-[11px] text-emerald-300">Oszczędność vs Grzałka (COP 1.0)</div>
+              <div id="calcSave" class="text-xl font-bold font-mono-num text-emerald-400 mt-1">+9.02 zł/h</div>
+              <div id="calcSaveMonth" class="text-xs text-emerald-400/80 mt-0.5 font-mono-num">~1 620 zł / mies. (6h/d)</div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-xs text-slate-300 leading-relaxed">
+            <strong class="text-sky-300">Koszt 1 kWh ciepła:</strong> obecnie płacisz ok. <span id="calcKwhHeat" class="font-mono-num font-bold text-white">0.21 zł</span> za 1 kWh energii cieplnej (zamiast <span id="calcKwhElec" class="font-mono-num font-bold text-slate-200">1.15 zł</span> na grzałce elektrycznej). Szacowana oszczędność w sezonie grzewczym (6 mies.): <span id="calcSaveYear" class="font-mono-num font-bold text-emerald-400">~9 700 zł</span>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA 4: DIAGNOSTYKA & BUFOR                                     -->
+    <!-- =================================================================== -->
+    <section id="tab-diag" class="tab-panel hidden flex-col gap-4">
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-100">Automatyczna Diagnostyka na Żywo</h2>
+          <p class="text-[11px] text-slate-400">Reguły dla Twojej instalacji: Rotenso 8 kW, R32, trasa 10 m, pion 8 m, grzałka IBH 9 kW</p>
+        </div>
+        <div id="diagCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Kalkulator Bilansu Bufora 100 L -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-100">Kalkulator Bilansu Bufora 100 L (Sprzęgło Hydrauliczne)</h2>
+            <p class="text-[11px] text-slate-400">Wpisz wskazania czerwonych i niebieskich termometrów z 3 grup pompowych za buforem</p>
+          </div>
+          <div class="text-xs font-mono-num bg-[#070c12] px-3 py-1.5 rounded-lg border border-[#1b2b3c]">
+            Pompa: <span class="text-orange-400">TWwy1=<span id="bufRefSup">30.8</span>°C</span> • <span class="text-sky-400">TWW1=<span id="bufRefRet">25.7</span>°C</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-2.5">
+            <div class="text-xs font-bold text-slate-200">Grupa 1: PIWNICA</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
+                <input id="bufG1Sup" type="text" inputmode="decimal" autocomplete="off" value="30,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
+                <input id="bufG1Ret" type="text" inputmode="decimal" autocomplete="off" value="25,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-2.5">
+            <div class="text-xs font-bold text-slate-200">Grupa 2: PIĘTRO</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
+                <input id="bufG2Sup" type="text" inputmode="decimal" autocomplete="off" value="29,5" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
+                <input id="bufG2Ret" type="text" inputmode="decimal" autocomplete="off" value="25,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-2.5">
+            <div class="text-xs font-bold text-slate-200">Grupa 3: PARTER</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
+                <input id="bufG3Sup" type="text" inputmode="decimal" autocomplete="off" value="30,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
+                <input id="bufG3Ret" type="text" inputmode="decimal" autocomplete="off" value="25,5" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bufferVerdictBox" class="p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/30"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA 5: CHMURA 24/7 (BEZ SPRZĘTU — TUYA CLOUD + GITHUB ACTIONS) -->
+    <!-- =================================================================== -->
+    <section id="tab-cloud" class="tab-panel hidden flex-col gap-4">
+      <!-- Instrukcja 4 kroki -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-sky-400">☁️ Jak uruchomić monitoring 24/7 w chmurze za 0 zł (bez żadnego dodatkowego sprzętu)</h2>
+          <p class="text-[11px] text-slate-400">GitHub Actions co 15 minut pobiera dane z Tuya Cloud API i zapisuje historię, a GitHub Pages wyświetla ten dashboard na iPhonie i laptopie Win11.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
+            <div class="font-bold text-orange-400">Krok 1: Konto iot.tuya.com</div>
+            <p class="text-slate-300 leading-relaxed">Załóż darmowe konto na <strong>iot.tuya.com</strong> (region <em>Central Europe</em>), podepnij swoją aplikację Tuya Smart i skopiuj 3 wartości: <code class="text-sky-300">TUYA_ACCESS_ID</code>, <code class="text-sky-300">TUYA_ACCESS_SECRET</code> oraz <code class="text-sky-300">TUYA_DEVICE_ID</code>.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
+            <div class="font-bold text-sky-400">Krok 2: Repozytorium GitHub</div>
+            <p class="text-slate-300 leading-relaxed">Załóż darmowe repozytorium na <strong>github.com</strong> (np. <code class="text-amber-300">rotenso-scada</code>). W <em>Settings → Secrets and variables → Actions</em> dodaj 3 sekrety z Kroku 1.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
+            <div class="font-bold text-emerald-400">Krok 3: Wgraj 3 pliki</div>
+            <p class="text-slate-300 leading-relaxed">Wrzuć do repozytorium: ten plik jako <code class="text-amber-300">index.html</code>, pobrany poniżej <code class="text-amber-300">fetch_tuya.py</code> oraz <code class="text-amber-300">.github/workflows/logger.yml</code>. W <em>Settings → Actions → General</em> włącz <em>Read and write permissions</em>.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
+            <div class="font-bold text-purple-400">Krok 4: GitHub Pages & iPhone</div>
+            <p class="text-slate-300 leading-relaxed">W <em>Settings → Pages</em> wybierz gałąź <code class="text-amber-300">main</code>. Otwórz wygenerowany link na <strong>Win11</strong> i w <strong>Safari na iPhonie</strong> → <em>Udostępnij → Do ekranu początkowego</em>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ustawienia źródła danych + Ręczny tester JSON -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3.5">
+          <div>
+            <h3 class="text-sm font-bold text-slate-100">Źródło danych dashboardu</h3>
+            <p class="text-[11px] text-slate-400">Ustawienia zapisują się automatycznie w przeglądarce (localStorage)</p>
+          </div>
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Tryb pobierania danych</label>
+              <select id="cloudModeSelect" onchange="saveCloudSettings()" class="w-full px-3 py-2 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs text-slate-100">
+                <option value="auto">Automatycznie z tego samego serwera (./data/latest.json i ./data/history.json)</option>
+                <option value="custom">Własny adres URL (np. GitHub Raw / własny serwer)</option>
+              </select>
+            </div>
+            <div id="customUrlGroup" class="hidden space-y-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">URL dla latest.json</label>
+                <input id="customLatestUrl" type="text" placeholder="https://raw.githubusercontent.com/USER/REPO/main/data/latest.json" onchange="saveCloudSettings()" class="w-full px-3 py-2 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">URL dla history.json</label>
+                <input id="customHistoryUrl" type="text" placeholder="https://raw.githubusercontent.com/USER/REPO/main/data/history.json" onchange="saveCloudSettings()" class="w-full px-3 py-2 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num text-slate-100" />
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="refreshFromCloud(true)" class="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors">
+              Sprawdź i pobierz z chmury
+            </button>
+            <span id="cloudStatusText" class="text-xs text-slate-400">Oczekiwanie na połączenie...</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">Ręczny Tester JSON</h3>
+              <p class="text-[11px] text-slate-400">Wklej własny JSON, aby od razu przetestować widok SCADA</p>
+            </div>
+            <button onclick="applyManualJson()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 text-white">Zastosuj JSON</button>
+          </div>
+          <textarea id="manualJsonInput" rows="6" class="w-full flex-1 p-2.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-[11px] font-mono-num text-slate-200 focus:outline-none focus:border-sky-500"></textarea>
+          <div id="manualJsonMsg" class="text-xs text-slate-400"></div>
+        </div>
+      </div>
+
+      <!-- Gotowe pliki do pobrania: fetch_tuya.py i logger.yml -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- fetch_tuya.py -->
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400">1. fetch_tuya.py (Tuya Cloud API → JSON + CSV)</h3>
+            <div class="flex items-center gap-2">
+              <button onclick="copyTextById('codeFetchTuya', 'Skopiowano fetch_tuya.py')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Kopiuj</button>
+              <button onclick="downloadTextById('codeFetchTuya', 'fetch_tuya.py')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40">Pobierz plik</button>
+            </div>
+          </div>
+          <pre id="codeFetchTuya" class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-[11px] font-mono-num text-slate-300 overflow-x-auto max-h-80 leading-relaxed">import os, json, csv
+from datetime import datetime, timezone
+import tinytuya
+
+os.makedirs("data", exist_ok=True)
+
+# Pobieranie danych logowania z GitHub Secrets
+c = tinytuya.Cloud(
+    apiRegion="eu",
+    apiKey=os.environ["TUYA_ACCESS_ID"],
+    apiSecret=os.environ["TUYA_ACCESS_SECRET"],
+)
+device_id = os.environ["TUYA_DEVICE_ID"]
+
+# 1. Pobierz surowy status z Tuya Cloud i zapisz do podglądu (dopasowanie kodów DP)
+raw = c.getstatus(device_id)
+with open("data/raw_debug.json", "w", encoding="utf-8") as f:
+    json.dump(raw, f, indent=2, ensure_ascii=False)
+
+# Mapa {code: value} z odpowiedzi Tuya
+status_list = raw.get("result", [])
+dp = {item["code"]: item["value"] for item in status_list if "code" in item}
+
+def get_num(keys, div=1.0, default=0.0):
+    for k in keys:
+        if k in dp and dp[k] is not None:
+            return round(float(dp[k]) / div, 2)
+    return default
+
+# 2. Mapowanie parametrów Rotenso Heatmi Split 8 kW (sprawdź nazwy w data/raw_debug.json)
+now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+twwy1 = get_num(["TWwy1", "temp_outlet", "outlet_temp", "114"], 10.0, 30.0)
+tww1  = get_num(["TWW1", "temp_inlet", "inlet_temp", "116"], 10.0, 25.0)
+flow  = get_num(["FLOW", "water_flow", "117"], 1.0, 1600.0)
+comp  = get_num(["COMP", "comp_freq", "108"], 10.0, 0.0)
+invt_kw = get_num(["INVT_KW", "power_kw", "110"], 100.0, 0.0)
+td    = get_num(["TD", "discharge_temp", "103"], 10.0, 45.0)
+eev   = get_num(["EEV", "eev_step", "107"], 1.0, 120.0)
+
+delta_t = max(0.0, round(twwy1 - tww1, 2))
+power_kw = round((flow * 1.163 * delta_t) / 1000.0, 2) if comp > 0.1 else 0.0
+total_elec = round(invt_kw + (0.18 if comp > 0.1 else 0.05), 2)
+cop = round(power_kw / total_elec, 2) if (comp > 0.1 and total_elec > 0.1) else 0.0
+is_defrost = bool(comp > 40 and td < 46 and eev > 220)
+
+record = {
+    "ts": now_iso,
+    "TA": get_num(["TA", "ambient_temp", "101"], 10.0, 2.0),
+    "TF": get_num(["TF", "coil_temp", "102"], 10.0, -2.0),
+    "TD": td,
+    "TS": get_num(["TS", "suction_temp", "104"], 10.0, -3.0),
+    "TCS": get_num(["TCS", "cond_temp", "105"], 10.0, 30.0),
+    "PRSd": get_num(["PRSd", "high_press", "106"], 10.0, 18.0),
+    "EEV": eev,
+    "COMP": comp,
+    "FAN": get_num(["FAN", "fan_rpm", "109"], 1.0, 0.0),
+    "INVT_KW": invt_kw,
+    "INVT_I": get_num(["INVT_I", "current", "111"], 10.0, 0.0),
+    "INVT_V": get_num(["INVT_V", "voltage", "112"], 10.0, 0.0),
+    "INVT_INFO": int(get_num(["INVT_INFO", "invt_info", "113"], 1.0, 0 if comp > 0 else 7)),
+    "TWwy1": twwy1,
+    "TWwy2": get_num(["TWwy2", "outlet_temp_2", "115"], 10.0, twwy1),
+    "TWW1": tww1,
+    "FLOW": flow,
+    "PUMP_RPM": get_num(["PUMP_RPM", "pump_rpm", "118"], 1.0, 3000.0),
+    "PWM": get_num(["PWM", "pump_pwm", "119"], 1.0, 38.0),
+    "S3V1": bool(dp.get("S3V1", dp.get("valve_3way", True))),
+    "TR": get_num(["TR", "room_temp", "121"], 10.0, 21.0),
+    "SET_CO": get_num(["SET_CO", "temp_set", "122"], 1.0, 30.0),
+    "T5": get_num(["T5", "dhw_temp", "123"], 10.0, 44.0),
+    "SET_CWU": get_num(["SET_CWU", "dhw_set", "124"], 1.0, 46.0),
+    "POWER_KW": power_kw,
+    "ELEC_KW": total_elec,
+    "COP": cop,
+    "DEFROST": is_defrost
+}
+
+# 3. Zapisz najnowszy odczyt (latest.json)
+with open("data/latest.json", "w", encoding="utf-8") as f:
+    json.dump(record, f, indent=2)
+
+# 4. Dopisz do historii 30 dni (max 2880 rekordów co 15 min)
+hist_path = "data/history.json"
+history = []
+if os.path.exists(hist_path):
+    with open(hist_path, "r", encoding="utf-8") as f:
+        try:
+            history = json.load(f)
+        except Exception:
+            history = []
+
+history.append(record)
+history = history[-2880:]
+with open(hist_path, "w", encoding="utf-8") as f:
+    json.dump(history, f)
+
+# 5. Eksport do CSV (Excel)
+csv_path = "data/history.csv"
+with open(csv_path, "w", newline="", encoding="utf-8") as f:
+    writer = csv.DictWriter(f, fieldnames=list(record.keys()), delimiter=";")
+    writer.writeheader()
+    writer.writerows(history)
+
+print(f"Zapisano rekord {now_iso} | TWwy1={twwy1}C | COMP={comp} rps | COP={cop}")</pre>
+        </div>
+
+        <!-- logger.yml -->
+        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2.5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">2. logger.yml (.github/workflows/logger.yml)</h3>
+            <div class="flex items-center gap-2">
+              <button onclick="copyTextById('codeLoggerYml', 'Skopiowano logger.yml')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Kopiuj</button>
+              <button onclick="downloadTextById('codeLoggerYml', 'logger.yml')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40">Pobierz plik</button>
+            </div>
+          </div>
+          <pre id="codeLoggerYml" class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-[11px] font-mono-num text-slate-300 overflow-x-auto flex-1 leading-relaxed">name: Rotenso Tuya Cloud Logger 24/7
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # Uruchamia się automatycznie co 15 minut 24/7
+  workflow_dispatch:       # Pozwala na ręczne uruchomienie w dowolnej chwili
+
+permissions:
+  contents: write
+
+jobs:
+  log-heatpump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalacja TinyTuya
+        run: pip install tinytuya
+
+      - name: Pobierz status pompy z chmury Tuya
+        env:
+          TUYA_ACCESS_ID: ${{ secrets.TUYA_ACCESS_ID }}
+          TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
+          TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
+        run: python fetch_tuya.py
+
+      - name: Zapisz dane w repozytorium (data/)
+        run: |
+          git config user.name "Rotenso Cloud Bot"
+          git config user.email "bot@rotenso-scada.local"
+          git add data/
+          git diff --staged --quiet || git commit -m "Log pompy $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== DOLNA NAWIGACJA DLA IPHONE'A (5 IKON) ==================== -->
+  <nav class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-[#070c12]/95 backdrop-blur-lg border-t border-[#1b2b3c] pb-[env(safe-area-inset-bottom)] justify-around items-center px-1 py-1.5">
+    <button onclick="switchTab('scada')" data-tab="scada" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>SCADA</span>
+    </button>
+    <button onclick="switchTab('history')" data-tab="history" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+      <span>Historia</span>
+    </button>
+    <button onclick="switchTab('curve')" data-tab="curve" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <span>Koszty</span>
+    </button>
+    <button onclick="switchTab('diag')" data-tab="diag" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Bufor</span>
+    </button>
+    <button onclick="switchTab('cloud')" data-tab="cloud" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+      <span>Chmura</span>
+    </button>
+  </nav>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-20 sm:bottom-5 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-medium text-slate-100 shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. RZECZYWISTE PRESETY ODCZYTÓW UŻYTKOWNIKA (ROTENSO HEATMI SPLIT 8 kW)
+    // =========================================================================
+    const PRESETS = {
+      co: {
+        TA: 2.7, TR: 21.5, T5: 41.4, TWwy1: 30.8, TWwy2: 30.7, TWW1: 25.7,
+        FLOW: 1619, PUMP_RPM: 3056, PWM: 38, COMP: 67.9, FAN: 645,
+        TD: 54.8, TS: -3.5, TCS: 31.1, TF: -2.9, PRSd: 18.8, EEV: 119,
+        SHPV: -0.6, TPRZECH: 13.2, INVT_KW: 1.58, INVT_I: 7.5, INVT_V: 197.6,
+        INVT_INFO: 0, PUMP_ERR: 0, S3V1: true, SET_CO: 31.0, SET_CWU: 46.0
+      },
+      defrost: {
+        TA: 3.3, TR: 21.2, T5: 43.5, TWwy1: 29.2, TWwy2: 29.0, TWW1: 24.0,
+        FLOW: 1619, PUMP_RPM: 3056, PWM: 38, COMP: 73.3, FAN: 685,
+        TD: 42.0, TS: -3.3, TCS: 29.7, TF: -2.3, PRSd: 18.1, EEV: 254,
+        SHPV: -1.0, TPRZECH: 15.1, INVT_KW: 1.74, INVT_I: 8.0, INVT_V: 192.9,
+        INVT_INFO: 0, PUMP_ERR: 0, S3V1: true, SET_CO: 31.0, SET_CWU: 46.0
+      },
+      cwu: {
+        TA: 4.8, TR: 20.1, T5: 43.7, TWwy1: 52.6, TWwy2: 52.3, TWW1: 48.7,
+        FLOW: 1580, PUMP_RPM: 3843, PWM: 20, COMP: 58.4, FAN: 635,
+        TD: 91.5, TS: -0.8, TCS: 53.2, TF: -0.3, PRSd: 32.8, EEV: 96,
+        SHPV: -0.5, TPRZECH: 18.7, INVT_KW: 2.19, INVT_I: 9.8, INVT_V: 209.6,
+        INVT_INFO: 0, PUMP_ERR: 0, S3V1: false, SET_CO: 28.0, SET_CWU: 47.0
+      },
+      standby: {
+        TA: 10.0, TR: 18.6, T5: 46.5, TWwy1: 21.1, TWwy2: 21.1, TWW1: 21.0,
+        FLOW: 1625, PUMP_RPM: 3012, PWM: 39, COMP: 0.0, FAN: 0,
+        TD: 30.9, TS: 16.8, TCS: 8.7, TF: 8.4, PRSd: 9.6, EEV: 336,
+        SHPV: 8.4, TPRZECH: 15.5, INVT_KW: 0.00, INVT_I: 1.1, INVT_V: 0.0,
+        INVT_INFO: 7, PUMP_ERR: 0, S3V1: true, SET_CO: 28.0, SET_CWU: 46.0
+      }
+    };
+
+    let currentData = { ...PRESETS.co };
+    let activePresetKey = 'co';
+    let simTimer = null;
+    let cloudHistory = [];
+    let historyRange = '24h';
+    let isRealCloudHistory = false;
+
+    const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(d);
+    const fr = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Math.round(v);
+
+    // =========================================================================
+    // 2. GENERATOR REALISTYCZNEJ HISTORII 24H (GDY BRAK PLIKU ./data/history.json)
+    // =========================================================================
+    function generateDemoHistory24h() {
+      const arr = [];
+      const now = new Date();
+      // Ustawiamy start na 00:00 dzisiejszego dnia dla czytelnych godzin (02:15, 05:30, 07:45, 10:30-15:00)
+      const baseDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+
+      for (let i = 0; i < 96; i++) {
+        const dt = new Date(baseDay.getTime() + i * 15 * 60000);
+        const h = dt.getHours() + dt.getMinutes() / 60;
+        const label = dt.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+
+        // Krzywa temp. zewnętrznej TA: w nocy ~1.5-2.5°C, w dzień słońce do ~10.5°C, wieczorem 2.7°C
+        let ta = 2.0;
+        if (h < 7) ta = 2.2 - 0.15 * Math.sin(h);
+        else if (h < 14) ta = 2.2 + (h - 7) * 1.25;
+        else ta = Math.max(2.5, 10.9 - (h - 14) * 1.1);
+
+        let twwy1 = 30.6, tww1 = 25.8, t5 = 44.5, comp = 64, invt = 1.48, flow = 1619, s3v1 = true, info = 0, defrost = false;
+
+        // 2 defrosty nocne: 02:15 (h=2.25) i 05:30 (h=5.5)
+        if (Math.abs(h - 2.25) < 0.13 || Math.abs(h - 5.5) < 0.13) {
+          defrost = true;
+          twwy1 = 27.8; tww1 = 23.6; comp = 74.0; invt = 1.76;
+        }
+        // Poranne CWU: 07:45 - 08:15
+        else if (h >= 7.75 && h <= 8.25) {
+          s3v1 = false;
+          const prog = (h - 7.75) / 0.5;
+          twwy1 = 44.0 + prog * 9.0;
+          tww1 = twwy1 - 3.9;
+          t5 = 40.5 + prog * 6.5;
+          comp = 58.4; invt = 2.18; flow = 1580;
+        }
+        // Dzienny postój CO (INVT.INFO = 7): 10:30 - 15:00
+        else if (h >= 10.5 && h < 15.0) {
+          info = 7; comp = 0; invt = 0;
+          const cool = (h - 10.5) / 4.5;
+          twwy1 = 26.5 - cool * 5.4;
+          tww1 = twwy1 - 0.1;
+          t5 = 46.8 - cool * 1.8;
+        }
+        // Popołudniowy powrót CO po 15:00
+        else if (h >= 15.0) {
+          const ramp = Math.min(1, (h - 15.0) / 1.5);
+          twwy1 = 28.5 + ramp * 2.3;
+          tww1 = 23.2 + ramp * 2.5;
+          comp = 73.0 - ramp * 5.1;
+          invt = 1.74 - ramp * 0.16;
+          t5 = Math.max(41.4, 45.0 - (h - 15.0) * 0.5);
+        }
+
+        const dT = Math.max(0, twwy1 - tww1);
+        const power = comp > 0.1 ? (flow * 1.163 * dT / 1000) : 0;
+        const elec = invt + (comp > 0.1 ? 0.18 : 0.05);
+        const cop = (comp > 0.1 && elec > 0.1) ? (power / elec) : 0;
+
+        arr.push({
+          ts: dt.toISOString(),
+          label,
+          TA: Number(ta.toFixed(1)),
+          TWwy1: Number(twwy1.toFixed(1)),
+          TWW1: Number(tww1.toFixed(1)),
+          T5: Number(t5.toFixed(1)),
+          COMP: Number(comp.toFixed(1)),
+          INVT_KW: Number(invt.toFixed(2)),
+          POWER_KW: Number(power.toFixed(2)),
+          ELEC_KW: Number(elec.toFixed(2)),
+          COP: Number(cop.toFixed(2)),
+          S3V1: s3v1,
+          INVT_INFO: info,
+          DEFROST: defrost
+        });
+      }
+      return arr;
+    }
+
+    // =========================================================================
+    // 3. NAWIGACJA ZAKŁADEK I WIDOKU MOBILNEGO
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.add('hidden');
+        p.classList.remove('flex');
+      });
+      const target = document.getElementById('tab-' + tabId);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.add('flex');
+      }
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tabId
+          ? 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-all'
+          : 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all';
+      });
+
+      document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tabId
+          ? 'mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold text-sky-400'
+          : 'mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium text-slate-500';
+      });
+
+      if (tabId === 'history') renderHistoryTab();
+      if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); }
+      if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); }
+    }
+
+    function setMobileView(mode) {
+      const cards = document.getElementById('mobileCardsContainer');
+      const svgBox = document.getElementById('scadaDiagramContainer');
+      const bCards = document.getElementById('btnMobCards');
+      const bSvg = document.getElementById('btnMobScada');
+      if (mode === 'cards') {
+        cards.style.display = 'grid';
+        svgBox.style.display = 'none';
+        bCards.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        bSvg.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400';
+      } else {
+        cards.style.display = 'none';
+        svgBox.style.display = 'block';
+        bSvg.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        bCards.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400';
+      }
+    }
+
+    // =========================================================================
+    // 4. RENDERING SCADA, KART MOBILE I KPI
+    // =========================================================================
+    // Krzywa grzewcza #9 strefy 1 (z ustawień pompy): TA 10 °C -> 28 °C, TA -15 °C -> 38 °C,
+    // liniowo pomiędzy, poza zakresem stała. Tuya nie podaje zadanej zasilania.
+    function curve9(ta) {
+      if (typeof ta !== 'number' || isNaN(ta)) return null;
+      const t = Math.max(-15, Math.min(10, ta));
+      return 28 + (10 - t) * (10 / 25);
+    }
+    // Zadana CWU: z DP dhw_func_cmd (logger i serwer, pole SET_CWU_SRC = "dhw_func_cmd").
+    // Tuya temp_set (50) nie jest zadaną CWU, więc bez źródła dhw_func_cmd używamy ostatniej
+    // znanej wartości z Smart Life (46 °C, 19.12.2026).
+    const SET_CWU_FALLBACK = 46;
+    function setCwuFrom(data) {
+      const v = data && data.SET_CWU;
+      if (data && data.SET_CWU_SRC === 'dhw_func_cmd' && typeof v === 'number' && v >= 20 && v <= 75) return v;
+      return null;
+    }
+    let lastSetCwu = null;
+
+    function renderDashboard(data) {
+      const cwuFromData = setCwuFrom(data);
+      if (cwuFromData !== null) lastSetCwu = cwuFromData;
+      currentData = { ...currentData, ...data };
+      const d = currentData;
+      d.SET_CO = curve9(d.TA);
+      d.SET_CWU = lastSetCwu ?? SET_CWU_FALLBACK;
+
+      const isCompRunning = d.COMP > 0.1;
+      const isFanRunning = d.FAN > 0;
+      const isPumpRunning = d.PUMP_RPM > 0 && d.FLOW > 0;
+      const isCO = Boolean(d.S3V1);
+      const isCWU = !isCO;
+      const isIbhOn = (d.TWwy2 - d.TWwy1) > 0.5;
+
+      const deltaT = Math.max(0, d.TWwy1 - d.TWW1);
+      const thermalPower = isCompRunning ? (d.FLOW * 1.163 * deltaT / 1000) : 0;
+      const auxPower = isCompRunning ? 0.18 : (isPumpRunning ? 0.05 : 0.02);
+      const totalElec = d.INVT_KW + auxPower;
+      const cop = (isCompRunning && totalElec > 0.1) ? (thermalPower / totalElec) : 0;
+
+      // SVG ODU
+      document.getElementById('svgTa').textContent = `${fmt(d.TA)} °C`;
+      document.getElementById('svgTf').textContent = `${fmt(d.TF)} °C`;
+      document.getElementById('svgTs').textContent = `${fmt(d.TS)} °C`;
+      document.getElementById('svgTd').textContent = `${fmt(d.TD)} °C`;
+      document.getElementById('svgPrsd').textContent = `${fmt(d.PRSd)} bar`;
+      document.getElementById('svgTcs').textContent = `${fmt(d.TCS)} °C`;
+      document.getElementById('svgInvtI').textContent = `${fmt(d.INVT_I)} A / ${fr(d.INVT_V || 0)} V`;
+      document.getElementById('svgEevStep').textContent = `${fr(d.EEV)} st`;
+      document.getElementById('svgCompRps').textContent = fmt(d.COMP);
+      document.getElementById('svgFanRpm').textContent = `${fr(d.FAN)} rpm`;
+      document.getElementById('svgTprzech').textContent = `${fmt(d.TPRZECH)} °C`;
+      document.getElementById('svgShpv').textContent = `${fmt(d.SHPV)} °C`;
+
+      const invtInfoEl = document.getElementById('svgInvtInfo');
+      invtInfoEl.textContent = `INFO: ${d.INVT_INFO}`;
+      invtInfoEl.setAttribute('fill', d.INVT_INFO === 0 ? '#22c55e' : (d.INVT_INFO === 7 ? '#a855f7' : '#ef4444'));
+
+      const fanEl = document.getElementById('fanBlades');
+      if (isFanRunning) {
+        fanEl.classList.remove('fan-stopped');
+        fanEl.style.setProperty('--fan-dur', `${Math.max(0.35, Math.min(2.2, 600 / d.FAN)).toFixed(2)}s`);
+      } else {
+        fanEl.classList.add('fan-stopped');
+      }
+
+      const compGroup = document.getElementById('compGroup');
+      document.getElementById('compBox').setAttribute('stroke', isCompRunning ? '#f97316' : '#475569');
+      document.getElementById('compLed').setAttribute('fill', isCompRunning ? '#22c55e' : '#a855f7');
+      document.getElementById('ledOdu').setAttribute('fill', isCompRunning ? '#22c55e' : '#a855f7');
+      compGroup.classList.toggle('comp-active', isCompRunning);
+
+      // SVG Hydrobox
+      document.getElementById('svgHydroGas').textContent = `${fmt(d.TD)} °C`;
+      document.getElementById('svgTwwy1').textContent = `${fmt(d.TWwy1)} °C`;
+      document.getElementById('svgTwwy2').textContent = `${fmt(d.TWwy2)} °C`;
+      document.getElementById('svgHydroLiq').textContent = `${fmt(d.TPRZECH)} °C`;
+      document.getElementById('svgTww1').textContent = `${fmt(d.TWW1)} °C`;
+      document.getElementById('svgDeltaT').textContent = `${fmt(deltaT)} K`;
+      document.getElementById('svgFlowLH').textContent = `${fr(d.FLOW)} L/H`;
+      document.getElementById('svgFlowLmin').textContent = `${fmt(d.FLOW / 60)} L/min`;
+      document.getElementById('svgPwm').textContent = `${fr(d.PWM)}%`;
+      document.getElementById('svgPumpRpm').textContent = `${fr(d.PUMP_RPM)} rpm`;
+
+      document.getElementById('ibhBox').setAttribute('stroke', isIbhOn ? '#ef4444' : '#475569');
+      document.getElementById('ibhBox').setAttribute('fill', isIbhOn ? '#450a0a' : '#0d151f');
+      document.getElementById('ibhGroup').classList.toggle('ibh-active', isIbhOn);
+      document.getElementById('ibhCoil').setAttribute('stroke', isIbhOn ? '#f87171' : '#64748b');
+      const ibhText = document.getElementById('svgIbhStatus');
+      ibhText.setAttribute('fill', isIbhOn ? '#f87171' : '#64748b');
+      ibhText.textContent = isIbhOn ? 'WŁĄCZONA (9 kW)' : 'wyłączona (9 kW)';
+
+      document.getElementById('valvePortCO').setAttribute('fill', isCO ? '#38bdf8' : '#1e293b');
+      document.getElementById('valvePortCWU').setAttribute('fill', isCWU ? '#38bdf8' : '#1e293b');
+      document.getElementById('svgValveLabel').textContent = isCO ? '→ OBIEG CO' : '↓ ZASOBNIK CWU';
+
+      const pumpEl = document.getElementById('pumpRotor');
+      if (isPumpRunning) {
+        pumpEl.classList.remove('pump-stopped');
+        pumpEl.style.setProperty('--pump-dur', `${Math.max(0.35, Math.min(1.8, 2500 / d.PUMP_RPM)).toFixed(2)}s`);
+      } else {
+        pumpEl.classList.add('pump-stopped');
+      }
+
+      // SVG CO & CWU
+      document.getElementById('svgSetCo').textContent = `${fmt(d.SET_CO)} °C`;
+      document.getElementById('svgTr').textContent = `${fmt(d.TR)} °C`;
+      document.getElementById('ledCo').setAttribute('fill', (isCO && isCompRunning) ? '#22c55e' : (isCO ? '#a855f7' : '#475569'));
+
+      document.getElementById('svgT5').textContent = `${fmt(d.T5)}°`;
+      document.getElementById('svgSetCwu').textContent = `zadana ${fmt(d.SET_CWU)} °C`;
+      document.getElementById('ledCwu').setAttribute('fill', (isCWU && isCompRunning) ? '#22c55e' : '#475569');
+      const cwuSt = document.getElementById('svgCwuStatus');
+      cwuSt.textContent = (isCWU && isCompRunning) ? 'CWU: Aktywne grzanie zasobnika' : 'CWU: Czuwanie (Priorytet CO)';
+      cwuSt.setAttribute('fill', (isCWU && isCompRunning) ? '#f97316' : '#7d8590');
+
+      // Rury
+      const setPipe = (id, active) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('pipe-paused', !active);
+      };
+      setPipe('pipeGas', isCompRunning);
+      setPipe('pipeLiquid', isCompRunning);
+      setPipe('pipeSuction', isCompRunning);
+      setPipe('pipeSupplyMain', isPumpRunning);
+      setPipe('pipeReturnMain', isPumpRunning);
+      ['pipeSupplyCO', 'pipeReturnCO', 'loopCo1', 'loopCo2', 'loopCo3', 'loopCoRet'].forEach(id => setPipe(id, isPumpRunning && isCO));
+      ['pipeSupplyCWU', 'pipeReturnCWU', 'cwuCoil'].forEach(id => setPipe(id, isPumpRunning && isCWU));
+
+      // Karty Mobile
+      document.getElementById('mobCompBadge').textContent = `${fmt(d.COMP)} rps`;
+      document.getElementById('mobTa').textContent = `${fmt(d.TA)} °C`;
+      document.getElementById('mobTd').textContent = `${fmt(d.TD)} °C`;
+      document.getElementById('mobPrsd').textContent = `${fmt(d.PRSd)} bar`;
+      document.getElementById('mobTf').textContent = `${fmt(d.TF)} °C`;
+      document.getElementById('mobEevFan').textContent = `${fr(d.EEV)} / ${fr(d.FAN)}`;
+      document.getElementById('mobInvt').textContent = `${fmt(d.INVT_KW, 2)} kW`;
+      document.getElementById('mobValveBadge').textContent = isCO ? 'CO (S3V1 ON)' : 'CWU (S3V1 OFF)';
+      document.getElementById('mobTwwy1').textContent = `${fmt(d.TWwy1)} °C`;
+      document.getElementById('mobTww1').textContent = `${fmt(d.TWW1)} °C`;
+      document.getElementById('mobT5').textContent = `${fmt(d.T5)} °C`;
+      document.getElementById('mobFlow').textContent = `${fr(d.FLOW)} L/H`;
+      document.getElementById('mobTr').textContent = `${fmt(d.TR)} °C`;
+      document.getElementById('mobIbh').textContent = isIbhOn ? 'ON' : 'OFF';
+
+      // KPI
+      document.getElementById('kpiPower').textContent = fmt(thermalPower, 2);
+      document.getElementById('kpiPowerSub').textContent = `${fr(d.FLOW)} L/H • ΔT ${fmt(deltaT)} K`;
+      document.getElementById('kpiElec').textContent = fmt(totalElec, 2);
+      document.getElementById('kpiElecSub').textContent = `falownik ${fmt(d.INVT_KW, 2)} kW`;
+
+      const copEl = document.getElementById('kpiCop');
+      copEl.textContent = cop > 0 ? fmt(cop, 2) : '—';
+      copEl.className = `text-xl font-bold font-mono-num ${cop >= 4.0 ? 'text-emerald-400' : (cop >= 2.5 ? 'text-orange-400' : 'text-slate-400')}`;
+
+      document.getElementById('kpiComp').textContent = fmt(d.COMP);
+      document.getElementById('kpiCompSub').textContent = `FAN ${fr(d.FAN)} rpm`;
+      document.getElementById('kpiTa').textContent = fmt(d.TA);
+      document.getElementById('kpiTaSub').textContent = `Lamele TF ${fmt(d.TF)} °C`;
+
+      const statusEl = document.getElementById('kpiStatus');
+      if (d.INVT_INFO != null && d.INVT_INFO !== 0 && d.INVT_INFO !== 7) {
+        statusEl.textContent = 'ALARM'; statusEl.className = 'text-xl font-bold text-red-400';
+      } else if (!isCompRunning) {
+        statusEl.textContent = 'STANDBY'; statusEl.className = 'text-xl font-bold text-purple-400';
+      } else {
+        statusEl.textContent = isCWU ? 'GRZANIE CWU' : 'GRZANIE CO';
+        statusEl.className = 'text-xl font-bold text-emerald-400';
+      }
+      document.getElementById('kpiStatusSub').textContent = `INVT.INFO: ${d.INVT_INFO}`;
+
+      renderCurveChart();
+      updateCostCalculator(thermalPower, totalElec, cop);
+      renderDiagnostics();
+      evaluateBufferBalance();
+
+      const jsonBox = document.getElementById('manualJsonInput');
+      if (document.activeElement !== jsonBox) jsonBox.value = JSON.stringify(d, null, 2);
+    }
+
+    // =========================================================================
+    // 5. ZAKŁADKA HISTORIA 24/7 — FILTRY, KPI, INTERAKTYWNE WYKRESY, ZDARZENIA
+    // =========================================================================
+    function getFilteredHistory() {
+      if (!cloudHistory.length) return [];
+      if (historyRange === '24h') return cloudHistory.slice(-96);
+      if (historyRange === '7d') return cloudHistory.slice(-672);
+      return cloudHistory;
+    }
+
+    function setHistoryRange(range) {
+      historyRange = range;
+      ['24h', '7d', 'all'].forEach(r => {
+        const b = document.getElementById('btnRange-' + r);
+        b.className = r === range
+          ? 'range-btn px-3 py-1 rounded-md text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40'
+          : 'range-btn px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200';
+      });
+      renderHistoryTab();
+    }
+
+    function renderHistoryTab() {
+      const data = getFilteredHistory();
+      if (!data.length) return;
+
+      // Obliczenia podsumowania (zakładając krok ~15 min = 0.25h)
+      const stepH = 0.25;
+      let kwhElec = 0, kwhHeat = 0, defrosts = 0, cwuCycles = 0, standbySteps = 0;
+      const events = [];
+      let prevCwu = false, prevDef = false, standbyStart = null;
+
+      data.forEach((pt, i) => {
+        const elec = pt.ELEC_KW ?? (pt.INVT_KW + (pt.COMP > 0.1 ? 0.18 : 0.05));
+        const power = pt.POWER_KW ?? (pt.COMP > 0.1 ? (1600 * 1.163 * Math.max(0, pt.TWwy1 - pt.TWW1) / 1000) : 0);
+        kwhElec += elec * stepH;
+        kwhHeat += power * stepH;
+
+        const timeStr = pt.label || (pt.ts ? new Date(pt.ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : `#${i}`);
+
+        if (pt.DEFROST && !prevDef) {
+          defrosts++;
+          events.push({ type: 'DEFROST', color: 'cyan', time: timeStr, desc: `Odszranianie parownika przy TA = ${fmt(pt.TA)} °C (spadek TWwy1 do ${fmt(pt.TWwy1)} °C)` });
+        }
+        prevDef = Boolean(pt.DEFROST);
+
+        const isCwuNow = pt.S3V1 === false && pt.COMP > 0.1;
+        if (isCwuNow && !prevCwu) {
+          cwuCycles++;
+          events.push({ type: 'CWU', color: 'red', time: timeStr, desc: `Cykl grzania zasobnika 300 L (T5 start: ${fmt(pt.T5)} °C, TA: ${fmt(pt.TA)} °C)` });
+        }
+        prevCwu = isCwuNow;
+
+        if (pt.INVT_INFO === 7 || pt.COMP <= 0.1) {
+          standbySteps++;
+          if (!standbyStart) standbyStart = { time: timeStr, ta: pt.TA, count: 1 };
+          else standbyStart.count++;
+        } else if (standbyStart) {
+          if (standbyStart.count >= 2) {
+            events.push({ type: 'POSTÓJ CO', color: 'purple', time: `${standbyStart.time} → ${timeStr}`, desc: `Postój sprężarki (INVT.INFO=7) przez ${fmt(standbyStart.count * 0.25)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
+          }
+          standbyStart = null;
+        }
+      });
+      if (standbyStart && standbyStart.count >= 2) {
+        events.push({ type: 'POSTÓJ CO', color: 'purple', time: `od ${standbyStart.time}`, desc: `Postój sprężarki (INVT.INFO=7) przez ${fmt(standbyStart.count * 0.25)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
+      }
+
+      const scop = kwhElec > 0.05 ? (kwhHeat / kwhElec) : 0;
+      const tariff = getTariff();
+
+      document.getElementById('histKwhElec').textContent = fmt(kwhElec, 1);
+      document.getElementById('histCostPeriod').textContent = `~${fmt(kwhElec * tariff, 2)} zł`;
+      document.getElementById('histKwhHeat').textContent = fmt(kwhHeat, 1);
+      document.getElementById('histScop').textContent = fmt(scop, 2);
+      document.getElementById('histDefrosts').textContent = defrosts;
+      document.getElementById('histCwuCycles').textContent = cwuCycles;
+      document.getElementById('histStandbyHrs').textContent = fmt(standbySteps * stepH, 1);
+
+      // Render Dziennika Zdarzeń
+      document.getElementById('eventsCountBadge').textContent = `${events.length} zdarzeń`;
+      const evColors = {
+        cyan: 'border-cyan-500/35 bg-cyan-500/10 text-cyan-300',
+        red: 'border-red-500/35 bg-red-500/10 text-red-300',
+        purple: 'border-purple-500/35 bg-purple-500/10 text-purple-300'
+      };
+      document.getElementById('eventsList').innerHTML = events.length
+        ? events.map(e => `
+            <div class="p-3 rounded-xl border ${evColors[e.color]} flex flex-col gap-1">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>${e.type}</span>
+                <span class="font-mono-num text-[11px] opacity-90">${e.time}</span>
+              </div>
+              <p class="text-[11px] text-slate-300">${e.desc}</p>
+            </div>`).join('')
+        : '<div class="text-xs text-slate-400">Brak wykrytych zdarzeń specjalnych w tym zakresie.</div>';
+
+      // Render 2 interaktywnych wykresów SVG
+      renderInteractiveTempChart(data);
+      renderInteractivePowerChart(data);
+    }
+
+    function renderInteractiveTempChart(data) {
+      const svg = document.getElementById('histChartTemp');
+      const W = 1100, H = 260, pL = 44, pR = 20, pT = 18, pB = 28;
+      const plotW = W - pL - pR, plotH = H - pT - pB;
+      const minV = -5, maxV = 60;
+      const mapX = i => pL + (data.length <= 1 ? plotW / 2 : (i / (data.length - 1)) * plotW);
+      const mapY = v => pT + plotH * (1 - (v - minV) / (maxV - minV));
+
+      let html = '';
+      [0, 10, 20, 30, 40, 50, 60].forEach(v => {
+        const y = mapY(v);
+        html += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#1b2b3c" stroke-dasharray="3 3"/>`;
+        html += `<text x="${pL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="10" class="font-mono-num">${v}°</text>`;
+      });
+
+      // Znaczniki pionowe zdarzeń + etykiety osi X
+      const stepLbl = Math.max(1, Math.floor(data.length / 8));
+      data.forEach((pt, i) => {
+        const x = mapX(i);
+        if (pt.DEFROST) {
+          html += `<line x1="${x}" y1="${pT}" x2="${x}" y2="${H - pB}" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>`;
+        } else if (pt.S3V1 === false && pt.COMP > 0.1) {
+          html += `<line x1="${x}" y1="${pT}" x2="${x}" y2="${H - pB}" stroke="#ef4444" stroke-width="1" opacity="0.25"/>`;
+        }
+        if (i % stepLbl === 0) {
+          const lbl = pt.label || new Date(pt.ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+          html += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="10" class="font-mono-num">${lbl}</text>`;
+        }
+      });
+
+      const line = (key, color) => {
+        const pts = data.map((pt, i) => (pt[key] == null ? null : `${mapX(i).toFixed(1)},${mapY(pt[key]).toFixed(1)}`)).filter(Boolean).join(' ');
+        return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      };
+      html += line('T5', '#ef4444');
+      html += line('TWwy1', '#f97316');
+      html += line('TWW1', '#38bdf8');
+      html += line('TA', '#22d3ee');
+      html += `<line id="cursorTemp" x1="0" y1="${pT}" x2="0" y2="${H - pB}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
+      svg.innerHTML = html;
+
+      bindChartTooltip(svg, 'tooltipTemp', 'cursorTemp', data, pL, plotW, (pt) => {
+        const t = pt.label || new Date(pt.ts).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return `<div class="font-bold text-sky-300 mb-1">${t} ${pt.DEFROST ? '❄️ DEFROST' : (!pt.S3V1 ? '🔥 CWU' : '')}</div>
+          <div>TWwy1: <span class="text-orange-400 font-bold">${fmt(pt.TWwy1)} °C</span></div>
+          <div>TWW1:  <span class="text-sky-400 font-bold">${fmt(pt.TWW1)} °C</span></div>
+          <div>T5 CWU:<span class="text-red-400 font-bold"> ${fmt(pt.T5)} °C</span></div>
+          <div>TA:    <span class="text-cyan-300 font-bold">${fmt(pt.TA)} °C</span></div>`;
+      });
+    }
+
+    function renderInteractivePowerChart(data) {
+      const svg = document.getElementById('histChartPower');
+      const W = 1100, H = 250, pL = 44, pR = 44, pT = 18, pB = 28;
+      const plotW = W - pL - pR, plotH = H - pT - pB;
+      const mapX = i => pL + (data.length <= 1 ? plotW / 2 : (i / (data.length - 1)) * plotW);
+      const mapYLeft = v => pT + plotH * (1 - Math.min(12, Math.max(0, v)) / 12);
+      const mapYRight = v => pT + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
+
+      let html = '';
+      [0, 3, 6, 9, 12].forEach(v => {
+        const y = mapYLeft(v);
+        html += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#1b2b3c" stroke-dasharray="3 3"/>`;
+        html += `<text x="${pL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="10" class="font-mono-num">${v}</text>`;
+      });
+      [0, 25, 50, 75, 100].forEach(v => {
+        const y = mapYRight(v);
+        html += `<text x="${W - pR + 6}" y="${y + 3}" text-anchor="start" fill="#a855f7" font-size="10" class="font-mono-num">${v}</text>`;
+      });
+
+      const stepLbl = Math.max(1, Math.floor(data.length / 8));
+      data.forEach((pt, i) => {
+        if (i % stepLbl === 0) {
+          const lbl = pt.label || new Date(pt.ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+          html += `<text x="${mapX(i)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="10" class="font-mono-num">${lbl}</text>`;
+        }
+      });
+
+      const ptsComp = data.map((pt, i) => (pt.COMP == null ? null : `${mapX(i).toFixed(1)},${mapYRight(pt.COMP).toFixed(1)}`)).filter(Boolean).join(' ');
+      const ptsPow = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYLeft(pt.POWER_KW ?? 0).toFixed(1)}`).join(' ');
+      const ptsCop = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYLeft(pt.COP ?? 0).toFixed(1)}`).join(' ');
+
+      html += `<polyline points="${ptsComp}" fill="none" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>`;
+      html += `<polyline points="${ptsPow}" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linejoin="round"/>`;
+      html += `<polyline points="${ptsCop}" fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linejoin="round"/>`;
+      html += `<line id="cursorPower" x1="0" y1="${pT}" x2="0" y2="${H - pB}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
+      svg.innerHTML = html;
+
+      bindChartTooltip(svg, 'tooltipPower', 'cursorPower', data, pL, plotW, (pt) => {
+        const t = pt.label || new Date(pt.ts).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return `<div class="font-bold text-purple-300 mb-1">${t}</div>
+          <div>Sprężarka: <span class="text-purple-400 font-bold">${fmt(pt.COMP)} rps</span></div>
+          <div>Moc ciepl.:<span class="text-orange-400 font-bold"> ${fmt(pt.POWER_KW ?? 0, 2)} kW</span></div>
+          <div>COP:       <span class="text-emerald-400 font-bold">${fmt(pt.COP ?? 0, 2)}</span></div>`;
+      });
+    }
+
+    function bindChartTooltip(svg, tipId, cursorId, data, pL, plotW, formatFn) {
+      const tip = document.getElementById(tipId);
+      const handleMove = (clientX) => {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((clientX - rect.left) / rect.width) * 1100;
+        const idx = Math.max(0, Math.min(data.length - 1, Math.round(((relX - pL) / plotW) * (data.length - 1))));
+        const pt = data[idx];
+        const cursor = document.getElementById(cursorId);
+        const cx = pL + (data.length <= 1 ? plotW / 2 : (idx / (data.length - 1)) * plotW);
+        if (cursor) { cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.setAttribute('opacity', '0.8'); }
+        tip.innerHTML = formatFn(pt);
+        tip.classList.remove('hidden');
+        const leftPx = Math.min(rect.width - 185, Math.max(8, (clientX - rect.left) + 12));
+        tip.style.left = `${leftPx}px`;
+        tip.style.top = '10px';
+      };
+      svg.onmousemove = e => handleMove(e.clientX);
+      svg.ontouchmove = e => { if (e.touches[0]) handleMove(e.touches[0].clientX); };
+      svg.onmouseleave = () => {
+        tip.classList.add('hidden');
+        const c = document.getElementById(cursorId);
+        if (c) c.setAttribute('opacity', '0');
+      };
+    }
+
+    function exportHistoryCsv() {
+      const data = getFilteredHistory();
+      if (!data.length) return;
+      const keys = ['ts', 'TA', 'TWwy1', 'TWW1', 'T5', 'COMP', 'POWER_KW', 'ELEC_KW', 'COP', 'S3V1', 'INVT_INFO', 'DEFROST'];
+      const lines = [keys.join(';')];
+      data.forEach(row => lines.push(keys.map(k => row[k] ?? '').join(';')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `rotenso_historia_${historyRange}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Wyeksportowano historię do pliku CSV (Excel).');
+    }
+
+    function importHistoryJson(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error('Plik musi zawierać tablicę rekordów JSON.');
+          cloudHistory = parsed;
+          isRealCloudHistory = true;
+          updateHistorySourceBadge('Wczytany plik history.json', true);
+          renderHistoryTab();
+          showToast(`Wczytano ${parsed.length} rekordów z pliku.`);
+        } catch (err) {
+          showToast(`Błąd wczytywania JSON: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function updateHistorySourceBadge(text, isCloud) {
+      const b = document.getElementById('historySourceBadge');
+      document.getElementById('historySourceText').textContent = text;
+      b.className = isCloud
+        ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+        : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30';
+    }
+
+    // =========================================================================
+    // 6. KRZYWA POGODOWA #9, KOSZTY, DIAGNOSTYKA I BUFOR
+    // =========================================================================
+    function renderCurveChart() {
+      const svgC = document.getElementById('chartCurve');
+      if (!svgC) return;
+      const W = 640, H = 240, pL = 40, pR = 20, pT = 18, pB = 30;
+      const minX = -20, maxX = 15, minY = 20, maxY = 45;
+      const mapX = x => pL + ((x - minX) / (maxX - minX)) * (W - pL - pR);
+      const mapY = y => pT + (H - pT - pB) * (1 - (y - minY) / (maxY - minY));
+
+      let html = '';
+      [20, 25, 30, 35, 40, 45].forEach(y => {
+        const py = mapY(y);
+        html += `<line x1="${pL}" y1="${py}" x2="${W - pR}" y2="${py}" stroke="#1b2b3c" stroke-dasharray="3 3"/>`;
+        html += `<text x="${pL - 6}" y="${py + 3}" text-anchor="end" fill="#64748b" font-size="9.5" class="font-mono-num">${y}°</text>`;
+      });
+      [-20, -15, -10, -5, 0, 5, 10, 15].forEach(x => {
+        const px = mapX(x);
+        html += `<line x1="${px}" y1="${pT}" x2="${px}" y2="${H - pB}" stroke="#1b2b3c" stroke-dasharray="3 3"/>`;
+        html += `<text x="${px}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="9.5" class="font-mono-num">${x}°</text>`;
+      });
+      const curvePts = [[-20, 38], [-15, 38], [10, 28], [15, 28]].map(p => `${mapX(p[0]).toFixed(1)},${mapY(p[1]).toFixed(1)}`).join(' ');
+      html += `<polyline points="${curvePts}" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>`;
+      const cx = mapX(Math.max(minX, Math.min(maxX, currentData.TA)));
+      const cy = mapY(Math.max(minY, Math.min(maxY, currentData.SET_CO)));
+      html += `<line x1="${cx}" y1="${pT}" x2="${cx}" y2="${H - pB}" stroke="#f97316" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>`;
+      html += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="#f97316" stroke="#070c12" stroke-width="2"/>`;
+      svgC.innerHTML = html;
+      document.getElementById('curvePointBadge').textContent = `TA: ${fmt(currentData.TA)}°C → ${fmt(currentData.SET_CO)}°C`;
+    }
+
+    // Stawka prądu: pole tekstowe (przyjmuje przecinek), zapis w localStorage
+    const TARIFF_KEY = 'rotenso_stawka';
+    const TARIFF_DEFAULT = 1.15;
+    function parseTariff(raw) {
+      const v = Number(String(raw || '').trim().replace(',', '.'));
+      return (Number.isFinite(v) && v >= 0.01 && v <= 20) ? v : null;
+    }
+    function getTariff() {
+      const v = parseTariff(document.getElementById('tariffInput').value);
+      return v !== null ? v : TARIFF_DEFAULT;
+    }
+    function onTariffInput() {
+      const el = document.getElementById('tariffInput');
+      const v = parseTariff(el.value);
+      el.classList.toggle('border-red-500', el.value.trim() !== '' && v === null);
+      if (v !== null) { try { localStorage.setItem(TARIFF_KEY, el.value.trim()); } catch (e) {} }
+      updateCostCalculator();
+      if (typeof renderHistoryTab === 'function') { try { renderHistoryTab(); } catch (e) {} }
+    }
+    function normalizeTariffInput() {
+      const el = document.getElementById('tariffInput');
+      if (parseTariff(el.value) === null) {
+        let saved = null;
+        try { saved = localStorage.getItem(TARIFF_KEY); } catch (e) {}
+        el.value = parseTariff(saved) !== null ? saved : String(TARIFF_DEFAULT);
+        el.classList.remove('border-red-500');
+        updateCostCalculator();
+      }
+    }
+    function loadTariff() {
+      try {
+        const saved = localStorage.getItem(TARIFF_KEY);
+        if (parseTariff(saved) !== null) document.getElementById('tariffInput').value = saved;
+      } catch (e) {}
+    }
+
+    function updateCostCalculator(thermalPower, totalElec, cop) {
+      const price = getTariff();
+      if (thermalPower === undefined) {
+        const d = currentData;
+        const isComp = d.COMP > 0.1;
+        thermalPower = isComp ? (d.FLOW * 1.163 * Math.max(0, d.TWwy1 - d.TWW1) / 1000) : 0;
+        totalElec = d.INVT_KW + (isComp ? 0.18 : 0.05);
+        cop = (isComp && totalElec > 0.1) ? (thermalPower / totalElec) : 0;
+      }
+      const costH = totalElec * price;
+      const saveH = Math.max(0, thermalPower * price - costH);
+      const saveMonth = saveH * 6 * 30;
+      document.getElementById('calcHour').textContent = `${fmt(costH, 2)} zł/h`;
+      document.getElementById('calcDay').textContent = `~${fmt(costH * 24, 2)} zł / 24h`;
+      document.getElementById('calcSave').textContent = `+${fmt(saveH, 2)} zł/h`;
+      document.getElementById('calcSaveMonth').textContent = `~${Math.round(saveMonth).toLocaleString('pl-PL')} zł / mies. (6h/d)`;
+      document.getElementById('calcSaveYear').textContent = `~${Math.round(saveMonth * 6).toLocaleString('pl-PL')} zł`;
+      document.getElementById('calcKwhHeat').textContent = `${fmt(cop > 0 ? price / cop : price, 2)} zł`;
+      document.getElementById('calcKwhElec').textContent = `${fmt(price, 2)} zł`;
+    }
+
+    function renderDiagnostics() {
+      const d = currentData;
+      const diffTaTf = d.TA - d.TF;
+      const cards = [
+        d.INVT_INFO === 0
+          ? { title: 'Falownik (INVT.INFO = 0)', status: 'OK', color: 'emerald', desc: 'Praca normalna, brak aktywnych alarmów.' }
+          : d.INVT_INFO === 7
+            ? { title: 'Falownik (INVT.INFO = 7)', status: 'STANDBY', color: 'purple', desc: 'Normalny stan postojowy falownika (brak żądania grzania). To nie jest usterka.' }
+            : { title: `Falownik (INVT.INFO = ${d.INVT_INFO})`, status: 'ALARM', color: 'red', desc: 'Sprawdź rejestr błędów na panelu hydroboksu.' },
+        d.COMP <= 0.1
+          ? { title: 'Parownik (TA vs TF)', status: 'POSTÓJ', color: 'slate', desc: `Sprężarka zatrzymana (TA=${fmt(d.TA)}°C, TF=${fmt(d.TF)}°C).` }
+          : (d.TF < 0 && diffTaTf > 7.5)
+            ? { title: 'Ryzyko szronienia', status: 'WYSOKIE', color: 'orange', desc: `TA - TF = ${fmt(diffTaTf)} K przy TF=${fmt(d.TF)}°C. Możliwy zbliżający się defrost.` }
+            : { title: 'Parownik (TA vs TF)', status: 'CZYSTY', color: 'emerald', desc: `Różnica TA - TF = ${fmt(diffTaTf)} K. Wymiana na lamelach prawidłowa.` },
+        (d.COMP > 0.1 && d.COMP < 42 && d.PRSd < 20)
+          ? { title: 'Pion 8 m — „flash gas”', status: 'INFO', color: 'orange', desc: `Niska modulacja (${fmt(d.COMP)} rps) i niskie ciśnienie (${fmt(d.PRSd)} bar). Możliwe okresowe bulgotanie w 8 m pionie.` }
+          : { title: 'Pion 8 m — przepływ R32', status: 'STABILNY', color: 'emerald', desc: `Ciśnienie ${fmt(d.PRSd)} bar i ${fmt(d.COMP)} rps zapewniają stabilny przepływ.` },
+        { title: 'Przegrzanie i dochłodzenie R32', status: 'NORMA', color: 'sky', desc: `SHPV = ${fmt(d.SHPV)}°C, T.PRZECH = ${fmt(d.TPRZECH)}°C. Napełnienie fabryczne 1,65 kg wystarcza do 15 m (masz 10 m).` },
+        (d.TWwy2 - d.TWwy1) > 0.5
+          ? { title: 'Grzałka IBH (9 kW)', status: 'AKTYWNA', color: 'red', desc: `Wykryto wspomaganie grzałką (+${fmt(d.TWwy2 - d.TWwy1)} K).` }
+          : { title: 'Grzałka IBH (9 kW)', status: 'WYŁĄCZONA', color: 'emerald', desc: `Praca wyłącznie na sprężarce (TWwy1=${fmt(d.TWwy1)}°C vs TWwy2=${fmt(d.TWwy2)}°C).` }
+      ];
+      const map = {
+        emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-400',
+        orange: 'border-orange-500/30 bg-orange-500/5 text-orange-400',
+        red: 'border-red-500/40 bg-red-500/10 text-red-400',
+        sky: 'border-sky-500/30 bg-sky-500/5 text-sky-400',
+        purple: 'border-purple-500/30 bg-purple-500/5 text-purple-300',
+        slate: 'border-slate-600/40 bg-slate-800/30 text-slate-400'
+      };
+      document.getElementById('diagCardsGrid').innerHTML = cards.map(c => `
+        <div class="p-3.5 rounded-xl border ${map[c.color]} flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-100">${c.title}</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-black/30">${c.status}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${c.desc}</p>
+        </div>`).join('');
+    }
+
+    // Pola bufora: przecinek lub kropka, puste pole = brak odczytu (nie 0).
+    const BUF_IDS = ['bufG1Sup', 'bufG1Ret', 'bufG2Sup', 'bufG2Ret', 'bufG3Sup', 'bufG3Ret'];
+    const BUF_NAMES = ['Piwnica', 'Piętro', 'Parter'];
+    function parseTempInput(el) {
+      const raw = String(el.value || '').trim().replace(',', '.');
+      if (raw === '') return null;
+      const v = Number(raw);
+      return (Number.isFinite(v) && v > -10 && v < 90) ? v : NaN;
+    }
+    function onBufferInput() {
+      try {
+        localStorage.setItem('rotenso_bufor', JSON.stringify(BUF_IDS.map(id => document.getElementById(id).value)));
+      } catch (e) {}
+      evaluateBufferBalance();
+    }
+    function loadBufferInputs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('rotenso_bufor') || 'null');
+        if (Array.isArray(saved) && saved.length === BUF_IDS.length) {
+          BUF_IDS.forEach((id, i) => { if (saved[i] != null) document.getElementById(id).value = saved[i]; });
+        }
+      } catch (e) {}
+    }
+
+    function evaluateBufferBalance() {
+      const supPC = currentData.TWwy1, retPC = currentData.TWW1;
+      document.getElementById('bufRefSup').textContent = fmt(supPC);
+      document.getElementById('bufRefRet').textContent = fmt(retPC);
+      const box = document.getElementById('bufferVerdictBox');
+
+      const vals = BUF_IDS.map(id => {
+        const el = document.getElementById(id);
+        const v = parseTempInput(el);
+        el.style.borderColor = Number.isNaN(v) ? '#ef4444' : '';
+        return v;
+      });
+      if (vals.some(v => Number.isNaN(v))) {
+        box.className = 'p-4 rounded-xl border bg-red-500/10 border-red-500/35';
+        box.innerHTML = `<div class="text-xs font-bold text-red-300">Błędna wartość w polu zaznaczonym na czerwono</div>
+          <p class="text-xs text-slate-300 mt-1">Wpisz temperaturę w °C, np. 25,5 albo 25.5.</p>`;
+        return;
+      }
+      const groups = [0, 1, 2].map(i => ({ name: BUF_NAMES[i], sup: vals[2 * i], ret: vals[2 * i + 1] }));
+      const sups = groups.map(g => g.sup).filter(v => v != null);
+      const rets = groups.map(g => g.ret).filter(v => v != null);
+      const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+      const avgSup = avg(sups), avgRet = avg(rets);
+      const hasPC = Number.isFinite(Number(supPC)) && Number.isFinite(Number(retPC));
+      const dropSup = (hasPC && avgSup != null) ? supPC - avgSup : null;
+      const riseRet = (hasPC && avgRet != null) ? retPC - avgRet : null;
+
+      const rows = groups.map(g => {
+        const dt = (g.sup != null && g.ret != null) ? g.sup - g.ret : null;
+        let note = '';
+        if (dt != null && dt < 0) note = '<span class="text-red-300">powrót cieplejszy niż zasilanie – sprawdź odczyt</span>';
+        else if (dt != null && dt < 2) note = '<span class="text-sky-300">mała różnica – duży przepływ lub małe zapotrzebowanie</span>';
+        else if (dt != null && dt > 8) note = '<span class="text-orange-300">duża różnica – mały przepływ, rozważ wyższy bieg</span>';
+        return `<tr><td class="pr-3">${g.name}</td><td class="pr-3 text-red-300">${g.sup != null ? fmt(g.sup) : '—'}</td>
+          <td class="pr-3 text-sky-300">${g.ret != null ? fmt(g.ret) : '—'}</td><td class="pr-3 font-bold">${dt != null ? fmt(dt) + ' K' : '—'}</td><td>${note}</td></tr>`;
+      }).join('');
+
+      const msgs = [];
+      let level = 'ok';
+      if (!sups.length && !rets.length) {
+        level = 'info';
+        msgs.push('<div class="text-xs font-bold text-slate-200">Wpisz odczyty z termometrów grup</div>');
+      } else if (!hasPC) {
+        level = 'info';
+        msgs.push('<div class="text-xs font-bold text-slate-200">Brak odczytu TWwy1/TWW1 z pompy – nie da się porównać z buforem</div>');
+      } else {
+        if (dropSup != null && dropSup >= 2.0) {
+          level = 'warn';
+          msgs.push(`<div class="text-xs font-bold text-orange-300">⚠️ Bufor wychładza zasilanie (spadek śr. o ${fmt(dropSup)}°C)</div>
+            <p class="text-xs text-slate-300 mt-1">Grupy pompowe (zasilanie śr. ${fmt(avgSup)}°C) ciągną więcej wody niż hydroboks (${Math.round(currentData.FLOW || 0)} L/H) i zasysają chłodny powrót z dołu bufora. <strong>Zalecenie:</strong> obniż bieg na pompach za buforem.</p>`);
+        }
+        if (riseRet != null && riseRet >= 2.0) {
+          if (level === 'ok') level = 'info';
+          msgs.push(`<div class="text-xs font-bold text-sky-300 mt-1">ℹ️ Nadmierne podmieszanie powrotu (TWW1 wyższe o ${fmt(riseRet)}°C niż powrót grup)</div>
+            <p class="text-xs text-slate-300 mt-1">Pompy za buforem pracują wolniej niż hydroboks. Opcjonalnie lekko podnieś bieg, jeśli brakuje dogrzania.</p>`);
+        }
+        if (riseRet != null && riseRet <= -2.0) {
+          if (level === 'ok') level = 'info';
+          msgs.push(`<div class="text-xs font-bold text-sky-300 mt-1">ℹ️ Powrót grup (${fmt(avgRet)}°C) wyższy niż TWW1 (${fmt(retPC)}°C) o ${fmt(-riseRet)}°C</div>
+            <p class="text-xs text-slate-300 mt-1">Możliwe opóźnienie odczytu (pompa właśnie ruszyła lub stoi) albo niedokładny termometr. Porównuj w trakcie pracy sprężarki.</p>`);
+        }
+        if (!msgs.length) {
+          msgs.push(`<div class="text-xs font-bold text-emerald-300">✅ Dobry balans hydrauliczny bufora 100 L</div>
+            <p class="text-xs text-slate-300 mt-1">Zasilanie grup śr. ${fmt(avgSup)}°C vs TWwy1 ${fmt(supPC)}°C (różnica ${fmt(dropSup)}°C), powrót grup śr. ${fmt(avgRet)}°C vs TWW1 ${fmt(retPC)}°C (różnica ${fmt(riseRet)}°C).</p>`);
+        }
+      }
+      const cls = { ok: 'bg-emerald-500/10 border-emerald-500/35', warn: 'bg-orange-500/10 border-orange-500/35', info: 'bg-sky-500/10 border-sky-500/35' }[level];
+      box.className = 'p-4 rounded-xl border ' + cls;
+      const now = new Date().toLocaleTimeString('pl-PL');
+      box.innerHTML = msgs.join('') + `
+        <table class="mt-3 text-[11px] text-slate-300 font-mono-num"><thead><tr class="text-slate-500">
+          <th class="pr-3 text-left font-normal">Grupa</th><th class="pr-3 text-left font-normal">Zasil.</th><th class="pr-3 text-left font-normal">Powrót</th><th class="pr-3 text-left font-normal">ΔT</th><th class="text-left font-normal">Uwagi</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <p class="text-[10px] text-slate-500 mt-2">Przeliczono ${now}. Odczyty zapisują się w tej przeglądarce.</p>`;
+    }
+
+    // =========================================================================
+    // 7. CHMURA 24/7 (AUTO ./data/ + CUSTOM URL), PRESETY, SYMULACJA, NARZĘDZIA
+    // =========================================================================
+    function loadCloudSettings() {
+      const mode = localStorage.getItem('rotenso_cloud_mode') || 'auto';
+      document.getElementById('cloudModeSelect').value = mode;
+      document.getElementById('customLatestUrl').value = localStorage.getItem('rotenso_latest_url') || '';
+      document.getElementById('customHistoryUrl').value = localStorage.getItem('rotenso_history_url') || '';
+      document.getElementById('customUrlGroup').classList.toggle('hidden', mode !== 'custom');
+    }
+
+    function saveCloudSettings() {
+      const mode = document.getElementById('cloudModeSelect').value;
+      localStorage.setItem('rotenso_cloud_mode', mode);
+      localStorage.setItem('rotenso_latest_url', document.getElementById('customLatestUrl').value.trim());
+      localStorage.setItem('rotenso_history_url', document.getElementById('customHistoryUrl').value.trim());
+      document.getElementById('customUrlGroup').classList.toggle('hidden', mode !== 'custom');
+    }
+
+    const LIVE_URL = 'https://pompa-rotenso.apertisspzoo.workers.dev/';
+
+    async function refreshFromCloud(manualClick = false) {
+      const mode = document.getElementById('cloudModeSelect').value;
+      const latestUrl = mode === 'custom' && document.getElementById('customLatestUrl').value.trim()
+        ? document.getElementById('customLatestUrl').value.trim()
+        : './data/latest.json';
+      const historyUrl = mode === 'custom' && document.getElementById('customHistoryUrl').value.trim()
+        ? document.getElementById('customHistoryUrl').value.trim()
+        : './data/history.json';
+
+      const statusEl = document.getElementById('cloudStatusText');
+      let liveOk = false;
+      if (mode !== 'custom') {
+        // 1) odczyt na żywo przez serwer Cloudflare (pyta pompę teraz)
+        statusEl.textContent = 'Pytam pompę o aktualne dane…';
+        statusEl.className = 'text-xs text-sky-300';
+        try {
+          const ctl = new AbortController();
+          const tm = setTimeout(() => ctl.abort(), 30000);
+          const resLive = await fetch(LIVE_URL, { cache: 'no-store', signal: ctl.signal });
+          clearTimeout(tm);
+          const liveJson = await resLive.json();
+          if (resLive.ok && !liveJson.error) {
+            showLatest(liveJson, true);
+            liveOk = true;
+            if (manualClick) showToast('Pobrano dane prosto z pompy.');
+          }
+        } catch (_) {}
+      }
+      try {
+        if (liveOk) throw 'skip';
+        const resL = await fetch(latestUrl + '?t=' + Date.now(), { cache: 'no-store' });
+        if (resL.ok) {
+          const latestJson = await resL.json();
+          showLatest(latestJson, false);
+          if (manualClick) showToast('Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.');
+        } else if (manualClick) {
+          throw new Error('Brak pliku latest.json na tym serwerze');
+        }
+      } catch (e) {
+        if (e !== 'skip' && manualClick) {
+          statusEl.textContent = 'Brak pliku w chmurze — używam presetów / danych przykładowych.';
+          statusEl.className = 'text-xs text-orange-400';
+          showToast('Nie znaleziono ./data/latest.json (tryb podglądu lokalnego).');
+        }
+      }
+
+      try {
+        const resH = await fetch(historyUrl + '?t=' + Date.now(), { cache: 'no-store' });
+        if (resH.ok) {
+          const histJson = await resH.json();
+          if (Array.isArray(histJson) && histJson.length > 0) {
+            cloudHistory = histJson;
+            isRealCloudHistory = true;
+            updateHistorySourceBadge(`Chmura GitHub (${histJson.length} próbek)`, true);
+            renderHistoryTab();
+          }
+        }
+      } catch (_) {}
+    }
+
+    function showLatest(latestJson, isLive) {
+          const statusEl = document.getElementById('cloudStatusText');
+          if (simTimer) toggleSimulation();
+          currentData = {};
+          renderDashboard(latestJson);
+          setBadge(isLive ? 'NA ŻYWO' : 'CHMURA 24/7', 'emerald');
+          const dt = latestJson.data_time || latestJson.timestamp;
+          const dtTxt = dt ? new Date(dt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+          const ageMin = dt ? Math.round((Date.now() - new Date(dt).getTime()) / 60000) : null;
+          const mod = latestJson.groups && latestJson.groups.module;
+          const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
+          statusEl.textContent = (isLive ? 'Na żywo z pompy: ' : 'Ostatni zapis z chmury: ') + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt;
+          statusEl.className = (latestJson.fresh === false || (ageMin !== null && ageMin > 45)) ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
+          const lbl = document.getElementById('liveLabel');
+          if (lbl && dt) lbl.textContent = `${isLive ? 'NA ŻYWO' : 'POMPA'} ${new Date(dt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function applyPreset(key) {
+      activePresetKey = key;
+      setBadge('PRESET', 'sky');
+      renderDashboard(PRESETS[key]);
+      ['co', 'defrost', 'cwu', 'standby'].forEach(k => {
+        document.getElementById('btnPreset-' + k).className = k === key
+          ? 'preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-all'
+          : 'preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all';
+      });
+    }
+
+    function toggleSimulation() {
+      const dot = document.getElementById('simDot');
+      if (simTimer) {
+        clearInterval(simTimer); simTimer = null;
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        setBadge('PRESET', 'sky');
+        showToast('Symulacja Live zatrzymana.');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        setBadge('SYMULACJA', 'emerald');
+        showToast('Symulacja Live aktywna (co 2s).');
+        simTimer = setInterval(() => {
+          const b = PRESETS[activePresetKey];
+          const j = (v, a) => Number((v + (Math.random() - 0.5) * 2 * a).toFixed(2));
+          renderDashboard({
+            ...b, TA: j(b.TA, 0.1), TWwy1: j(b.TWwy1, 0.2), TWwy2: j(b.TWwy2, 0.2), TWW1: j(b.TWW1, 0.15),
+            TD: b.COMP > 0 ? j(b.TD, 0.6) : b.TD, COMP: b.COMP > 0 ? j(b.COMP, 0.4) : 0,
+            INVT_KW: b.INVT_KW > 0 ? Math.max(0.1, j(b.INVT_KW, 0.04)) : 0, FLOW: Math.round(j(b.FLOW, 12))
+          });
+        }, 2000);
+      }
+    }
+
+    function setBadge(text, color) {
+      const badge = document.getElementById('liveBadge');
+      const dot = document.getElementById('liveDot');
+      document.getElementById('liveLabel').textContent = text;
+      const styles = {
+        emerald: ['bg-emerald-500/15 text-emerald-300 border-emerald-500/35', 'bg-emerald-400 animate-pulse'],
+        orange:  ['bg-orange-500/15 text-orange-300 border-orange-500/35', 'bg-orange-400'],
+        sky:     ['bg-sky-500/15 text-sky-300 border-sky-500/30', 'bg-sky-400']
+      }[color] || ['bg-sky-500/15 text-sky-300 border-sky-500/30', 'bg-sky-400'];
+      badge.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${styles[0]}`;
+      dot.className = `w-1.5 h-1.5 rounded-full ${styles[1]}`;
+    }
+
+    function applyManualJson() {
+      const msg = document.getElementById('manualJsonMsg');
+      try {
+        const parsed = JSON.parse(document.getElementById('manualJsonInput').value);
+        setBadge('TEST JSON', 'orange');
+        renderDashboard(parsed);
+        msg.textContent = 'Zastosowano dane JSON.'; msg.className = 'text-xs text-emerald-400';
+        showToast('Zaktualizowano dashboard danymi JSON.');
+      } catch (e) {
+        msg.textContent = `Błąd JSON: ${e.message}`; msg.className = 'text-xs text-red-400';
+      }
+    }
+
+    function copyTextById(id, toastMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = document.getElementById(id).textContent;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(toastMsg); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function downloadTextById(id, filename) {
+      const blob = new Blob([document.getElementById(id).textContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Pobrano plik ${filename}`);
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    setInterval(() => {
+      const el = document.getElementById('clockDisplay');
+      if (el) el.textContent = new Date().toLocaleTimeString('pl-PL');
+    }, 1000);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCloudSettings();
+      loadBufferInputs();
+      loadTariff();
+      cloudHistory = generateDemoHistory24h();
+      switchTab('scada');
+      applyPreset('co');
+      if (window.innerWidth < 900) setMobileView('cards');
+      // Cicha próba pobrania danych z chmury, jeśli hostowane na GitHub Pages
+      refreshFromCloud(false);
+    });
+  </script>
+</body>
+</html>

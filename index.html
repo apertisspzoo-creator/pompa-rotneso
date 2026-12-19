@@ -547,7 +547,7 @@
 
           <g transform="translate(1096, 250)">
             <rect width="152" height="58" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
-            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">ZADANA ZASIL. (KRZYWA #9)</text>
+            <text id="svgSetCoLabel" x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">ZADANA ZASIL. (KRZYWA #9)</text>
             <text id="svgSetCo" x="142" y="42" text-anchor="end" fill="#f97316" font-size="17" font-weight="700" class="font-mono-num">31.0 °C</text>
           </g>
           <g transform="translate(1258, 250)">
@@ -793,6 +793,15 @@
             <div>
               <h2 class="text-sm font-bold text-slate-100">Kalkulator Kosztów i Oszczędności</h2>
               <p class="text-[11px] text-slate-400">Przeliczane na bieżąco z aktualnej mocy, poboru i chwilowego COP</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="coModeSelect" class="text-xs text-slate-400">Tryb CO (wpisz ręcznie):</label>
+              <select id="coModeSelect" onchange="onCoModeInput()" class="px-2 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-bold text-orange-300 focus:outline-none focus:border-sky-500">
+                <option value="krzywa">Krzywa #9</option>
+                <option value="reczny">Ręcznie</option>
+              </select>
+              <input id="coManualInput" type="text" inputmode="decimal" autocomplete="off" value="31" oninput="onCoModeInput()" class="w-14 px-2.5 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <span class="text-xs text-slate-400">°C</span>
             </div>
             <div class="flex items-center gap-2">
               <label for="tariffInput" class="text-xs text-slate-400">Stawka prądu:</label>
@@ -1361,12 +1370,49 @@ jobs:
     }
     let lastSetCwu = null;
 
+    // Tryb obszaru 1 (krzywa / ręcznie). Tuya nie podaje trybu, więc wpisuje się go w panelu
+    // (zakładka Krzywa & Koszty); zapis w localStorage, osobno w każdej przeglądarce.
+    const CO_MODE_KEY = 'rotenso_tryb_co';
+    function parseCoTemp(raw) {
+      const v = Number(String(raw || '').trim().replace(',', '.'));
+      return (Number.isFinite(v) && v >= 15 && v <= 60) ? v : null;
+    }
+    function getCoMode() {
+      const sel = document.getElementById('coModeSelect');
+      const inp = document.getElementById('coManualInput');
+      const t = inp ? parseCoTemp(inp.value) : null;
+      if (sel && sel.value === 'reczny' && t !== null) return { mode: 'reczny', temp: t };
+      return { mode: 'krzywa', temp: null };
+    }
+    function onCoModeInput() {
+      const sel = document.getElementById('coModeSelect');
+      const inp = document.getElementById('coManualInput');
+      const t = parseCoTemp(inp.value);
+      inp.disabled = sel.value !== 'reczny';
+      inp.classList.toggle('opacity-40', inp.disabled);
+      inp.classList.toggle('border-red-500', !inp.disabled && t === null);
+      try { localStorage.setItem(CO_MODE_KEY, JSON.stringify({ mode: sel.value, temp: t !== null ? inp.value.trim() : null })); } catch (e) {}
+      renderDashboard({});
+    }
+    function loadCoMode() {
+      const sel = document.getElementById('coModeSelect');
+      const inp = document.getElementById('coManualInput');
+      try {
+        const saved = JSON.parse(localStorage.getItem(CO_MODE_KEY) || 'null');
+        if (saved && (saved.mode === 'reczny' || saved.mode === 'krzywa')) sel.value = saved.mode;
+        if (saved && parseCoTemp(saved.temp) !== null) inp.value = saved.temp;
+      } catch (e) {}
+      inp.disabled = sel.value !== 'reczny';
+      inp.classList.toggle('opacity-40', inp.disabled);
+    }
+
     function renderDashboard(data) {
       const cwuFromData = setCwuFrom(data);
       if (cwuFromData !== null) lastSetCwu = cwuFromData;
       currentData = { ...currentData, ...data };
       const d = currentData;
-      d.SET_CO = curve9(d.TA);
+      const coMode = getCoMode();
+      d.SET_CO = coMode.mode === 'reczny' ? coMode.temp : curve9(d.TA);
       d.SET_CWU = lastSetCwu ?? SET_CWU_FALLBACK;
 
       const isCompRunning = d.COMP > 0.1;
@@ -1448,6 +1494,7 @@ jobs:
 
       // SVG CO & CWU
       document.getElementById('svgSetCo').textContent = `${fmt(d.SET_CO)} °C`;
+      document.getElementById('svgSetCoLabel').textContent = coMode.mode === 'reczny' ? 'ZADANA ZASIL. (RĘCZNIE)' : 'ZADANA ZASIL. (KRZYWA #9)';
       document.getElementById('svgTr').textContent = `${fmt(d.TR)} °C`;
       document.getElementById('ledCo').setAttribute('fill', (isCO && isCompRunning) ? '#22c55e' : (isCO ? '#a855f7' : '#475569'));
 
@@ -2211,6 +2258,7 @@ jobs:
       loadCloudSettings();
       loadBufferInputs();
       loadTariff();
+      loadCoMode();
       cloudHistory = generateDemoHistory24h();
       switchTab('scada');
       applyPreset('co');
