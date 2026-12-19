@@ -373,9 +373,17 @@ except Exception as e:  # noqa
 # pełna wartość base64 i długość, bez obcinania zer. TYLKO ODCZYT logów - skrypt
 # nie wysyła param_cmd. Służy do skopiowania zapytań, którymi aplikacja otwiera grupy.
 try:
-    ph = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 7 * 24 * 3600) * 1000),
-                            evtype=5, size=300, params={"codes": "param_cmd"})
-    pl = ((ph or {}).get("result") or {}).get("logs") or []
+    pl, seen_pc = [], set()
+    # dwa okna: 7 dni (chmura oddaje wtedy najstarsze 100 wpisów) i ostatnie 6 godzin,
+    # żeby nie zgubić świeżych zapytań z aplikacji
+    for hours in (7 * 24, 6):
+        ph = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - hours * 3600) * 1000),
+                                evtype=5, size=300, params={"codes": "param_cmd"})
+        for e in ((ph or {}).get("result") or {}).get("logs") or []:
+            key = (e.get("event_time"), e.get("value"))
+            if key not in seen_pc:
+                seen_pc.add(key)
+                pl.append(e)
     debug["param_cmd_hist"] = sorted([{"t": e.get("event_time", 0), "from": e.get("event_from"),
                                        "code": e.get("code"), "b64": e.get("value"),
                                        "len": len(b64(e.get("value")))}
