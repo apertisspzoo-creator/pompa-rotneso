@@ -296,6 +296,44 @@ if "zone1_func_cmd" in func_dp:
     zone1_set, zone1_raw = func_temp(b), b.hex(" ")
     zone1_time = datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+# zone1_func_info / dhw_func_info: bieżący stan obszaru raportowany przez pompę (tylko odczyt).
+# Rekord 1: włączony (bajt 5); rekord 2 od bajtu 8: zadana (14-15), maks. (16-17), min. (18-19);
+# rekord 3 od bajtu 22: temperatura bieżąca w 0,1 °C (28-29).
+def parse_func_info(v):
+    b = b64(v)
+    if len(b) < 30 or b[0:3] != b"\x01\x01\x01" or b[8:11] != b"\x02\x01\x02" or b[22:25] != b"\x04\x01\x03":
+        return None
+    st = int.from_bytes(b[14:16], "big")
+    if not 15 <= st <= 80:
+        return None
+    return {"on": bool(b[5]), "set": st, "max": int.from_bytes(b[16:18], "big"),
+            "min": int.from_bytes(b[18:20], "big"), "cur": int.from_bytes(b[28:30], "big") / 10,
+            "head": b[8:14].hex(" ")}
+
+
+zone1_info = parse_func_info(dp.get("zone1_func_info"))
+dhw_info = parse_func_info(dp.get("dhw_func_info"))
+debug["func_info"] = {"zone1": zone1_info, "dhw": dhw_info}
+
+# historia zone1_func_info z 7 dni (różne warianty) - do rozpoznania znacznika krzywa / ręcznie
+try:
+    variants = {}
+    for day in range(7):
+        end = int((time.time() - day * 86400) * 1000)
+        hl = cloud.getdevicelog(DEVICE_ID, start=end - 86400 * 1000, end=end, evtype=7, size=100,
+                                max_fetches=1, params={"codes": "zone1_func_info"})
+        for e in ((hl or {}).get("result") or {}).get("logs") or []:
+            if e.get("code") != "zone1_func_info":
+                continue
+            b, t = b64(e.get("value")), e.get("event_time", 0)
+            key = (b[:28] + b[30:66]).hex(" ")    # bez temperatury bieżącej
+            v = variants.setdefault(key, {"first": t, "last": t, "n": 0})
+            v["first"], v["last"], v["n"] = min(v["first"], t), max(v["last"], t), v["n"] + 1
+    debug["zone1_info_hist"] = sorted(({"hex": k, **v} for k, v in variants.items()),
+                                      key=lambda x: x["first"])
+except Exception as e:  # noqa
+    debug["errors"].append(f"zone1 info hist: {e}")
+
 set_cwu, set_cwu_time = None, None
 if "dhw_func_cmd" in func_dp:
     t, b, _ = func_dp["dhw_func_cmd"]
@@ -437,15 +475,25 @@ if groups["module"]["time"] is None and (prev.get("groups") or {}).get("module",
                if p.get("label") not in {x["label"] for x in params} and "unit" in p and p.get("module")]
 debug["groups"] = groups
 
+set_cwu_src = "dhw_func_cmd" if set_cwu is not None else None
+if dhw_info:      # stan z pompy jest pewniejszy niż historia poleceń
+    set_cwu, set_cwu_src, set_cwu_time = dhw_info["set"], "dhw_func_info", now_iso
+elif set_cwu is None and prev.get("SET_CWU_SRC") in ("dhw_func_cmd", "dhw_func_info"):
+    set_cwu, set_cwu_src, set_cwu_time = prev.get("SET_CWU"), prev.get("SET_CWU_SRC"), prev.get("SET_CWU_TIME")
+
 entry = {
     "timestamp": now_iso,          # kiedy działał automat
     "groups": groups,              # czas i świeżość danych systemu i modułu
     "data_time": data_time,        # kiedy pompa wysłała dane
     "fresh": debug["fresh"],       # czy to odpowiedź na zapytanie z tego przebiegu
     **vals,
-    "SET_CWU": set_cwu if set_cwu is not None else (prev.get("SET_CWU") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None),
-    "SET_CWU_SRC": "dhw_func_cmd" if set_cwu is not None else prev.get("SET_CWU_SRC") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None,
-    "SET_CWU_TIME": set_cwu_time or (prev.get("SET_CWU_TIME") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None),
+    "SET_CWU": set_cwu,
+    "SET_CWU_SRC": set_cwu_src,
+    "SET_CWU_TIME": set_cwu_time,
+    "SET_CO": zone1_info["set"] if zone1_info else None,   # zadana obszaru 1 z pompy
+    "SET_CO_SRC": "zone1_func_info" if zone1_info else None,
+    "ZONE1_ON": zone1_info["on"] if zone1_info else None,
+    "ZONE1_HEAD": zone1_info["head"] if zone1_info else None,
     "ZONE1_SET": zone1_set,        # zadana obszaru 1 z zone1_func_cmd (bajty 2-3)
     "ZONE1_RAW": zone1_raw,        # surowe bajty - znaczenie trybu jeszcze niepotwierdzone
     "ZONE1_TIME": zone1_time,
