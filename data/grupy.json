@@ -1,0 +1,7199 @@
+{
+ "grupy": {
+  "00": {
+   "tytul": "Parametry",
+   "czas": "2026-12-19T22:41:31Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 411,
+     "nazwa": "Tryb sterowania",
+     "wartosc": "OGRZ",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 8,
+     "typ": 32,
+     "opcje": [
+      "BAK",
+      "CHŁO",
+      "OGRZ",
+      "AUTO"
+     ]
+    },
+    {
+     "pid": 412,
+     "nazwa": "Zadana temp. chłodzenia",
+     "wartosc": 7,
+     "jedn": "°C",
+     "min": 5,
+     "max": 20,
+     "raw": 7,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 413,
+     "nazwa": "Zadana temp. grzania",
+     "wartosc": 31,
+     "jedn": "°C",
+     "min": 25,
+     "max": 65,
+     "raw": 31,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 414,
+     "nazwa": "Zadana temp. CWU",
+     "wartosc": 45,
+     "jedn": "°C",
+     "min": 20,
+     "max": 60,
+     "raw": 45,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 415,
+     "nazwa": "Zadana temp. pokojowa chłod.",
+     "wartosc": 26,
+     "jedn": "°C",
+     "min": 16,
+     "max": 30,
+     "raw": 26,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 416,
+     "nazwa": "Zadana temp. pokojowa ogrz.",
+     "wartosc": 22,
+     "jedn": "°C",
+     "min": 16,
+     "max": 30,
+     "raw": 22,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 417,
+     "nazwa": "temp zadana chłodzący (B)",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": -15,
+     "max": 35,
+     "raw": 5,
+     "flaga": 4,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 418,
+     "nazwa": "Ustaw temp chłodzący Pokój(B)",
+     "wartosc": 16,
+     "jedn": "°C",
+     "min": 16,
+     "max": 30,
+     "raw": 16,
+     "flaga": 4,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 419,
+     "nazwa": "Zadana temp. grzania s 2",
+     "wartosc": 35,
+     "jedn": "°C",
+     "min": 25,
+     "max": 60,
+     "raw": 35,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 420,
+     "nazwa": "Zadana temp. pok. ogrz. s 2",
+     "wartosc": 20,
+     "jedn": "°C",
+     "min": 16,
+     "max": 30,
+     "raw": 20,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 421,
+     "nazwa": "Tryb zasilania",
+     "wartosc": "AUTO",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 3,
+     "flaga": 0,
+     "typ": 51,
+     "opcje": [
+      "STANDARD",
+      "TURBO",
+      "ECO",
+      "AUTO"
+     ]
+    },
+    {
+     "pid": 422,
+     "nazwa": "tryb cichy",
+     "wartosc": "POZIOM.I",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 4,
+     "typ": 60,
+     "opcje": [
+      "POZIOM.I",
+      "POZIOM.II"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 423,
+     "nazwa": "Dezynfekcja",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 8,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 424,
+     "nazwa": "Temp. dezynfekcji",
+     "wartosc": 65,
+     "jedn": "°C",
+     "min": 60,
+     "max": 70,
+     "raw": 65,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 425,
+     "nazwa": "Max. cykl dezynfekcji",
+     "wartosc": 210,
+     "jedn": "min",
+     "min": 90,
+     "max": 300,
+     "raw": 210,
+     "flaga": 0,
+     "typ": 14
+    },
+    {
+     "pid": 426,
+     "nazwa": "Czas wysokiej temp. dezynf.",
+     "wartosc": 15,
+     "jedn": "min",
+     "min": 5,
+     "max": 60,
+     "raw": 15,
+     "flaga": 0,
+     "typ": 14
+    },
+    {
+     "pid": 427,
+     "nazwa": "BAK",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 1,
+     "raw": 0,
+     "flaga": 4,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 428,
+     "nazwa": "BAK",
+     "wartosc": 30,
+     "jedn": "°C",
+     "min": 0,
+     "max": 85,
+     "raw": 30,
+     "flaga": 4,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 429,
+     "nazwa": "BAK",
+     "wartosc": 17,
+     "jedn": "°C",
+     "min": -15,
+     "max": 35,
+     "raw": 17,
+     "flaga": 4,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 430,
+     "nazwa": "BAK",
+     "wartosc": 20,
+     "jedn": "h",
+     "min": 0,
+     "max": 23,
+     "raw": 20,
+     "flaga": 4,
+     "typ": 13,
+     "niedostepny": true
+    },
+    {
+     "pid": 431,
+     "nazwa": "BAK",
+     "wartosc": 0,
+     "jedn": "min",
+     "min": 0,
+     "max": 59,
+     "raw": 0,
+     "flaga": 4,
+     "typ": 14,
+     "niedostepny": true
+    },
+    {
+     "pid": 432,
+     "nazwa": "BAK",
+     "wartosc": 5,
+     "jedn": "h",
+     "min": 0,
+     "max": 23,
+     "raw": 5,
+     "flaga": 4,
+     "typ": 13,
+     "niedostepny": true
+    },
+    {
+     "pid": 433,
+     "nazwa": "BAK",
+     "wartosc": 0,
+     "jedn": "min",
+     "min": 0,
+     "max": 59,
+     "raw": 0,
+     "flaga": 4,
+     "typ": 14,
+     "niedostepny": true
+    },
+    {
+     "pid": 434,
+     "nazwa": "BAK",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 435,
+     "nazwa": "BAK",
+     "wartosc": "BAK3",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 4,
+     "typ": 65,
+     "opcje": [
+      "BAK1",
+      "BAK2",
+      "BAK3",
+      "BAK4"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 436,
+     "nazwa": "Krzywa chłod. strefy 1",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 0,
+     "typ": 67,
+     "opcje": [
+      "WYŁ.",
+      "KRZYWA#1.L",
+      "KRZYWA#2.L",
+      "KRZYWA#3.L",
+      "KRZYWA#4.L",
+      "KRZYWA#5.L",
+      "KRZYWA#6.L",
+      "KRZYWA#7.L",
+      "KRZYWA#8.L",
+      "KRZYWA#1.H",
+      "KRZYWA#2.H",
+      "KRZYWA#3.H",
+      "KRZYWA#4.H",
+      "KRZYWA#5.H",
+      "KRZYWA#6.H",
+      "KRZYWA#7.H",
+      "KRZYWA#8.H",
+      "KRZYWA#9"
+     ]
+    },
+    {
+     "pid": 437,
+     "nazwa": "Krzywa ogrz. strefy 1",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 0,
+     "typ": 67,
+     "opcje": [
+      "WYŁ.",
+      "KRZYWA#1.L",
+      "KRZYWA#2.L",
+      "KRZYWA#3.L",
+      "KRZYWA#4.L",
+      "KRZYWA#5.L",
+      "KRZYWA#6.L",
+      "KRZYWA#7.L",
+      "KRZYWA#8.L",
+      "KRZYWA#1.H",
+      "KRZYWA#2.H",
+      "KRZYWA#3.H",
+      "KRZYWA#4.H",
+      "KRZYWA#5.H",
+      "KRZYWA#6.H",
+      "KRZYWA#7.H",
+      "KRZYWA#8.H",
+      "KRZYWA#9"
+     ]
+    },
+    {
+     "pid": 438,
+     "nazwa": "Krzywa chłod. strefy 2",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 0,
+     "typ": 67,
+     "opcje": [
+      "WYŁ.",
+      "KRZYWA#1.L",
+      "KRZYWA#2.L",
+      "KRZYWA#3.L",
+      "KRZYWA#4.L",
+      "KRZYWA#5.L",
+      "KRZYWA#6.L",
+      "KRZYWA#7.L",
+      "KRZYWA#8.L",
+      "KRZYWA#1.H",
+      "KRZYWA#2.H",
+      "KRZYWA#3.H",
+      "KRZYWA#4.H",
+      "KRZYWA#5.H",
+      "KRZYWA#6.H",
+      "KRZYWA#7.H",
+      "KRZYWA#8.H",
+      "KRZYWA#9"
+     ]
+    },
+    {
+     "pid": 439,
+     "nazwa": "Krzywa ogrz. strefy 2",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 0,
+     "typ": 67,
+     "opcje": [
+      "WYŁ.",
+      "KRZYWA#1.L",
+      "KRZYWA#2.L",
+      "KRZYWA#3.L",
+      "KRZYWA#4.L",
+      "KRZYWA#5.L",
+      "KRZYWA#6.L",
+      "KRZYWA#7.L",
+      "KRZYWA#8.L",
+      "KRZYWA#1.H",
+      "KRZYWA#2.H",
+      "KRZYWA#3.H",
+      "KRZYWA#4.H",
+      "KRZYWA#5.H",
+      "KRZYWA#6.H",
+      "KRZYWA#7.H",
+      "KRZYWA#8.H",
+      "KRZYWA#9"
+     ]
+    },
+    {
+     "pid": 440,
+     "nazwa": "Krzywa#9_TA_C1",
+     "wartosc": 35,
+     "jedn": "°C",
+     "min": -5,
+     "max": 46,
+     "raw": 35,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 441,
+     "nazwa": "Krzywa#9_TA_C2",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": -5,
+     "max": 46,
+     "raw": 25,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 442,
+     "nazwa": "Krzywa#9_TWout2_C1",
+     "wartosc": 10,
+     "jedn": "°C",
+     "min": 5,
+     "max": 25,
+     "raw": 10,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 443,
+     "nazwa": "Krzywa#9_TWout2_C2",
+     "wartosc": 16,
+     "jedn": "°C",
+     "min": 5,
+     "max": 25,
+     "raw": 16,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 444,
+     "nazwa": "Krzywa#9_TA_H1",
+     "wartosc": 10,
+     "jedn": "°C",
+     "min": -25,
+     "max": 35,
+     "raw": 10,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 445,
+     "nazwa": "Krzywa#9_TA_H2",
+     "wartosc": -15,
+     "jedn": "°C",
+     "min": -25,
+     "max": 35,
+     "raw": -15,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 446,
+     "nazwa": "Krzywa#9_TWout2_H1",
+     "wartosc": 28,
+     "jedn": "°C",
+     "min": 25,
+     "max": 65,
+     "raw": 28,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 447,
+     "nazwa": "Krzywa#9_TWout2_H2",
+     "wartosc": 38,
+     "jedn": "°C",
+     "min": 25,
+     "max": 65,
+     "raw": 38,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 448,
+     "nazwa": "  00#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 0,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 449,
+     "nazwa": "  01#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 450,
+     "nazwa": "  02#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 451,
+     "nazwa": "  03#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 452,
+     "nazwa": "  04#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 453,
+     "nazwa": "  05#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 454,
+     "nazwa": "  06#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 455,
+     "nazwa": "  07#Ustawienia modułu",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 4,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    }
+   ]
+  },
+  "01": {
+   "tytul": "Parametry systemu",
+   "czas": "2026-12-19T22:41:44Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 459,
+     "nazwa": "P_02_01",
+     "wartosc": "Chło Ciepła",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 56,
+     "typ": 39,
+     "opcje": [
+      "TYLKO ciepła",
+      "Chło Ciepła",
+      "TYLKO Chło"
+     ]
+    },
+    {
+     "pid": 460,
+     "nazwa": "P_02_02",
+     "wartosc": "R32",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 42,
+     "opcje": [
+      "R22",
+      "R407C",
+      "R410A",
+      "R32",
+      "R290"
+     ]
+    },
+    {
+     "pid": 461,
+     "nazwa": "P_02_03",
+     "wartosc": "Ciepła WŁ",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 43,
+     "opcje": [
+      "Ciepła WŁ",
+      "Chłodny WŁ"
+     ]
+    },
+    {
+     "pid": 462,
+     "nazwa": "P_02_04",
+     "wartosc": "M24",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 23,
+     "flaga": 20,
+     "typ": 52,
+     "opcje": [
+      "M01",
+      "M02",
+      "M03",
+      "M04",
+      "M05",
+      "M06",
+      "M07",
+      "M08",
+      "M09",
+      "M10",
+      "M11",
+      "M12",
+      "M13",
+      "M14",
+      "M15",
+      "M16",
+      "M17",
+      "M18",
+      "M19",
+      "M20",
+      "M21",
+      "M22",
+      "M23",
+      "M24",
+      "M25",
+      "M26",
+      "M27",
+      "M28",
+      "M29",
+      "M30",
+      "M31",
+      "M32"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 463,
+     "nazwa": "P_02_05",
+     "wartosc": "PRZEŁĄCZNIK",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 49,
+     "opcje": [
+      "PRZEŁĄCZNIK",
+      "PULS"
+     ]
+    },
+    {
+     "pid": 464,
+     "nazwa": "P_02_06",
+     "wartosc": "PRZYSTĄP",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 36,
+     "typ": 50,
+     "opcje": [
+      "PRZYSTĄP",
+      "ZDALNY",
+      "LOKALNY",
+      "DRUT",
+      "INTERNET"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 465,
+     "nazwa": "Wyłącznik pamięci zasilania",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 466,
+     "nazwa": "Aut. start poł. przych.",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 16,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 467,
+     "nazwa": "Tryb pracy pompy",
+     "wartosc": "UTRZYM.BIEG",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 20,
+     "typ": 35,
+     "opcje": [
+      "UTRZYM.BIEG",
+      "OSIĄG. Tstop",
+      "Praca WŁ/WYŁ"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 468,
+     "nazwa": "P_02_10",
+     "wartosc": "WYLOT.WODA",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 36,
+     "typ": 36,
+     "opcje": [
+      "WLOT.WODY",
+      "WYLOT.WODA"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 469,
+     "nazwa": "P_02_11",
+     "wartosc": 0.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": 0,
+     "flaga": 33,
+     "typ": 1
+    },
+    {
+     "pid": 470,
+     "nazwa": "P_02_12",
+     "wartosc": 0.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": 0,
+     "flaga": 33,
+     "typ": 1
+    },
+    {
+     "pid": 471,
+     "nazwa": "P_02_13",
+     "wartosc": 20,
+     "jedn": "",
+     "min": -100,
+     "max": 100,
+     "raw": 20,
+     "flaga": 32,
+     "typ": 15
+    },
+    {
+     "pid": 472,
+     "nazwa": "P_02_14",
+     "wartosc": -20,
+     "jedn": "",
+     "min": -100,
+     "max": 100,
+     "raw": -20,
+     "flaga": 32,
+     "typ": 15
+    },
+    {
+     "pid": 473,
+     "nazwa": "P_02_15",
+     "wartosc": 110,
+     "jedn": "°C",
+     "min": 0,
+     "max": 130,
+     "raw": 110,
+     "flaga": 32,
+     "typ": 1
+    },
+    {
+     "pid": 474,
+     "nazwa": "P_02_16",
+     "wartosc": 10,
+     "jedn": "°C",
+     "min": 0,
+     "max": 30,
+     "raw": 10,
+     "flaga": 32,
+     "typ": 1
+    },
+    {
+     "pid": 475,
+     "nazwa": "Funkcja CWU",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 8,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 476,
+     "nazwa": "Różnica na powrocie CWU",
+     "wartosc": 5.0,
+     "jedn": "°C",
+     "min": -20.0,
+     "max": 20.0,
+     "raw": 50,
+     "flaga": 17,
+     "typ": 1
+    },
+    {
+     "pid": 477,
+     "nazwa": "P_02_19",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 5,
+     "flaga": 32,
+     "typ": 1
+    },
+    {
+     "pid": 478,
+     "nazwa": "P_02_20",
+     "wartosc": 7,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 7,
+     "flaga": 32,
+     "typ": 1
+    },
+    {
+     "pid": 479,
+     "nazwa": "Tryb chłodzenia",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 24,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 480,
+     "nazwa": "Tryb grzania",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 24,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 481,
+     "nazwa": "P_02_23",
+     "wartosc": 4,
+     "jedn": "h",
+     "min": 0,
+     "max": 48,
+     "raw": 4,
+     "flaga": 40,
+     "typ": 13
+    },
+    {
+     "pid": 482,
+     "nazwa": "P_02_24",
+     "wartosc": 48,
+     "jedn": "h",
+     "min": 0,
+     "max": 96,
+     "raw": 48,
+     "flaga": 40,
+     "typ": 13
+    },
+    {
+     "pid": 483,
+     "nazwa": "P_02_25",
+     "wartosc": 10,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 10,
+     "flaga": 40,
+     "typ": 14
+    },
+    {
+     "pid": 484,
+     "nazwa": "P_02_26",
+     "wartosc": 60,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 60,
+     "flaga": 40,
+     "typ": 14
+    },
+    {
+     "pid": 485,
+     "nazwa": "Priorytet CWU",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 486,
+     "nazwa": "Grzałka TBH",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 0,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 487,
+     "nazwa": "Dolny powrót do pompy",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 488,
+     "nazwa": "P_02_30",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 489,
+     "nazwa": "P_02_31",
+     "wartosc": "Zdalny WŁ.WYŁ",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 3,
+     "flaga": 40,
+     "typ": 56,
+     "opcje": [
+      "WYŁĄCZONY",
+      "UNIA.ACT",
+      "Unia.Zachowaj",
+      "Zdalny WŁ.WYŁ",
+      "ZDAL.TBH",
+      "ZDALNE.AHS"
+     ]
+    },
+    {
+     "pid": 490,
+     "nazwa": "P_02_32",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 491,
+     "nazwa": "BAK",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 52,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 492,
+     "nazwa": "Termostat",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 8,
+     "typ": 66,
+     "opcje": [
+      "WYŁ.",
+      "1Zone.Mode",
+      "1Zone.Switch",
+      "2Zone.Switch"
+     ]
+    },
+    {
+     "pid": 493,
+     "nazwa": "Sterownik przewodowy",
+     "wartosc": "1 STREFA TW",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 8,
+     "typ": 68,
+     "opcje": [
+      "1 STREFA TW",
+      "1 STREFA TA",
+      "2 STREFA TW",
+      "2 STRE.TW&TA"
+     ]
+    },
+    {
+     "pid": 494,
+     "nazwa": "P_02_36",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 495,
+     "nazwa": "P_02_37",
+     "wartosc": 30,
+     "jedn": "min",
+     "min": 0,
+     "max": 120,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 496,
+     "nazwa": "P_02_38",
+     "wartosc": "Nis śro d.upa",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 32,
+     "typ": 61,
+     "opcje": [
+      "Rozmraz d.upa",
+      "Nis śro d.upa"
+     ]
+    },
+    {
+     "pid": 497,
+     "nazwa": "P_02_39",
+     "wartosc": 2,
+     "jedn": "°C",
+     "min": -50,
+     "max": 50,
+     "raw": 2,
+     "flaga": 32,
+     "typ": 1
+    },
+    {
+     "pid": 498,
+     "nazwa": "P_02_40",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 9999,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 0
+    },
+    {
+     "pid": 499,
+     "nazwa": "P_02_41",
+     "wartosc": "CFG.1#",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 32,
+     "typ": 75,
+     "opcje": [
+      "REGULAR",
+      "CFG.1#"
+     ]
+    },
+    {
+     "pid": 500,
+     "nazwa": "P_02_42",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 501,
+     "nazwa": "P_02_43",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 100,
+     "flaga": 22,
+     "typ": 0,
+     "niedostepny": true
+    }
+   ]
+  },
+  "02": {
+   "tytul": "Ustawienia kompresora",
+   "czas": "2026-12-19T22:41:55Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 507,
+     "nazwa": "P_03_01",
+     "wartosc": 107,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 107,
+     "flaga": 56,
+     "typ": 0
+    },
+    {
+     "pid": 508,
+     "nazwa": "P_03_02",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 509,
+     "nazwa": "P_03_03",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 300,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 510,
+     "nazwa": "P_03_04",
+     "wartosc": 180,
+     "jedn": "",
+     "min": 0,
+     "max": 800,
+     "raw": 180,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 511,
+     "nazwa": "P_03_05",
+     "wartosc": 5,
+     "jedn": "rps",
+     "min": 0,
+     "max": 20,
+     "raw": 5,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 512,
+     "nazwa": "P_03_06",
+     "wartosc": 15,
+     "jedn": "rps",
+     "min": 0,
+     "max": 50,
+     "raw": 15,
+     "flaga": 56,
+     "typ": 8
+    },
+    {
+     "pid": 513,
+     "nazwa": "P_03_07",
+     "wartosc": 100,
+     "jedn": "rps",
+     "min": 10,
+     "max": 300,
+     "raw": 100,
+     "flaga": 56,
+     "typ": 8
+    },
+    {
+     "pid": 514,
+     "nazwa": "P_03_08",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 35,
+     "max": 80,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 515,
+     "nazwa": "P_03_09",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 35,
+     "max": 80,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 516,
+     "nazwa": "P_03_10",
+     "wartosc": 200,
+     "jedn": "",
+     "min": 60,
+     "max": 900,
+     "raw": 200,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 517,
+     "nazwa": "P_03_11",
+     "wartosc": -2.0,
+     "jedn": "bar",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": -20,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 518,
+     "nazwa": "P_03_12",
+     "wartosc": 0.4,
+     "jedn": "bar",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": 4,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 519,
+     "nazwa": "P_03_13",
+     "wartosc": -1.0,
+     "jedn": "bar",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": -10,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 520,
+     "nazwa": "P_03_14",
+     "wartosc": 0.2,
+     "jedn": "bar",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": 2,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 521,
+     "nazwa": "P_03_15",
+     "wartosc": 60,
+     "jedn": "min",
+     "min": 15,
+     "max": 500,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 522,
+     "nazwa": "P_03_16",
+     "wartosc": 180,
+     "jedn": "",
+     "min": 60,
+     "max": 500,
+     "raw": 180,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 523,
+     "nazwa": "P_03_17",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 1,
+     "max": 4,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 524,
+     "nazwa": "P_03_18",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 40,
+     "max": 100,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 525,
+     "nazwa": "P_03_19",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 10,
+     "max": 120,
+     "raw": 40,
+     "flaga": 56,
+     "typ": 8
+    },
+    {
+     "pid": 526,
+     "nazwa": "P_03_20",
+     "wartosc": 3,
+     "jedn": "rps",
+     "min": 1,
+     "max": 60,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 527,
+     "nazwa": "P_03_21",
+     "wartosc": 5,
+     "jedn": "rps",
+     "min": 1,
+     "max": 60,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 528,
+     "nazwa": "P_03_22",
+     "wartosc": 3,
+     "jedn": "rps",
+     "min": 1,
+     "max": 60,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 529,
+     "nazwa": "P_03_23",
+     "wartosc": -3,
+     "jedn": "rps",
+     "min": -30,
+     "max": 30,
+     "raw": -3,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 530,
+     "nazwa": "P_03_24",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 1,
+     "max": 200,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 531,
+     "nazwa": "P_03_25",
+     "wartosc": 600,
+     "jedn": "",
+     "min": 1,
+     "max": 9000,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 532,
+     "nazwa": "P_03_26",
+     "wartosc": 50,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 533,
+     "nazwa": "P_03_27",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 534,
+     "nazwa": "P_03_28",
+     "wartosc": 30,
+     "jedn": "",
+     "min": 3,
+     "max": 999,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 535,
+     "nazwa": "P_03_29",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 10,
+     "max": 120,
+     "raw": 40,
+     "flaga": 56,
+     "typ": 8
+    },
+    {
+     "pid": 536,
+     "nazwa": "P_03_30",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.1,
+     "max": 99.9,
+     "raw": 10,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 537,
+     "nazwa": "P_03_31",
+     "wartosc": 63,
+     "jedn": "°C",
+     "min": 30,
+     "max": 120,
+     "raw": 63,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 538,
+     "nazwa": "P_03_32",
+     "wartosc": 63,
+     "jedn": "°C",
+     "min": 30,
+     "max": 120,
+     "raw": 63,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 539,
+     "nazwa": "P_03_33",
+     "wartosc": -8,
+     "jedn": "rps",
+     "min": -30,
+     "max": 30,
+     "raw": -8,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 540,
+     "nazwa": "P_03_34",
+     "wartosc": -32,
+     "jedn": "°C",
+     "min": -50,
+     "max": 50,
+     "raw": -32,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 541,
+     "nazwa": "P_03_35",
+     "wartosc": 60,
+     "jedn": "",
+     "min": 0,
+     "max": 900,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 542,
+     "nazwa": "P_03_36",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": 0,
+     "max": 99,
+     "raw": 25,
+     "flaga": 52,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 543,
+     "nazwa": "P_03_37",
+     "wartosc": 15,
+     "jedn": "°C",
+     "min": 0,
+     "max": 99,
+     "raw": 15,
+     "flaga": 52,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 544,
+     "nazwa": "P_03_38",
+     "wartosc": 105,
+     "jedn": "°C",
+     "min": 80,
+     "max": 150,
+     "raw": 105,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 545,
+     "nazwa": "P_03_39",
+     "wartosc": 50,
+     "jedn": "rps",
+     "min": 30,
+     "max": 100,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 546,
+     "nazwa": "P_03_40",
+     "wartosc": 50,
+     "jedn": "rps",
+     "min": 40,
+     "max": 100,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 547,
+     "nazwa": "P_03_41",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -30,
+     "max": 30,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 548,
+     "nazwa": "P_03_42",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 40,
+     "max": 100,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 549,
+     "nazwa": "P_03_43",
+     "wartosc": 4,
+     "jedn": "rps",
+     "min": 0,
+     "max": 10,
+     "raw": 4,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 550,
+     "nazwa": "P_03_44",
+     "wartosc": 37,
+     "jedn": "rps",
+     "min": 0,
+     "max": 120,
+     "raw": 37,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 551,
+     "nazwa": "P_03_45",
+     "wartosc": 37,
+     "jedn": "rps",
+     "min": 0,
+     "max": 120,
+     "raw": 37,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 552,
+     "nazwa": "P_03_46",
+     "wartosc": 37,
+     "jedn": "rps",
+     "min": 0,
+     "max": 120,
+     "raw": 37,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 553,
+     "nazwa": "P_03_47",
+     "wartosc": 37,
+     "jedn": "rps",
+     "min": 0,
+     "max": 120,
+     "raw": 37,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 554,
+     "nazwa": "P_03_48",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 10,
+     "max": 120,
+     "raw": 40,
+     "flaga": 56,
+     "typ": 8
+    }
+   ]
+  },
+  "03": {
+   "tytul": "Ustawienia wentylatora",
+   "czas": "2026-12-19T22:42:04Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 555,
+     "nazwa": "P_04_01",
+     "wartosc": "PWM Fan Ex",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 48,
+     "typ": 54,
+     "opcje": [
+      "NIE UŻYWANY",
+      "PWM Fan",
+      "PWM Fan Ex",
+      "EcFanPunp",
+      "EcFanKeMao",
+      "EcFanZSFN"
+     ]
+    },
+    {
+     "pid": 556,
+     "nazwa": "P_04_02",
+     "wartosc": 57,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 57,
+     "flaga": 52,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 557,
+     "nazwa": "P_04_03",
+     "wartosc": 860,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 860,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 558,
+     "nazwa": "P_04_04",
+     "wartosc": 200,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 200,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 559,
+     "nazwa": "P_04_05",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 100,
+     "flaga": 50,
+     "typ": 0
+    },
+    {
+     "pid": 560,
+     "nazwa": "P_04_06",
+     "wartosc": "Fin linijn",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 48,
+     "typ": 55,
+     "opcje": [
+      "PODRĘCZNIK",
+      "ŚRODOW linijn",
+      "Fin linijn"
+     ]
+    },
+    {
+     "pid": 561,
+     "nazwa": "P_04_07",
+     "wartosc": 0,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 562,
+     "nazwa": "P_04_08",
+     "wartosc": 80,
+     "jedn": "°C",
+     "min": 60,
+     "max": 150,
+     "raw": 80,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 563,
+     "nazwa": "P_04_09",
+     "wartosc": 32,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 32,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 564,
+     "nazwa": "P_04_10",
+     "wartosc": 20,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 565,
+     "nazwa": "P_04_11",
+     "wartosc": 10,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 566,
+     "nazwa": "P_04_12",
+     "wartosc": 20,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 567,
+     "nazwa": "P_04_13",
+     "wartosc": 45,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 45,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 568,
+     "nazwa": "P_04_14",
+     "wartosc": 30,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 569,
+     "nazwa": "P_04_15",
+     "wartosc": -10,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": -10,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 570,
+     "nazwa": "P_04_16",
+     "wartosc": 18,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 18,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 571,
+     "nazwa": "P_04_17",
+     "wartosc": 8,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 8,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 572,
+     "nazwa": "P_04_18",
+     "wartosc": 30,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 573,
+     "nazwa": "P_04_19",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 574,
+     "nazwa": "P_04_20",
+     "wartosc": 860,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 860,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 575,
+     "nazwa": "P_04_21",
+     "wartosc": 300,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 300,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 576,
+     "nazwa": "P_04_22",
+     "wartosc": 12,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 12,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 577,
+     "nazwa": "P_04_23",
+     "wartosc": 1.06,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 106,
+     "flaga": 50,
+     "typ": 0
+    },
+    {
+     "pid": 578,
+     "nazwa": "P_04_24",
+     "wartosc": 11,
+     "jedn": "",
+     "min": 1,
+     "max": 247,
+     "raw": 11,
+     "flaga": 52,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 579,
+     "nazwa": "P_04_25",
+     "wartosc": 30,
+     "jedn": "°C",
+     "min": -30,
+     "max": 60,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 580,
+     "nazwa": "P_04_26",
+     "wartosc": 700,
+     "jedn": "rpm",
+     "min": 500,
+     "max": 900,
+     "raw": 700,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 581,
+     "nazwa": "P_04_27",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 1,
+     "max": 2,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 582,
+     "nazwa": "P_04_28",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 500,
+     "max": 900,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 583,
+     "nazwa": "P_04_29",
+     "wartosc": 20,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 584,
+     "nazwa": "P_04_30",
+     "wartosc": 20,
+     "jedn": "",
+     "min": 1,
+     "max": 999,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 585,
+     "nazwa": "P_04_31",
+     "wartosc": 18,
+     "jedn": "",
+     "min": 1,
+     "max": 20,
+     "raw": 18,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 586,
+     "nazwa": "P_04_32",
+     "wartosc": 2,
+     "jedn": "",
+     "min": 1,
+     "max": 10,
+     "raw": 2,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 587,
+     "nazwa": "P_04_33",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 100,
+     "flaga": 50,
+     "typ": 0
+    },
+    {
+     "pid": 588,
+     "nazwa": "P_04_34",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 589,
+     "nazwa": "P_04_35",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 240,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 590,
+     "nazwa": "P_04_36",
+     "wartosc": 5,
+     "jedn": "",
+     "min": 0,
+     "max": 60,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 591,
+     "nazwa": "P_04_37",
+     "wartosc": 40,
+     "jedn": "",
+     "min": 1,
+     "max": 300,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 592,
+     "nazwa": "P_04_38",
+     "wartosc": 70,
+     "jedn": "",
+     "min": 1,
+     "max": 100,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 593,
+     "nazwa": "P_04_39",
+     "wartosc": 1.06,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 106,
+     "flaga": 50,
+     "typ": 0
+    },
+    {
+     "pid": 594,
+     "nazwa": "P_04_40",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 100,
+     "flaga": 50,
+     "typ": 0
+    },
+    {
+     "pid": 595,
+     "nazwa": "P_04_41",
+     "wartosc": 0.9,
+     "jedn": "",
+     "min": 0.0,
+     "max": 2.0,
+     "raw": 90,
+     "flaga": 50,
+     "typ": 0
+    },
+    {
+     "pid": 596,
+     "nazwa": "P_04_42",
+     "wartosc": "Cały używać",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 74,
+     "opcje": [
+      "wyłączone",
+      "Cały używać",
+      "Tylko Chłod",
+      "Tylko og-e"
+     ]
+    },
+    {
+     "pid": 597,
+     "nazwa": "P_04_43",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": 0,
+     "max": 9999,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 598,
+     "nazwa": "P_04_44",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": 0,
+     "max": 9999,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 599,
+     "nazwa": "P_04_45",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 60,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 600,
+     "nazwa": "P_04_46",
+     "wartosc": 0,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 601,
+     "nazwa": "P_04_47",
+     "wartosc": 0,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 9
+    }
+   ]
+  },
+  "04": {
+   "tytul": "Ustawienia EEV",
+   "czas": "2026-12-19T22:42:11Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 603,
+     "nazwa": "P_05_01",
+     "wartosc": "Inhal przegrz",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 60,
+     "typ": 40,
+     "opcje": [
+      "Nie używany",
+      "Inhal przegrz",
+      "wydec przegrz"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 604,
+     "nazwa": "P_05_02",
+     "wartosc": "4P8B",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 56,
+     "typ": 37,
+     "opcje": [
+      "4P8B",
+      "4P4B"
+     ]
+    },
+    {
+     "pid": 605,
+     "nazwa": "P_05_03",
+     "wartosc": "31PPS",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 56,
+     "typ": 38,
+     "opcje": [
+      "31PPS",
+      "62PPS",
+      "83PPS",
+      "100PPS",
+      "125PPS",
+      "166PPS",
+      "250PPS"
+     ]
+    },
+    {
+     "pid": 606,
+     "nazwa": "P_05_04",
+     "wartosc": 480,
+     "jedn": "step",
+     "min": 20,
+     "max": 9000,
+     "raw": 480,
+     "flaga": 56,
+     "typ": 16
+    },
+    {
+     "pid": 607,
+     "nazwa": "P_05_05",
+     "wartosc": 6.8,
+     "jedn": "",
+     "min": 0.0,
+     "max": 20.0,
+     "raw": 68,
+     "flaga": 49,
+     "typ": 6
+    },
+    {
+     "pid": 608,
+     "nazwa": "P_05_06",
+     "wartosc": 100,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 100,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 609,
+     "nazwa": "P_05_07",
+     "wartosc": -0.9,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": -9,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 610,
+     "nazwa": "P_05_08",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 611,
+     "nazwa": "P_05_09",
+     "wartosc": 250,
+     "jedn": "step",
+     "min": 0,
+     "max": 480,
+     "raw": 250,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 612,
+     "nazwa": "P_05_10",
+     "wartosc": 0.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 0,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 613,
+     "nazwa": "P_05_11",
+     "wartosc": "Nie używany",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 60,
+     "typ": 41,
+     "opcje": [
+      "Nie używany",
+      "EKO PID",
+      "WYW PID TMP",
+      "WYW PID PRS",
+      "SMALL EEV"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 614,
+     "nazwa": "P_05_12",
+     "wartosc": "4P8B",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 56,
+     "typ": 37,
+     "opcje": [
+      "4P8B",
+      "4P4B"
+     ]
+    },
+    {
+     "pid": 615,
+     "nazwa": "P_05_13",
+     "wartosc": "31PPS",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 56,
+     "typ": 38,
+     "opcje": [
+      "31PPS",
+      "62PPS",
+      "83PPS",
+      "100PPS",
+      "125PPS",
+      "166PPS",
+      "250PPS"
+     ]
+    },
+    {
+     "pid": 616,
+     "nazwa": "P_05_14",
+     "wartosc": 480,
+     "jedn": "step",
+     "min": 20,
+     "max": 9000,
+     "raw": 480,
+     "flaga": 56,
+     "typ": 16
+    },
+    {
+     "pid": 617,
+     "nazwa": "P_05_15",
+     "wartosc": 6.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 20.0,
+     "raw": 60,
+     "flaga": 49,
+     "typ": 6
+    },
+    {
+     "pid": 618,
+     "nazwa": "P_05_16",
+     "wartosc": 100,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 100,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 619,
+     "nazwa": "P_05_17",
+     "wartosc": 12.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 100.0,
+     "raw": 120,
+     "flaga": 49,
+     "typ": 6
+    },
+    {
+     "pid": 620,
+     "nazwa": "P_05_18",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 621,
+     "nazwa": "P_05_19",
+     "wartosc": 250,
+     "jedn": "step",
+     "min": 0,
+     "max": 480,
+     "raw": 250,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 622,
+     "nazwa": "P_05_20",
+     "wartosc": 42,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 42,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 623,
+     "nazwa": "P_05_21",
+     "wartosc": -18,
+     "jedn": "°C",
+     "min": -100,
+     "max": 100,
+     "raw": -18,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 624,
+     "nazwa": "P_05_22",
+     "wartosc": 350,
+     "jedn": "step",
+     "min": 0,
+     "max": 500,
+     "raw": 350,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 625,
+     "nazwa": "P_05_23",
+     "wartosc": 0,
+     "jedn": "step",
+     "min": 0,
+     "max": 500,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 626,
+     "nazwa": "P_05_24",
+     "wartosc": 5,
+     "jedn": "",
+     "min": 1,
+     "max": 20,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 627,
+     "nazwa": "P_05_25",
+     "wartosc": 20,
+     "jedn": "°C",
+     "min": -30,
+     "max": 100,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 628,
+     "nazwa": "P_05_26",
+     "wartosc": 4.0,
+     "jedn": "°C",
+     "min": -3.0,
+     "max": 80.0,
+     "raw": 40,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 629,
+     "nazwa": "P_05_27",
+     "wartosc": 4.0,
+     "jedn": "°C",
+     "min": -3.0,
+     "max": 80.0,
+     "raw": 40,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 630,
+     "nazwa": "P_05_28",
+     "wartosc": 4.0,
+     "jedn": "°C",
+     "min": -3.0,
+     "max": 80.0,
+     "raw": 40,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 631,
+     "nazwa": "P_05_29",
+     "wartosc": 4,
+     "jedn": "rps",
+     "min": 0,
+     "max": 30,
+     "raw": 4,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 632,
+     "nazwa": "P_05_30",
+     "wartosc": 0.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 10.0,
+     "raw": 0,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 633,
+     "nazwa": "P_05_31",
+     "wartosc": 0.0,
+     "jedn": "",
+     "min": 0.0,
+     "max": 10.0,
+     "raw": 0,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 634,
+     "nazwa": "P_05_32",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": -100,
+     "max": 100,
+     "raw": 0,
+     "flaga": 52,
+     "typ": 1,
+     "niedostepny": true
+    }
+   ]
+  },
+  "05": {
+   "tytul": "Ustawienia EEVm",
+   "czas": "2026-12-19T22:42:21Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 651,
+     "nazwa": "P_06_01",
+     "wartosc": 70,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 652,
+     "nazwa": "P_06_02",
+     "wartosc": 300,
+     "jedn": "",
+     "min": 0,
+     "max": 300,
+     "raw": 300,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 653,
+     "nazwa": "P_06_03",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.3,
+     "max": 3.0,
+     "raw": 10,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 654,
+     "nazwa": "P_06_04",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.3,
+     "max": 3.0,
+     "raw": 10,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 655,
+     "nazwa": "P_06_05",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 0.3,
+     "max": 3.0,
+     "raw": 10,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 656,
+     "nazwa": "P_06_06",
+     "wartosc": 1.2,
+     "jedn": "",
+     "min": 0.3,
+     "max": 3.0,
+     "raw": 12,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 657,
+     "nazwa": "P_06_07",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": -30,
+     "max": 100,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 658,
+     "nazwa": "P_06_08",
+     "wartosc": 45,
+     "jedn": "°C",
+     "min": -30,
+     "max": 100,
+     "raw": 45,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 659,
+     "nazwa": "P_06_09",
+     "wartosc": 45,
+     "jedn": "",
+     "min": 10,
+     "max": 100,
+     "raw": 45,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 660,
+     "nazwa": "P_06_10",
+     "wartosc": 85,
+     "jedn": "",
+     "min": 10,
+     "max": 100,
+     "raw": 85,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 661,
+     "nazwa": "P_06_11",
+     "wartosc": 50,
+     "jedn": "",
+     "min": 10,
+     "max": 100,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 662,
+     "nazwa": "P_06_12",
+     "wartosc": 80,
+     "jedn": "",
+     "min": 10,
+     "max": 100,
+     "raw": 80,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 663,
+     "nazwa": "P_06_13",
+     "wartosc": 1.0,
+     "jedn": "",
+     "min": 1.0,
+     "max": 3.0,
+     "raw": 10,
+     "flaga": 53,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 664,
+     "nazwa": "P_06_14",
+     "wartosc": 6.0,
+     "jedn": "°C",
+     "min": -3.0,
+     "max": 80.0,
+     "raw": 60,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 665,
+     "nazwa": "P_06_15",
+     "wartosc": 3.0,
+     "jedn": "°C",
+     "min": -3.0,
+     "max": 80.0,
+     "raw": 30,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 666,
+     "nazwa": "P_06_16",
+     "wartosc": 2.0,
+     "jedn": "°C",
+     "min": -3.0,
+     "max": 80.0,
+     "raw": 20,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 667,
+     "nazwa": "P_06_17",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": -30,
+     "max": 100,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 668,
+     "nazwa": "P_06_18",
+     "wartosc": 15,
+     "jedn": "°C",
+     "min": -30,
+     "max": 100,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 669,
+     "nazwa": "P_06_19",
+     "wartosc": 5.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 50,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 670,
+     "nazwa": "P_06_20",
+     "wartosc": 4.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 40,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 671,
+     "nazwa": "P_06_21",
+     "wartosc": 4.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 40,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 672,
+     "nazwa": "P_06_22",
+     "wartosc": 2.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 20,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 673,
+     "nazwa": "P_06_23",
+     "wartosc": 1.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 10,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 674,
+     "nazwa": "P_06_24",
+     "wartosc": 2.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 20,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 675,
+     "nazwa": "P_06_25",
+     "wartosc": 2.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 20,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 676,
+     "nazwa": "P_06_26",
+     "wartosc": 3.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 30,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 677,
+     "nazwa": "P_06_27",
+     "wartosc": 3.0,
+     "jedn": "°C",
+     "min": -10.0,
+     "max": 30.0,
+     "raw": 30,
+     "flaga": 49,
+     "typ": 1
+    },
+    {
+     "pid": 678,
+     "nazwa": "P_06_28",
+     "wartosc": 27,
+     "jedn": "°C",
+     "min": 5,
+     "max": 9999,
+     "raw": 27,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 679,
+     "nazwa": "P_06_29",
+     "wartosc": 85,
+     "jedn": "",
+     "min": 40,
+     "max": 100,
+     "raw": 85,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 680,
+     "nazwa": "P_06_30",
+     "wartosc": 3,
+     "jedn": "",
+     "min": 0,
+     "max": 10,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 681,
+     "nazwa": "P_06_31",
+     "wartosc": 1250,
+     "jedn": "",
+     "min": 1,
+     "max": 9999,
+     "raw": 1250,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 682,
+     "nazwa": "P_06_32",
+     "wartosc": 200,
+     "jedn": "",
+     "min": 0,
+     "max": 9999,
+     "raw": 200,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 683,
+     "nazwa": "P_06_33",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 684,
+     "nazwa": "P_06_34",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 3,
+     "max": 999,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 685,
+     "nazwa": "P_06_35",
+     "wartosc": 0.8,
+     "jedn": "",
+     "min": 0.1,
+     "max": 100.0,
+     "raw": 8,
+     "flaga": 53,
+     "typ": 15,
+     "niedostepny": true
+    },
+    {
+     "pid": 686,
+     "nazwa": "P_06_36",
+     "wartosc": 0.2,
+     "jedn": "",
+     "min": 0.1,
+     "max": 99.9,
+     "raw": 2,
+     "flaga": 49,
+     "typ": 0
+    },
+    {
+     "pid": 687,
+     "nazwa": "P_06_37",
+     "wartosc": 20,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 688,
+     "nazwa": "P_06_38",
+     "wartosc": 18,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 18,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 689,
+     "nazwa": "P_06_39",
+     "wartosc": 16,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 16,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 690,
+     "nazwa": "P_06_40",
+     "wartosc": 14,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 14,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 691,
+     "nazwa": "P_06_41",
+     "wartosc": 16,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 16,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 692,
+     "nazwa": "P_06_42",
+     "wartosc": 20,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 693,
+     "nazwa": "P_06_43",
+     "wartosc": 18,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 18,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 694,
+     "nazwa": "P_06_44",
+     "wartosc": 16,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 16,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 695,
+     "nazwa": "P_06_45",
+     "wartosc": 14,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 14,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 696,
+     "nazwa": "P_06_46",
+     "wartosc": 12,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 12,
+     "flaga": 48,
+     "typ": 6
+    },
+    {
+     "pid": 697,
+     "nazwa": "P_06_47",
+     "wartosc": -30,
+     "jedn": "°C",
+     "min": -50,
+     "max": 50,
+     "raw": -30,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 698,
+     "nazwa": "P_06_48",
+     "wartosc": 0,
+     "jedn": "step",
+     "min": -50,
+     "max": 100,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 16
+    }
+   ]
+  },
+  "07": {
+   "tytul": "Ustawienia rozmrażania",
+   "czas": "2026-12-19T22:42:29Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 747,
+     "nazwa": "P_08_01",
+     "wartosc": 5,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 748,
+     "nazwa": "P_08_02",
+     "wartosc": 600,
+     "jedn": "",
+     "min": 90,
+     "max": 1200,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 749,
+     "nazwa": "P_08_03",
+     "wartosc": "CZAS.URUCH.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 53,
+     "opcje": [
+      "CZAS.MROZ.",
+      "CZAS.URUCH."
+     ]
+    },
+    {
+     "pid": 750,
+     "nazwa": "P_08_04",
+     "wartosc": 12,
+     "jedn": "°C",
+     "min": 0,
+     "max": 30,
+     "raw": 12,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 751,
+     "nazwa": "P_08_05",
+     "wartosc": -1,
+     "jedn": "°C",
+     "min": -20,
+     "max": 10,
+     "raw": -1,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 752,
+     "nazwa": "P_08_06",
+     "wartosc": 15,
+     "jedn": "°C",
+     "min": 0,
+     "max": 30,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 753,
+     "nazwa": "P_08_07",
+     "wartosc": 9,
+     "jedn": "°C",
+     "min": 0,
+     "max": 60,
+     "raw": 9,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 754,
+     "nazwa": "P_08_08",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 755,
+     "nazwa": "P_08_09",
+     "wartosc": 4,
+     "jedn": "°C",
+     "min": -30,
+     "max": 30,
+     "raw": 4,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 756,
+     "nazwa": "P_08_10",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": -30,
+     "max": 30,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 757,
+     "nazwa": "P_08_11",
+     "wartosc": 5,
+     "jedn": "min",
+     "min": 3,
+     "max": 30,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 758,
+     "nazwa": "P_08_12",
+     "wartosc": 8,
+     "jedn": "°C",
+     "min": -20,
+     "max": 15,
+     "raw": 8,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 759,
+     "nazwa": "P_08_13",
+     "wartosc": 3,
+     "jedn": "°C",
+     "min": -20,
+     "max": 10,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 760,
+     "nazwa": "P_08_14",
+     "wartosc": -2,
+     "jedn": "°C",
+     "min": -20,
+     "max": 10,
+     "raw": -2,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 761,
+     "nazwa": "P_08_15",
+     "wartosc": -10,
+     "jedn": "°C",
+     "min": -20,
+     "max": 10,
+     "raw": -10,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 762,
+     "nazwa": "P_08_16",
+     "wartosc": 90,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 90,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 763,
+     "nazwa": "P_08_17",
+     "wartosc": 60,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 764,
+     "nazwa": "P_08_18",
+     "wartosc": 45,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 45,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 765,
+     "nazwa": "P_08_19",
+     "wartosc": 60,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 766,
+     "nazwa": "P_08_20",
+     "wartosc": 120,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 120,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 767,
+     "nazwa": "P_08_21",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 768,
+     "nazwa": "P_08_22",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 769,
+     "nazwa": "P_08_23",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 770,
+     "nazwa": "P_08_24",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 771,
+     "nazwa": "P_08_25",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 772,
+     "nazwa": "P_08_26",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 773,
+     "nazwa": "P_08_27",
+     "wartosc": 5,
+     "jedn": "min",
+     "min": 3,
+     "max": 30,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 774,
+     "nazwa": "P_08_28",
+     "wartosc": 15,
+     "jedn": "min",
+     "min": 5,
+     "max": 60,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 775,
+     "nazwa": "P_08_29",
+     "wartosc": -8,
+     "jedn": "°C",
+     "min": -20,
+     "max": 0,
+     "raw": -8,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 776,
+     "nazwa": "P_08_30",
+     "wartosc": 3,
+     "jedn": "h",
+     "min": 0,
+     "max": 18,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 13
+    },
+    {
+     "pid": 777,
+     "nazwa": "P_08_31",
+     "wartosc": 30,
+     "jedn": "°C",
+     "min": -30,
+     "max": 50,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 778,
+     "nazwa": "P_08_32",
+     "wartosc": "nie używany",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 59,
+     "opcje": [
+      "nie używany",
+      "wszystko",
+      "tylko Enter",
+      "Tylko wyjście"
+     ]
+    },
+    {
+     "pid": 779,
+     "nazwa": "P_08_33",
+     "wartosc": 30,
+     "jedn": "",
+     "min": 0,
+     "max": 255,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 780,
+     "nazwa": "P_08_34",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 0,
+     "max": 120,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 781,
+     "nazwa": "P_08_35",
+     "wartosc": 30,
+     "jedn": "",
+     "min": 0,
+     "max": 255,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 782,
+     "nazwa": "P_08_36",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 0,
+     "max": 120,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 783,
+     "nazwa": "P_08_37",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 20,
+     "max": 100,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 784,
+     "nazwa": "P_08_38",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 300,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 785,
+     "nazwa": "P_08_39",
+     "wartosc": 0,
+     "jedn": "min",
+     "min": 0,
+     "max": 60,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 786,
+     "nazwa": "P_08_40",
+     "wartosc": 5,
+     "jedn": "min",
+     "min": 0,
+     "max": 255,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 14
+    }
+   ]
+  },
+  "08": {
+   "tytul": "Antifreeze & KON",
+   "czas": "2026-12-19T22:42:34Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 795,
+     "nazwa": "P_09_01",
+     "wartosc": 40,
+     "jedn": "min",
+     "min": 0,
+     "max": 100,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 796,
+     "nazwa": "P_09_02",
+     "wartosc": 20,
+     "jedn": "min",
+     "min": 0,
+     "max": 100,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 797,
+     "nazwa": "P_09_03",
+     "wartosc": 12,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 12,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 798,
+     "nazwa": "P_09_04",
+     "wartosc": 10,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 799,
+     "nazwa": "P_09_05",
+     "wartosc": 8,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 8,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 800,
+     "nazwa": "P_09_06",
+     "wartosc": 12,
+     "jedn": "°C",
+     "min": 5,
+     "max": 20,
+     "raw": 12,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 801,
+     "nazwa": "P_09_07",
+     "wartosc": 15,
+     "jedn": "°C",
+     "min": 5,
+     "max": 40,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 802,
+     "nazwa": "P_09_08",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 803,
+     "nazwa": "P_09_09",
+     "wartosc": 4,
+     "jedn": "°C",
+     "min": -10,
+     "max": 20,
+     "raw": 4,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 804,
+     "nazwa": "P_09_10",
+     "wartosc": 1,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 805,
+     "nazwa": "P_09_11",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 806,
+     "nazwa": "Antifreeze pompy solarnej",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 807,
+     "nazwa": "Interwał rozmrażania",
+     "wartosc": 40,
+     "jedn": "min",
+     "min": 0,
+     "max": 9999,
+     "raw": 40,
+     "flaga": 16,
+     "typ": 14
+    },
+    {
+     "pid": 808,
+     "nazwa": "Maksymalny czas rozmrażania",
+     "wartosc": 10,
+     "jedn": "min",
+     "min": 3,
+     "max": 100,
+     "raw": 10,
+     "flaga": 16,
+     "typ": 14
+    }
+   ]
+  },
+  "09": {
+   "tytul": "Ustawienia ochrony",
+   "czas": "2026-12-19T22:42:44Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 843,
+     "nazwa": "P_10_01",
+     "wartosc": 6,
+     "jedn": "",
+     "min": 0,
+     "max": 30,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 844,
+     "nazwa": "P_10_02",
+     "wartosc": 15,
+     "jedn": "",
+     "min": 0,
+     "max": 30,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 845,
+     "nazwa": "P_10_03",
+     "wartosc": 3,
+     "jedn": "min",
+     "min": 0,
+     "max": 30,
+     "raw": 3,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 846,
+     "nazwa": "P_10_04",
+     "wartosc": 60,
+     "jedn": "min",
+     "min": 0,
+     "max": 360,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 847,
+     "nazwa": "P_10_05",
+     "wartosc": 180,
+     "jedn": "",
+     "min": 10,
+     "max": 600,
+     "raw": 180,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 848,
+     "nazwa": "P_10_06",
+     "wartosc": 90,
+     "jedn": "",
+     "min": 0,
+     "max": 255,
+     "raw": 90,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 849,
+     "nazwa": "P_10_07",
+     "wartosc": 10,
+     "jedn": "",
+     "min": 1,
+     "max": 30,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 850,
+     "nazwa": "P_10_08",
+     "wartosc": 30,
+     "jedn": "",
+     "min": 3,
+     "max": 120,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 851,
+     "nazwa": "P_10_09",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 1,
+     "max": 30,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 852,
+     "nazwa": "P_10_10",
+     "wartosc": 4,
+     "jedn": "°C",
+     "min": -20,
+     "max": 30,
+     "raw": 4,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 853,
+     "nazwa": "P_10_11",
+     "wartosc": 68,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 68,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 854,
+     "nazwa": "P_10_12",
+     "wartosc": -10,
+     "jedn": "°C",
+     "min": -50,
+     "max": 50,
+     "raw": -10,
+     "flaga": 52,
+     "typ": 1,
+     "niedostepny": true
+    },
+    {
+     "pid": 855,
+     "nazwa": "P_10_13",
+     "wartosc": 2,
+     "jedn": "°C",
+     "min": 0,
+     "max": 50,
+     "raw": 2,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 856,
+     "nazwa": "P_10_14",
+     "wartosc": 60,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 857,
+     "nazwa": "P_10_15",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 858,
+     "nazwa": "P_10_16",
+     "wartosc": 90,
+     "jedn": "",
+     "min": 0,
+     "max": 100,
+     "raw": 90,
+     "flaga": 52,
+     "typ": 6,
+     "niedostepny": true
+    },
+    {
+     "pid": 859,
+     "nazwa": "P_10_17",
+     "wartosc": 120,
+     "jedn": "",
+     "min": 5,
+     "max": 300,
+     "raw": 120,
+     "flaga": 52,
+     "typ": 15,
+     "niedostepny": true
+    },
+    {
+     "pid": 860,
+     "nazwa": "P_10_18",
+     "wartosc": 15,
+     "jedn": "°C",
+     "min": 0,
+     "max": 50,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 861,
+     "nazwa": "P_10_19",
+     "wartosc": -4,
+     "jedn": "°C",
+     "min": -30,
+     "max": 50,
+     "raw": -4,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 862,
+     "nazwa": "P_10_20",
+     "wartosc": 115,
+     "jedn": "°C",
+     "min": 80,
+     "max": 150,
+     "raw": 115,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 863,
+     "nazwa": "P_10_21",
+     "wartosc": 15,
+     "jedn": "°C",
+     "min": 0,
+     "max": 50,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 864,
+     "nazwa": "P_10_22",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": -30,
+     "max": 50,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 865,
+     "nazwa": "P_10_23",
+     "wartosc": 80,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 999,
+     "raw": 80,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 866,
+     "nazwa": "P_10_24",
+     "wartosc": 60,
+     "jedn": "",
+     "min": 0,
+     "max": 99,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 867,
+     "nazwa": "P_10_25",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 868,
+     "nazwa": "P_10_26",
+     "wartosc": 60,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 869,
+     "nazwa": "P_10_27",
+     "wartosc": 60,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 870,
+     "nazwa": "P_10_28",
+     "wartosc": 60,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 871,
+     "nazwa": "P_10_29",
+     "wartosc": 60,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 872,
+     "nazwa": "P_10_30",
+     "wartosc": 55,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 55,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 873,
+     "nazwa": "P_10_31",
+     "wartosc": 35,
+     "jedn": "°C",
+     "min": 20,
+     "max": 45,
+     "raw": 35,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 874,
+     "nazwa": "P_10_32",
+     "wartosc": -35,
+     "jedn": "°C",
+     "min": -60,
+     "max": 60,
+     "raw": -35,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 875,
+     "nazwa": "P_10_33",
+     "wartosc": 6.1,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 10.0,
+     "raw": 61,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 876,
+     "nazwa": "P_10_34",
+     "wartosc": 0.5,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 10.0,
+     "raw": 5,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 877,
+     "nazwa": "P_10_35",
+     "wartosc": 41.5,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 46.0,
+     "raw": 415,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 878,
+     "nazwa": "P_10_36",
+     "wartosc": 45.0,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 46.0,
+     "raw": 450,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 879,
+     "nazwa": "P_10_37",
+     "wartosc": 0.3,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 10.0,
+     "raw": 3,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 880,
+     "nazwa": "P_10_38",
+     "wartosc": 1.5,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 10.0,
+     "raw": 15,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 881,
+     "nazwa": "P_10_39",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": -60,
+     "max": 60,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 882,
+     "nazwa": "P_10_40",
+     "wartosc": 300,
+     "jedn": "",
+     "min": 0,
+     "max": 9999,
+     "raw": 300,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 883,
+     "nazwa": "P_10_41",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 884,
+     "nazwa": "P_10_42",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 100,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 885,
+     "nazwa": "P_10_43",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 52,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 886,
+     "nazwa": "P_10_44",
+     "wartosc": "PART",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 76,
+     "opcje": [
+      "PART",
+      "ALL",
+      "NONE"
+     ]
+    }
+   ]
+  },
+  "0a": {
+   "tytul": "Wejście i czujniki",
+   "czas": "2026-12-19T22:42:53Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 891,
+     "nazwa": "P_11_01",
+     "wartosc": "NC",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 32,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ]
+    },
+    {
+     "pid": 892,
+     "nazwa": "P_11_02",
+     "wartosc": "NC",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 32,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ]
+    },
+    {
+     "pid": 893,
+     "nazwa": "BAK",
+     "wartosc": "NC",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 36,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 894,
+     "nazwa": "P_11_04",
+     "wartosc": "NC",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 32,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ]
+    },
+    {
+     "pid": 895,
+     "nazwa": "BAK",
+     "wartosc": "NC",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 36,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 896,
+     "nazwa": "P_11_06",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 897,
+     "nazwa": "P_11_07",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 898,
+     "nazwa": "P_11_08",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 899,
+     "nazwa": "P_11_09",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 900,
+     "nazwa": "P_11_10",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 901,
+     "nazwa": "P_11_11",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 902,
+     "nazwa": "P_11_12",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 903,
+     "nazwa": "P_11_13",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 904,
+     "nazwa": "P_11_14",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 905,
+     "nazwa": "P_11_15",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 906,
+     "nazwa": "P_11_16",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 907,
+     "nazwa": "P_11_17",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 908,
+     "nazwa": "P_11_18",
+     "wartosc": 0,
+     "jedn": "rps",
+     "min": -20,
+     "max": 20,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 8
+    },
+    {
+     "pid": 909,
+     "nazwa": "P_11_19",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 20,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 910,
+     "nazwa": "Czujnik temp. TFLin",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 0,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 911,
+     "nazwa": "Czujnik temp. TWout3",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 0,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 912,
+     "nazwa": "P_11_22",
+     "wartosc": "NIE",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ]
+    },
+    {
+     "pid": 913,
+     "nazwa": "P_11_23",
+     "wartosc": "NIE",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 34,
+     "opcje": [
+      "NIE",
+      "NC"
+     ]
+    },
+    {
+     "pid": 914,
+     "nazwa": "P_11_24",
+     "wartosc": "CFG.1#",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 56,
+     "typ": 69,
+     "opcje": [
+      "REGULAR",
+      "CFG.1#",
+      "CFG.2#",
+      "CFG.3#"
+     ]
+    },
+    {
+     "pid": 915,
+     "nazwa": "BAK",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 52,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 916,
+     "nazwa": "P_11_26",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 917,
+     "nazwa": "P_11_27",
+     "wartosc": "0,5-4,5V",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 52,
+     "typ": 44,
+     "opcje": [
+      "WYŁĄCZYĆ",
+      "0,5-4,5V"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 918,
+     "nazwa": "P_11_28",
+     "wartosc": "0,5-4,5V",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 52,
+     "typ": 44,
+     "opcje": [
+      "WYŁĄCZYĆ",
+      "0,5-4,5V"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 919,
+     "nazwa": "P_11_29",
+     "wartosc": 0.0,
+     "jedn": "bar",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": 0,
+     "flaga": 53,
+     "typ": 5,
+     "niedostepny": true
+    },
+    {
+     "pid": 920,
+     "nazwa": "P_11_30",
+     "wartosc": 46.0,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 100.0,
+     "raw": 460,
+     "flaga": 53,
+     "typ": 5,
+     "niedostepny": true
+    },
+    {
+     "pid": 921,
+     "nazwa": "P_11_31",
+     "wartosc": 0.0,
+     "jedn": "bar",
+     "min": -10.0,
+     "max": 10.0,
+     "raw": 0,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 922,
+     "nazwa": "P_11_32",
+     "wartosc": 46.0,
+     "jedn": "bar",
+     "min": 0.0,
+     "max": 100.0,
+     "raw": 460,
+     "flaga": 49,
+     "typ": 5
+    },
+    {
+     "pid": 923,
+     "nazwa": "Czujnik temp. Tbt1",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 8,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 924,
+     "nazwa": "Czujnik temp. Tbt2",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 8,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 925,
+     "nazwa": "P_11_35",
+     "wartosc": "LP OR HP",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 52,
+     "typ": 70,
+     "opcje": [
+      "LP OR HP",
+      "ONLY LP",
+      "LP AND HP",
+      "ONLY HP",
+      "UNUSED"
+     ],
+     "niedostepny": true
+    }
+   ]
+  },
+  "0b": {
+   "tytul": "Testowanie",
+   "czas": "2026-12-19T22:43:01Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 939,
+     "nazwa": "P_12_01",
+     "wartosc": "WYŁĄCZONY",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 57,
+     "opcje": [
+      "WYŁĄCZONY",
+      "CIEPŁO A",
+      "CIEPŁO B",
+      "ON ZJADŁ",
+      "CIEPŁO G",
+      "CIEPŁO C",
+      "OGRZEW D",
+      "FAJNY"
+     ]
+    },
+    {
+     "pid": 940,
+     "nazwa": "P_12_02",
+     "wartosc": 75,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 75,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 941,
+     "nazwa": "P_12_03",
+     "wartosc": 860,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 860,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 942,
+     "nazwa": "P_12_04",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 943,
+     "nazwa": "P_12_05",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 944,
+     "nazwa": "P_12_06",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 945,
+     "nazwa": "P_12_07",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 946,
+     "nazwa": "P_12_08",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 947,
+     "nazwa": "P_12_09",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 948,
+     "nazwa": "P_12_10",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 949,
+     "nazwa": "P_12_11",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 950,
+     "nazwa": "P_12_12",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 951,
+     "nazwa": "P_12_13",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 952,
+     "nazwa": "P_12_14",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 953,
+     "nazwa": "P_12_15",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 954,
+     "nazwa": "P_12_16",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 955,
+     "nazwa": "P_12_17",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 956,
+     "nazwa": "P_12_18",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 957,
+     "nazwa": "P_12_19",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 958,
+     "nazwa": "P_12_20",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 959,
+     "nazwa": "P_12_21",
+     "wartosc": 800,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 800,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 960,
+     "nazwa": "P_12_22",
+     "wartosc": 1000,
+     "jedn": "",
+     "min": -200,
+     "max": 1500,
+     "raw": 1000,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 961,
+     "nazwa": "P_12_23",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 962,
+     "nazwa": "P_12_24",
+     "wartosc": 100,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 100,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 963,
+     "nazwa": "P_12_25",
+     "wartosc": 400,
+     "jedn": "step",
+     "min": 0,
+     "max": 999,
+     "raw": 400,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 964,
+     "nazwa": "P_12_26",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 965,
+     "nazwa": "P_12_27",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 150,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 966,
+     "nazwa": "P_12_28",
+     "wartosc": 600,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 967,
+     "nazwa": "P_12_29",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 968,
+     "nazwa": "P_12_30",
+     "wartosc": 100,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 100,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 969,
+     "nazwa": "P_12_31",
+     "wartosc": 400,
+     "jedn": "step",
+     "min": 0,
+     "max": 999,
+     "raw": 400,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 970,
+     "nazwa": "P_12_32",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 971,
+     "nazwa": "P_12_33",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 150,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 972,
+     "nazwa": "P_12_34",
+     "wartosc": 600,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 973,
+     "nazwa": "P_12_35",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 974,
+     "nazwa": "P_12_36",
+     "wartosc": 100,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 100,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 975,
+     "nazwa": "P_12_37",
+     "wartosc": 400,
+     "jedn": "step",
+     "min": 0,
+     "max": 999,
+     "raw": 400,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 976,
+     "nazwa": "P_12_38",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 977,
+     "nazwa": "P_12_39",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 150,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 978,
+     "nazwa": "P_12_40",
+     "wartosc": 600,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 979,
+     "nazwa": "P_12_41",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 980,
+     "nazwa": "P_12_42",
+     "wartosc": 100,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 100,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 981,
+     "nazwa": "P_12_43",
+     "wartosc": 400,
+     "jedn": "step",
+     "min": 0,
+     "max": 999,
+     "raw": 400,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 982,
+     "nazwa": "P_12_44",
+     "wartosc": 70,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 983,
+     "nazwa": "P_12_45",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 150,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 984,
+     "nazwa": "P_12_46",
+     "wartosc": 600,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 985,
+     "nazwa": "P_12_47",
+     "wartosc": "Automatyczny",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 48,
+     "typ": 58,
+     "opcje": [
+      "NA",
+      "WYŁĄCZONY",
+      "Automatyczny"
+     ]
+    },
+    {
+     "pid": 986,
+     "nazwa": "P_12_48",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 9500,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 22
+    }
+   ]
+  },
+  "0c": {
+   "tytul": "Kontrola energii",
+   "czas": "2026-12-19T22:43:10Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 987,
+     "nazwa": "P_13_01",
+     "wartosc": 60,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 988,
+     "nazwa": "dT_WŁ_CHŁOD.",
+     "wartosc": 4.0,
+     "jedn": "°C",
+     "min": -20.0,
+     "max": 20.0,
+     "raw": 40,
+     "flaga": 1,
+     "typ": 1
+    },
+    {
+     "pid": 989,
+     "nazwa": "dT_WYŁ_CHŁOD.",
+     "wartosc": 0.0,
+     "jedn": "°C",
+     "min": -20.0,
+     "max": 20.0,
+     "raw": 0,
+     "flaga": 1,
+     "typ": 1
+    },
+    {
+     "pid": 990,
+     "nazwa": "dT_WŁ_OGRZ.",
+     "wartosc": 2.0,
+     "jedn": "°C",
+     "min": -20.0,
+     "max": 20.0,
+     "raw": 20,
+     "flaga": 1,
+     "typ": 1
+    },
+    {
+     "pid": 991,
+     "nazwa": "dT_WYŁ_OGRZ.",
+     "wartosc": 2.0,
+     "jedn": "°C",
+     "min": -20.0,
+     "max": 20.0,
+     "raw": 20,
+     "flaga": 1,
+     "typ": 1
+    },
+    {
+     "pid": 992,
+     "nazwa": "Różnica temp. pokojowej",
+     "wartosc": 2,
+     "jedn": "°C",
+     "min": 1,
+     "max": 10,
+     "raw": 2,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 993,
+     "nazwa": "P_13_07",
+     "wartosc": 10,
+     "jedn": "°C",
+     "min": -10,
+     "max": 35,
+     "raw": 10,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 994,
+     "nazwa": "P_13_08",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": -10,
+     "max": 35,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 995,
+     "nazwa": "P_13_09",
+     "wartosc": 20,
+     "jedn": "°C",
+     "min": 0,
+     "max": 80,
+     "raw": 20,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 996,
+     "nazwa": "P_13_10",
+     "wartosc": 60,
+     "jedn": "°C",
+     "min": 0,
+     "max": 80,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 997,
+     "nazwa": "P_13_11",
+     "wartosc": -7,
+     "jedn": "°C",
+     "min": -12,
+     "max": 25,
+     "raw": -7,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 998,
+     "nazwa": "P_13_12",
+     "wartosc": 50,
+     "jedn": "°C",
+     "min": 35,
+     "max": 50,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 999,
+     "nazwa": "P_13_13",
+     "wartosc": -26,
+     "jedn": "°C",
+     "min": -26,
+     "max": 15,
+     "raw": -26,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1000,
+     "nazwa": "P_13_14",
+     "wartosc": 50,
+     "jedn": "°C",
+     "min": 20,
+     "max": 50,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1001,
+     "nazwa": "P_13_15",
+     "wartosc": -26,
+     "jedn": "°C",
+     "min": -26,
+     "max": 5,
+     "raw": -26,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1002,
+     "nazwa": "P_13_16",
+     "wartosc": 50,
+     "jedn": "°C",
+     "min": 35,
+     "max": 50,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1003,
+     "nazwa": "P_13_17",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": 20,
+     "max": 29,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1004,
+     "nazwa": "P_13_18",
+     "wartosc": 17,
+     "jedn": "°C",
+     "min": 10,
+     "max": 17,
+     "raw": 17,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1005,
+     "nazwa": "P_13_19",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": 20,
+     "max": 25,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1006,
+     "nazwa": "P_13_20",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": 20,
+     "max": 25,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1007,
+     "nazwa": "P_13_21",
+     "wartosc": 0,
+     "jedn": "min",
+     "min": 0,
+     "max": 999,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 1008,
+     "nazwa": "Grzałka IBH",
+     "wartosc": "Tylko OGRZ",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 0,
+     "typ": 72,
+     "opcje": [
+      "WYŁ.",
+      "Tylko OGRZ",
+      "Tylko CWU",
+      "OGRZ i CWU"
+     ]
+    },
+    {
+     "pid": 1009,
+     "nazwa": "P_13_23",
+     "wartosc": "OGRZ i CWU",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 3,
+     "flaga": 32,
+     "typ": 72,
+     "opcje": [
+      "WYŁ.",
+      "Tylko OGRZ",
+      "Tylko CWU",
+      "OGRZ i CWU"
+     ]
+    },
+    {
+     "pid": 1010,
+     "nazwa": "P_13_24",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1011,
+     "nazwa": "P_13_25",
+     "wartosc": 2,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 2,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1012,
+     "nazwa": "Stopień grzałki IBH",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 1,
+     "max": 3,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 0
+    },
+    {
+     "pid": 1013,
+     "nazwa": "P_13_27",
+     "wartosc": 30,
+     "jedn": "min",
+     "min": 15,
+     "max": 120,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 1014,
+     "nazwa": "Temp. TA uruch. grzałki IBH",
+     "wartosc": -11,
+     "jedn": "°C",
+     "min": -15,
+     "max": 10,
+     "raw": -11,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 1015,
+     "nazwa": "P_13_29",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 2,
+     "max": 10,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1016,
+     "nazwa": "P_13_30",
+     "wartosc": 90,
+     "jedn": "min",
+     "min": 60,
+     "max": 240,
+     "raw": 90,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 1017,
+     "nazwa": "Temp. TA uruch. grzałki TBH",
+     "wartosc": -4,
+     "jedn": "°C",
+     "min": -5,
+     "max": 30,
+     "raw": -4,
+     "flaga": 0,
+     "typ": 1
+    },
+    {
+     "pid": 1018,
+     "nazwa": "P_13_32",
+     "wartosc": 15,
+     "jedn": "min",
+     "min": 15,
+     "max": 120,
+     "raw": 15,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 1019,
+     "nazwa": "P_13_33",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 2,
+     "max": 10,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1020,
+     "nazwa": "P_13_34",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": 0,
+     "max": 5,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1021,
+     "nazwa": "P_13_35",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": -15,
+     "max": 10,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1022,
+     "nazwa": "Maks. czas podgrz. CWU",
+     "wartosc": 90,
+     "jedn": "min",
+     "min": 10,
+     "max": 600,
+     "raw": 90,
+     "flaga": 0,
+     "typ": 14
+    },
+    {
+     "pid": 1023,
+     "nazwa": "Limit priorytetu CWU",
+     "wartosc": 30,
+     "jedn": "min",
+     "min": 10,
+     "max": 600,
+     "raw": 30,
+     "flaga": 0,
+     "typ": 14
+    },
+    {
+     "pid": 1024,
+     "nazwa": "P_13_38",
+     "wartosc": "cpst sv",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 64,
+     "opcje": [
+      "cpst pv",
+      "cpst sv"
+     ]
+    },
+    {
+     "pid": 1025,
+     "nazwa": "P_13_39",
+     "wartosc": 6,
+     "jedn": "°C",
+     "min": 0,
+     "max": 20,
+     "raw": 6,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1026,
+     "nazwa": "P_13_40",
+     "wartosc": 330,
+     "jedn": "step",
+     "min": 0,
+     "max": 9000,
+     "raw": 330,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 1027,
+     "nazwa": "P_13_41",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 35,
+     "max": 100,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1028,
+     "nazwa": "P_13_42",
+     "wartosc": 40,
+     "jedn": "",
+     "min": 0,
+     "max": 9999,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 1029,
+     "nazwa": "P_13_43",
+     "wartosc": 230,
+     "jedn": "step",
+     "min": 0,
+     "max": 9000,
+     "raw": 230,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 1030,
+     "nazwa": "P_13_44",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 35,
+     "max": 100,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1031,
+     "nazwa": "P_13_45",
+     "wartosc": 60,
+     "jedn": "",
+     "min": 0,
+     "max": 9999,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 1032,
+     "nazwa": "P_13_46",
+     "wartosc": 40,
+     "jedn": "",
+     "min": 0,
+     "max": 9999,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 1033,
+     "nazwa": "P_13_47",
+     "wartosc": 600,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 600,
+     "flaga": 48,
+     "typ": 9
+    },
+    {
+     "pid": 1034,
+     "nazwa": "P_13_48",
+     "wartosc": 400,
+     "jedn": "rpm",
+     "min": 0,
+     "max": 2000,
+     "raw": 400,
+     "flaga": 48,
+     "typ": 9
+    }
+   ]
+  },
+  "0d": {
+   "tytul": "Ustawienia inż.",
+   "czas": "2026-12-19T22:43:23Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 1035,
+     "nazwa": "Ster. pompą wody PUMPf",
+     "wartosc": "Przepł.CTRL",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 16,
+     "typ": 73,
+     "opcje": [
+      "WYŁĄCZONY",
+      "RPM.CTRL",
+      "Przepł.CTRL",
+      "PWR ON",
+      "Moc.CTRL"
+     ]
+    },
+    {
+     "pid": 1036,
+     "nazwa": "P_14_02",
+     "wartosc": 5,
+     "jedn": "",
+     "min": 1,
+     "max": 15,
+     "raw": 5,
+     "flaga": 52,
+     "typ": 15,
+     "niedostepny": true
+    },
+    {
+     "pid": 1037,
+     "nazwa": "Docelowa pręd. pompy wody",
+     "wartosc": 3000,
+     "jedn": "rpm",
+     "min": 1000,
+     "max": 4500,
+     "raw": 3000,
+     "flaga": 16,
+     "typ": 9
+    },
+    {
+     "pid": 1038,
+     "nazwa": "P_14_04",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 0,
+     "max": 5,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 1039,
+     "nazwa": "Docelowy przepł. pompy wody",
+     "wartosc": 1600,
+     "jedn": "",
+     "min": 0,
+     "max": 4500,
+     "raw": 1600,
+     "flaga": 16,
+     "typ": 22
+    },
+    {
+     "pid": 1040,
+     "nazwa": "P_14_06",
+     "wartosc": 5,
+     "jedn": "min",
+     "min": 5,
+     "max": 120,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 1041,
+     "nazwa": "P_14_07",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 1042,
+     "nazwa": "P_14_08",
+     "wartosc": "WŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 1,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 1043,
+     "nazwa": "Temp. wstęp. podgrz. podł.",
+     "wartosc": 25,
+     "jedn": "°C",
+     "min": 25,
+     "max": 35,
+     "raw": 25,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1044,
+     "nazwa": "Inter. wstęp. podgrz. podł.",
+     "wartosc": 30,
+     "jedn": "min",
+     "min": 10,
+     "max": 40,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 14
+    },
+    {
+     "pid": 1045,
+     "nazwa": "Czas wstęp. podgrz. podł.",
+     "wartosc": 72,
+     "jedn": "h",
+     "min": 48,
+     "max": 96,
+     "raw": 72,
+     "flaga": 48,
+     "typ": 13
+    },
+    {
+     "pid": 1046,
+     "nazwa": "dT wody ogrz. podł.",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 3,
+     "max": 10,
+     "raw": 5,
+     "flaga": 16,
+     "typ": 1
+    },
+    {
+     "pid": 1047,
+     "nazwa": "dT powietrza ogrz. podł.",
+     "wartosc": 1,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 1
+    },
+    {
+     "pid": 1048,
+     "nazwa": "Ogrz. podł. przed suszeniem",
+     "wartosc": 8,
+     "jedn": "",
+     "min": 4,
+     "max": 15,
+     "raw": 8,
+     "flaga": 48,
+     "typ": 12
+    },
+    {
+     "pid": 1049,
+     "nazwa": "Osuszanie podł. w trakcie",
+     "wartosc": 5,
+     "jedn": "",
+     "min": 3,
+     "max": 7,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 12
+    },
+    {
+     "pid": 1050,
+     "nazwa": "Po osuszaniu podł.",
+     "wartosc": 5,
+     "jedn": "",
+     "min": 4,
+     "max": 15,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 12
+    },
+    {
+     "pid": 1051,
+     "nazwa": "Temp. osuszania podł.",
+     "wartosc": 45,
+     "jedn": "°C",
+     "min": 30,
+     "max": 55,
+     "raw": 45,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1052,
+     "nazwa": "Odbiornik chło. strefy 1",
+     "wartosc": "PDG",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 0,
+     "typ": 71,
+     "opcje": [
+      "GRZ",
+      "KON",
+      "PDG"
+     ]
+    },
+    {
+     "pid": 1053,
+     "nazwa": "Odbiornik ogrz. strefy 1",
+     "wartosc": "PDG",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 0,
+     "typ": 71,
+     "opcje": [
+      "GRZ",
+      "KON",
+      "PDG"
+     ]
+    },
+    {
+     "pid": 1054,
+     "nazwa": "P_14_20",
+     "wartosc": "PDG",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 20,
+     "typ": 71,
+     "opcje": [
+      "GRZ",
+      "KON",
+      "PDG"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 1055,
+     "nazwa": "P_14_21",
+     "wartosc": "PDG",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 20,
+     "typ": 71,
+     "opcje": [
+      "GRZ",
+      "KON",
+      "PDG"
+     ],
+     "niedostepny": true
+    },
+    {
+     "pid": 1056,
+     "nazwa": "P_14_22",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 32,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 1057,
+     "nazwa": "P_14_23",
+     "wartosc": 101,
+     "jedn": "",
+     "min": 1,
+     "max": 247,
+     "raw": 101,
+     "flaga": 48,
+     "typ": 0
+    },
+    {
+     "pid": 1058,
+     "nazwa": "P_14_24",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 1059,
+     "nazwa": "P_14_25",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 1060,
+     "nazwa": "P_14_26",
+     "wartosc": "ŻADEN",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 62,
+     "opcje": [
+      "ŻADEN",
+      "TYLKO M",
+      "Cały M&S"
+     ]
+    },
+    {
+     "pid": 1061,
+     "nazwa": "P_14_27",
+     "wartosc": "niezależny",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 63,
+     "opcje": [
+      "niezależny",
+      "MasterMain",
+      "SlaveMain",
+      "połączyć"
+     ]
+    },
+    {
+     "pid": 1062,
+     "nazwa": "P_14_28",
+     "wartosc": 0,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1063,
+     "nazwa": "P_14_29",
+     "wartosc": 70,
+     "jedn": "°C",
+     "min": 40,
+     "max": 80,
+     "raw": 70,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1064,
+     "nazwa": "P_14_30",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1065,
+     "nazwa": "P_14_31",
+     "wartosc": 75,
+     "jedn": "°C",
+     "min": 40,
+     "max": 80,
+     "raw": 75,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1066,
+     "nazwa": "P_14_32",
+     "wartosc": 5,
+     "jedn": "°C",
+     "min": 0,
+     "max": 10,
+     "raw": 5,
+     "flaga": 48,
+     "typ": 1
+    },
+    {
+     "pid": 1067,
+     "nazwa": "P_14_33",
+     "wartosc": "WYŁ.",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 33,
+     "opcje": [
+      "WYŁ.",
+      "WŁ."
+     ]
+    },
+    {
+     "pid": 1068,
+     "nazwa": "P_14_34",
+     "wartosc": 400,
+     "jedn": "step",
+     "min": 0,
+     "max": 500,
+     "raw": 400,
+     "flaga": 48,
+     "typ": 16
+    },
+    {
+     "pid": 1069,
+     "nazwa": "P_14_35",
+     "wartosc": 0,
+     "jedn": "",
+     "min": 0,
+     "max": 500,
+     "raw": 0,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 1070,
+     "nazwa": "P_14_36",
+     "wartosc": 360,
+     "jedn": "",
+     "min": 180,
+     "max": 999,
+     "raw": 360,
+     "flaga": 48,
+     "typ": 15
+    },
+    {
+     "pid": 1071,
+     "nazwa": "S3V3_WYŁ_MIN",
+     "wartosc": 20,
+     "jedn": "",
+     "min": 0,
+     "max": 999,
+     "raw": 20,
+     "flaga": 20,
+     "typ": 15,
+     "niedostepny": true
+    },
+    {
+     "pid": 1072,
+     "nazwa": "P_14_38",
+     "wartosc": 210,
+     "jedn": "min",
+     "min": 90,
+     "max": 300,
+     "raw": 210,
+     "flaga": 20,
+     "typ": 14,
+     "niedostepny": true
+    },
+    {
+     "pid": 1073,
+     "nazwa": "P_14_39",
+     "wartosc": 15,
+     "jedn": "min",
+     "min": 5,
+     "max": 60,
+     "raw": 15,
+     "flaga": 20,
+     "typ": 14,
+     "niedostepny": true
+    },
+    {
+     "pid": 1074,
+     "nazwa": "Ilość jedn. w kaskadzie",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 1,
+     "max": 8,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 0
+    },
+    {
+     "pid": 1075,
+     "nazwa": "Nr jedn. MASTER w kaskadzie",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 1,
+     "max": 8,
+     "raw": 1,
+     "flaga": 16,
+     "typ": 0
+    },
+    {
+     "pid": 1076,
+     "nazwa": "P_14_42",
+     "wartosc": 0,
+     "jedn": "",
+     "min": -999,
+     "max": 999,
+     "raw": 0,
+     "flaga": 52,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 1077,
+     "nazwa": "P_14_43",
+     "wartosc": 0,
+     "jedn": "",
+     "min": -999,
+     "max": 999,
+     "raw": 0,
+     "flaga": 52,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 1078,
+     "nazwa": "P_14_44",
+     "wartosc": 0,
+     "jedn": "",
+     "min": -999,
+     "max": 999,
+     "raw": 0,
+     "flaga": 52,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 1079,
+     "nazwa": "P_14_45",
+     "wartosc": 0,
+     "jedn": "",
+     "min": -999,
+     "max": 999,
+     "raw": 0,
+     "flaga": 52,
+     "typ": 0,
+     "niedostepny": true
+    },
+    {
+     "pid": 1080,
+     "nazwa": "P_14_46",
+     "wartosc": "8N1",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 0,
+     "flaga": 32,
+     "typ": 46,
+     "opcje": [
+      "8N1",
+      "8N2",
+      "8O1",
+      "8E1"
+     ]
+    },
+    {
+     "pid": 1081,
+     "nazwa": "P_14_47",
+     "wartosc": "9600",
+     "jedn": "",
+     "min": null,
+     "max": null,
+     "raw": 2,
+     "flaga": 32,
+     "typ": 47,
+     "opcje": [
+      "2400",
+      "4800",
+      "9600",
+      "19200",
+      "38400",
+      "57600"
+     ]
+    },
+    {
+     "pid": 1082,
+     "nazwa": "P_14_48",
+     "wartosc": 1,
+     "jedn": "",
+     "min": 1,
+     "max": 247,
+     "raw": 1,
+     "flaga": 32,
+     "typ": 0
+    }
+   ]
+  },
+  "0e": {
+   "tytul": "Częstotliwość pracy",
+   "czas": "2026-12-19T22:43:31Z",
+   "kompletna": true,
+   "pozycje": [
+    {
+     "pid": 1083,
+     "nazwa": "P_15_01",
+     "wartosc": 50,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1084,
+     "nazwa": "P_15_02",
+     "wartosc": 58,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 58,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1085,
+     "nazwa": "P_15_03",
+     "wartosc": 63,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 63,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1086,
+     "nazwa": "P_15_04",
+     "wartosc": 42,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 42,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1087,
+     "nazwa": "P_15_05",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1088,
+     "nazwa": "P_15_06",
+     "wartosc": 69,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 69,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1089,
+     "nazwa": "P_15_07",
+     "wartosc": 72,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 72,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1090,
+     "nazwa": "P_15_08",
+     "wartosc": 55,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 55,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1091,
+     "nazwa": "P_15_09",
+     "wartosc": 55,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 55,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1092,
+     "nazwa": "P_15_10",
+     "wartosc": 64,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 64,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1093,
+     "nazwa": "P_15_11",
+     "wartosc": 63,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 63,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1094,
+     "nazwa": "P_15_12",
+     "wartosc": 50,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1095,
+     "nazwa": "P_15_13",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1096,
+     "nazwa": "P_15_14",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1097,
+     "nazwa": "P_15_15",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1098,
+     "nazwa": "P_15_16",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1099,
+     "nazwa": "P_15_17",
+     "wartosc": 62,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 62,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1100,
+     "nazwa": "P_15_18",
+     "wartosc": 77,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 77,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1101,
+     "nazwa": "P_15_19",
+     "wartosc": 78,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 78,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1102,
+     "nazwa": "P_15_20",
+     "wartosc": 80,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 80,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1103,
+     "nazwa": "P_15_21",
+     "wartosc": 84,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 84,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1104,
+     "nazwa": "P_15_22",
+     "wartosc": 76,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 76,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1105,
+     "nazwa": "P_15_23",
+     "wartosc": 62,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 62,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1106,
+     "nazwa": "P_15_24",
+     "wartosc": 72,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 72,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1107,
+     "nazwa": "P_15_25",
+     "wartosc": 75,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 75,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1108,
+     "nazwa": "P_15_26",
+     "wartosc": 76,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 76,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1109,
+     "nazwa": "P_15_27",
+     "wartosc": 78,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 78,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1110,
+     "nazwa": "P_15_28",
+     "wartosc": 76,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 76,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1111,
+     "nazwa": "P_15_29",
+     "wartosc": 50,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 50,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1112,
+     "nazwa": "P_15_30",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1113,
+     "nazwa": "P_15_31",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1114,
+     "nazwa": "P_15_32",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1115,
+     "nazwa": "P_15_33",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1116,
+     "nazwa": "P_15_34",
+     "wartosc": 60,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 60,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1117,
+     "nazwa": "P_15_35",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1118,
+     "nazwa": "P_15_36",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1119,
+     "nazwa": "P_15_37",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1120,
+     "nazwa": "P_15_38",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1121,
+     "nazwa": "P_15_39",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1122,
+     "nazwa": "P_15_40",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1123,
+     "nazwa": "P_15_41",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1124,
+     "nazwa": "P_15_42",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1125,
+     "nazwa": "P_15_43",
+     "wartosc": 30,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 30,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1126,
+     "nazwa": "P_15_44",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1127,
+     "nazwa": "P_15_45",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    },
+    {
+     "pid": 1128,
+     "nazwa": "P_15_46",
+     "wartosc": 40,
+     "jedn": "rps",
+     "min": 0,
+     "max": 150,
+     "raw": 40,
+     "flaga": 48,
+     "typ": 8
+    }
+   ]
+  }
+ },
+ "ostatnie_zapytanie": null,
+ "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
+}
