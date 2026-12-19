@@ -1350,15 +1350,24 @@ jobs:
       const t = Math.max(-15, Math.min(10, ta));
       return 28 + (10 - t) * (10 / 25);
     }
-    // Zadana CWU z wyświetlacza i Smart Life (18.12.2026). Tuya w temp_set zwraca 50, co nie zgadza się
-    // z pompą. Po zmianie zadanej CWU na pompie zmień tę wartość.
-    const SET_CWU_DISPLAY = 45;
+    // Zadana CWU: z DP dhw_func_cmd (logger i serwer, pole SET_CWU_SRC = "dhw_func_cmd").
+    // Tuya temp_set (50) nie jest zadaną CWU, więc bez źródła dhw_func_cmd używamy ostatniej
+    // znanej wartości z Smart Life (46 °C, 19.12.2026).
+    const SET_CWU_FALLBACK = 46;
+    function setCwuFrom(data) {
+      const v = data && data.SET_CWU;
+      if (data && data.SET_CWU_SRC === 'dhw_func_cmd' && typeof v === 'number' && v >= 20 && v <= 75) return v;
+      return null;
+    }
+    let lastSetCwu = null;
 
     function renderDashboard(data) {
+      const cwuFromData = setCwuFrom(data);
+      if (cwuFromData !== null) lastSetCwu = cwuFromData;
       currentData = { ...currentData, ...data };
       const d = currentData;
       d.SET_CO = curve9(d.TA);
-      d.SET_CWU = SET_CWU_DISPLAY;
+      d.SET_CWU = lastSetCwu ?? SET_CWU_FALLBACK;
 
       const isCompRunning = d.COMP > 0.1;
       const isFanRunning = d.FAN > 0;
