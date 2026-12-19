@@ -267,23 +267,34 @@ def func_temp(b):
 
 
 func_dp = {}   # kod -> (czas_ms, bajty, źródło)
+# stan w chmurze bywa samymi zerami (19.12.2026) - wtedy go pomijamy i bierzemy logi
 for code in ("dhw_func_cmd", "zone1_func_cmd"):
-    b = b64(dp.get(code))
+    b = b64(dp.get(code)).rstrip(b"\x00")
     if b:
         func_dp[code] = (int(now.timestamp() * 1000), b, "status")
+func_hist = []   # wszystkie wpisy z logów - do rozpoznania bajtu trybu obszaru 1
 try:
     for ev in (7, 5):
         fl = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 7 * 86400) * 1000),
                                 evtype=ev, size=100,
                                 params={"codes": "dhw_func_cmd,zone1_func_cmd"})
         for e in ((fl or {}).get("result") or {}).get("logs") or []:
-            code, t, b = e.get("code"), e.get("event_time", 0), b64(e.get("value"))
+            code, t, b = e.get("code"), e.get("event_time", 0), b64(e.get("value")).rstrip(b"\x00")
             if code in ("dhw_func_cmd", "zone1_func_cmd") and b:
+                func_hist.append({"t": t, "ev": ev, "from": e.get("event_from"), "code": code,
+                                  "hex": b.hex(" ")})
                 if code not in func_dp or (func_dp[code][2] != "status" and t > func_dp[code][0]):
                     func_dp[code] = (t, b, f"log{ev}")
 except Exception as e:  # noqa
     debug["errors"].append(f"func log: {e}")
 debug["func_dp"] = {k: {"t": t, "hex": b.hex(" "), "src": src} for k, (t, b, src) in func_dp.items()}
+debug["func_hist"] = sorted(func_hist, key=lambda x: x["t"])[-60:]
+
+zone1_set, zone1_raw, zone1_time = None, None, None
+if "zone1_func_cmd" in func_dp:
+    t, b, _ = func_dp["zone1_func_cmd"]
+    zone1_set, zone1_raw = func_temp(b), b.hex(" ")
+    zone1_time = datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 set_cwu, set_cwu_time = None, None
 if "dhw_func_cmd" in func_dp:
@@ -410,6 +421,9 @@ entry = {
     "SET_CWU": set_cwu if set_cwu is not None else (prev.get("SET_CWU") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None),
     "SET_CWU_SRC": "dhw_func_cmd" if set_cwu is not None else prev.get("SET_CWU_SRC") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None,
     "SET_CWU_TIME": set_cwu_time or (prev.get("SET_CWU_TIME") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None),
+    "ZONE1_SET": zone1_set,        # zadana obszaru 1 z zone1_func_cmd (bajty 2-3)
+    "ZONE1_RAW": zone1_raw,        # surowe bajty - znaczenie trybu jeszcze niepotwierdzone
+    "ZONE1_TIME": zone1_time,
     "switch": dp.get("switch"),
     "mode": dp.get("mode"),
     "params": [{"label": p["label"], "value": p["value"], "unit": p.get("unit", ""),
