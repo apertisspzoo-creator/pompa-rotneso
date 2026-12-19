@@ -369,6 +369,21 @@ try:
 except Exception as e:  # noqa
     debug["errors"].append(f"other log: {e}")
 
+# historia poleceń param_cmd wysłanych przez aplikację Smart Life (7 dni), bajt w bajt:
+# pełna wartość base64 i długość, bez obcinania zer. TYLKO ODCZYT logów - skrypt
+# nie wysyła param_cmd. Służy do skopiowania zapytań, którymi aplikacja otwiera grupy.
+try:
+    ph = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 7 * 24 * 3600) * 1000),
+                            evtype=5, size=300, params={"codes": "param_cmd"})
+    pl = ((ph or {}).get("result") or {}).get("logs") or []
+    debug["param_cmd_hist"] = sorted([{"t": e.get("event_time", 0), "from": e.get("event_from"),
+                                       "code": e.get("code"), "b64": e.get("value"),
+                                       "len": len(b64(e.get("value")))}
+                                      for e in pl if e.get("code") == "param_cmd"],
+                                     key=lambda x: x["t"])
+except Exception as e:  # noqa
+    debug["errors"].append(f"param_cmd log: {e}")
+
 by_session = {}
 for t, code, b in collected:
     blk = parse_block(b)
