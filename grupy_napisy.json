@@ -1,0 +1,322 @@
+{
+ "zrodlo": "tabela napisów wysłana przez pompę 19.12.2026 ok. 23:41 PL (sesja 0c9dc6)",
+ "tytuly": {
+  "00": "Parametry",
+  "01": "Parametry systemu",
+  "02": "Ustawienia kompresora",
+  "03": "Ustawienia wentylatora",
+  "04": "Ustawienia EEV",
+  "05": "Ustawienia EEVm",
+  "06": "Ustawienia EEV",
+  "07": "Ustawienia rozmrażania",
+  "08": "Antifreeze & KON",
+  "09": "Ustawienia ochrony",
+  "0a": "Wejście i czujniki",
+  "0b": "Testowanie",
+  "0c": "Kontrola energii",
+  "0d": "Ustawienia inż.",
+  "0e": "Częstotliwość pracy"
+ },
+ "ukryte_w_aplikacji": [
+  "06"
+ ],
+ "listy": {
+  "00": [
+   "BAK",
+   "CHŁO",
+   "OGRZ",
+   "AUTO"
+  ],
+  "01": [
+   "WYŁ.",
+   "WŁ."
+  ],
+  "02": [
+   "NIE",
+   "NC"
+  ],
+  "03": [
+   "UTRZYM.BIEG",
+   "OSIĄG. Tstop",
+   "Praca WŁ/WYŁ"
+  ],
+  "04": [
+   "WLOT.WODY",
+   "WYLOT.WODA"
+  ],
+  "05": [
+   "4P8B",
+   "4P4B"
+  ],
+  "06": [
+   "31PPS",
+   "62PPS",
+   "83PPS",
+   "100PPS",
+   "125PPS",
+   "166PPS",
+   "250PPS"
+  ],
+  "07": [
+   "TYLKO ciepła",
+   "Chło Ciepła",
+   "TYLKO Chło"
+  ],
+  "08": [
+   "Nie używany",
+   "Inhal przegrz",
+   "wydec przegrz"
+  ],
+  "09": [
+   "Nie używany",
+   "EKO PID",
+   "WYW PID TMP",
+   "WYW PID PRS",
+   "SMALL EEV"
+  ],
+  "0a": [
+   "R22",
+   "R407C",
+   "R410A",
+   "R32",
+   "R290"
+  ],
+  "0b": [
+   "Ciepła WŁ",
+   "Chłodny WŁ"
+  ],
+  "0c": [
+   "WYŁĄCZYĆ",
+   "0,5-4,5V"
+  ],
+  "0d": [
+   "Pojedynczy",
+   "ComboDouble",
+   "SelfDouble",
+   "ComboTrzy",
+   "NIE UŻYWANY"
+  ],
+  "0e": [
+   "8N1",
+   "8N2",
+   "8O1",
+   "8E1"
+  ],
+  "0f": [
+   "2400",
+   "4800",
+   "9600",
+   "19200",
+   "38400",
+   "57600"
+  ],
+  "10": [
+   "Zatrzymaj jednostkę",
+   "Utrzymuj bieg"
+  ],
+  "11": [
+   "PRZEŁĄCZNIK",
+   "PULS"
+  ],
+  "12": [
+   "PRZYSTĄP",
+   "ZDALNY",
+   "LOKALNY",
+   "DRUT",
+   "INTERNET"
+  ],
+  "13": [
+   "STANDARD",
+   "TURBO",
+   "ECO",
+   "AUTO"
+  ],
+  "14": [
+   "M01",
+   "M02",
+   "M03",
+   "M04",
+   "M05",
+   "M06",
+   "M07",
+   "M08",
+   "M09",
+   "M10",
+   "M11",
+   "M12",
+   "M13",
+   "M14",
+   "M15",
+   "M16",
+   "M17",
+   "M18",
+   "M19",
+   "M20",
+   "M21",
+   "M22",
+   "M23",
+   "M24",
+   "M25",
+   "M26",
+   "M27",
+   "M28",
+   "M29",
+   "M30",
+   "M31",
+   "M32"
+  ],
+  "15": [
+   "CZAS.MROZ.",
+   "CZAS.URUCH."
+  ],
+  "16": [
+   "NIE UŻYWANY",
+   "PWM Fan",
+   "PWM Fan Ex",
+   "EcFanPunp",
+   "EcFanKeMao",
+   "EcFanZSFN"
+  ],
+  "17": [
+   "PODRĘCZNIK",
+   "ŚRODOW linijn",
+   "Fin linijn"
+  ],
+  "18": [
+   "WYŁĄCZONY",
+   "UNIA.ACT",
+   "Unia.Zachowaj",
+   "Zdalny WŁ.WYŁ",
+   "ZDAL.TBH",
+   "ZDALNE.AHS"
+  ],
+  "19": [
+   "WYŁĄCZONY",
+   "CIEPŁO A",
+   "CIEPŁO B",
+   "ON ZJADŁ",
+   "CIEPŁO G",
+   "CIEPŁO C",
+   "OGRZEW D",
+   "FAJNY"
+  ],
+  "1a": [
+   "NA",
+   "WYŁĄCZONY",
+   "Automatyczny"
+  ],
+  "1b": [
+   "nie używany",
+   "wszystko",
+   "tylko Enter",
+   "Tylko wyjście"
+  ],
+  "1c": [
+   "POZIOM.I",
+   "POZIOM.II"
+  ],
+  "1d": [
+   "Rozmraz d.upa",
+   "Nis śro d.upa"
+  ],
+  "1e": [
+   "ŻADEN",
+   "TYLKO M",
+   "Cały M&S"
+  ],
+  "1f": [
+   "niezależny",
+   "MasterMain",
+   "SlaveMain",
+   "połączyć"
+  ],
+  "20": [
+   "cpst pv",
+   "cpst sv"
+  ],
+  "21": [
+   "BAK1",
+   "BAK2",
+   "BAK3",
+   "BAK4"
+  ],
+  "22": [
+   "WYŁ.",
+   "1Zone.Mode",
+   "1Zone.Switch",
+   "2Zone.Switch"
+  ],
+  "23": [
+   "WYŁ.",
+   "KRZYWA#1.L",
+   "KRZYWA#2.L",
+   "KRZYWA#3.L",
+   "KRZYWA#4.L",
+   "KRZYWA#5.L",
+   "KRZYWA#6.L",
+   "KRZYWA#7.L",
+   "KRZYWA#8.L",
+   "KRZYWA#1.H",
+   "KRZYWA#2.H",
+   "KRZYWA#3.H",
+   "KRZYWA#4.H",
+   "KRZYWA#5.H",
+   "KRZYWA#6.H",
+   "KRZYWA#7.H",
+   "KRZYWA#8.H",
+   "KRZYWA#9"
+  ],
+  "24": [
+   "1 STREFA TW",
+   "1 STREFA TA",
+   "2 STREFA TW",
+   "2 STRE.TW&TA"
+  ],
+  "25": [
+   "REGULAR",
+   "CFG.1#",
+   "CFG.2#",
+   "CFG.3#"
+  ],
+  "26": [
+   "LP OR HP",
+   "ONLY LP",
+   "LP AND HP",
+   "ONLY HP",
+   "UNUSED"
+  ],
+  "27": [
+   "GRZ",
+   "KON",
+   "PDG"
+  ],
+  "28": [
+   "WYŁ.",
+   "Tylko OGRZ",
+   "Tylko CWU",
+   "OGRZ i CWU"
+  ],
+  "29": [
+   "WYŁĄCZONY",
+   "RPM.CTRL",
+   "Przepł.CTRL",
+   "PWR ON",
+   "Moc.CTRL"
+  ],
+  "2a": [
+   "wyłączone",
+   "Cały używać",
+   "Tylko Chłod",
+   "Tylko og-e"
+  ],
+  "2b": [
+   "REGULAR",
+   "CFG.1#"
+  ],
+  "2c": [
+   "PART",
+   "ALL",
+   "NONE"
+  ]
+ }
+}

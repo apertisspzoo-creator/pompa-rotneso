@@ -572,3 +572,16 @@ with open("data/raw_debug.json", "w", encoding="utf-8") as f:
 
 print(f"{now_iso}: zapytania OK={sessions}, parametrów={len(params)}, "
       f"świeże={debug['fresh']}, błędy={debug['errors']}")
+
+# ------------------------------------------------------- grupy parametrów (odczyt)
+# Jedna grupa parametrów na przebieg, po kolei (najdawniej odczytana pierwsza).
+# Tylko zapytanie z aplikacji Smart Life (03 00 00 NN), bez zapisu - patrz grupy.py.
+# Wysyłane tylko wtedy, gdy pompa odpowiedziała na zapytanie o status.
+if debug.get("got_response"):
+    try:
+        import grupy
+        grupy.run(cloud, DEVICE_ID)
+    except Exception as e:  # błąd grup nie może zepsuć loggera
+        print(f"grupy: błąd {e}")
+else:
+    print("grupy: pominięte, pompa nie odpowiedziała na zapytanie o status")

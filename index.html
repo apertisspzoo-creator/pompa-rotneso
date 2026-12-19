@@ -137,13 +137,14 @@
         </div>
       </div>
 
-      <!-- 5 Zakładek Desktop (Win11) -->
+      <!-- 6 Zakładek Desktop (Win11) -->
       <nav class="desktop-nav-tabs flex items-center gap-1 bg-[#0d151f] p-1 rounded-xl border border-[#1b2b3c]">
         <button onclick="switchTab('scada')" data-tab="scada" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">SCADA</button>
         <button onclick="switchTab('history')" data-tab="history" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Historia 24/7</button>
         <button onclick="switchTab('curve')" data-tab="curve" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Krzywa & Koszty</button>
         <button onclick="switchTab('diag')" data-tab="diag" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Diagnostyka & Bufor</button>
         <button onclick="switchTab('cloud')" data-tab="cloud" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Chmura 24/7</button>
+        <button onclick="switchTab('params')" data-tab="params" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Parametry</button>
       </nav>
 
       <!-- Prawa strona: Odśwież z chmury + Symulacja + Zegar -->
@@ -1147,9 +1148,25 @@ jobs:
         </div>
       </div>
     </section>
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA 6: PARAMETRY POMPY (ODCZYT GRUP Z PANELU, TYLKO ODCZYT)      -->
+    <!-- =================================================================== -->
+    <section id="tab-params" class="tab-panel hidden flex-col gap-4">
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-sky-400">⚙️ Parametry pompy (tylko odczyt)</h2>
+          <button id="btnParamsReload" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Odśwież</button>
+        </div>
+        <p class="text-[11px] text-slate-400">Logger co 15 minut pyta pompę o jedną grupę, tym samym zapytaniem co aplikacja Smart Life. Pełny obieg 13 grup trwa ok. 3 h 15 min. Panel niczego w pompie nie zmienia.</p>
+        <input id="paramsSearch" type="search" placeholder="Szukaj parametru (np. CWU, P_03_05, grzałka)…" class="w-full rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-xs text-slate-200 placeholder-slate-500">
+        <p id="paramsStatus" class="text-[11px] text-slate-500">Wczytuję…</p>
+      </div>
+      <div id="paramsGroups" class="flex flex-col gap-3"></div>
+    </section>
   </main>
 
-  <!-- ==================== DOLNA NAWIGACJA DLA IPHONE'A (5 IKON) ==================== -->
+  <!-- ==================== DOLNA NAWIGACJA DLA IPHONE'A (6 IKON) ==================== -->
   <nav class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-[#070c12]/95 backdrop-blur-lg border-t border-[#1b2b3c] pb-[env(safe-area-inset-bottom)] justify-around items-center px-1 py-1.5">
     <button onclick="switchTab('scada')" data-tab="scada" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
@@ -1170,6 +1187,10 @@ jobs:
     <button onclick="switchTab('cloud')" data-tab="cloud" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
       <span>Chmura</span>
+    </button>
+    <button onclick="switchTab('params')" data-tab="params" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+      <span>Parametry</span>
     </button>
   </nav>
 
@@ -1344,6 +1365,92 @@ jobs:
       if (tabId === 'history') renderHistoryTab();
       if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); }
+      if (tabId === 'params') loadParamGroups(false);
+    }
+
+    // =========================================================================
+    // ZAKŁADKA PARAMETRY: data/grupy.json (logger, jedna grupa co 15 min)
+    // =========================================================================
+    let paramGroupsData = null;
+    function paramFmtNum(v) {
+      return typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+    }
+    function paramFmtTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+    function paramCell(tag, text, cls) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      if (cls) el.className = cls;
+      return el;
+    }
+    function renderParamGroups() {
+      const box = document.getElementById('paramsGroups');
+      const status = document.getElementById('paramsStatus');
+      box.textContent = '';
+      if (!paramGroupsData || !paramGroupsData.grupy) return;
+      const q = (document.getElementById('paramsSearch').value || '').trim().toLowerCase();
+      const keys = Object.keys(paramGroupsData.grupy).sort();
+      let shown = 0;
+      keys.forEach(k => {
+        const g = paramGroupsData.grupy[k];
+        const items = (g.pozycje || []).filter(it => !q
+          || String(it.nazwa).toLowerCase().includes(q)
+          || String(it.wartosc).toLowerCase().includes(q)
+          || (g.tytul || '').toLowerCase().includes(q));
+        if (!items.length) return;
+        shown += items.length;
+        const det = document.createElement('details');
+        det.className = 'rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3';
+        if (q) det.open = true;
+        const sum = document.createElement('summary');
+        sum.className = 'cursor-pointer text-xs font-semibold text-slate-200 flex flex-wrap gap-x-3 gap-y-1 items-baseline';
+        const nr = parseInt(k, 16) + 1;
+        sum.appendChild(paramCell('span', 'P_' + String(nr).padStart(2, '0') + ' ' + (g.tytul || ''), 'text-sky-300'));
+        sum.appendChild(paramCell('span', (g.pozycje || []).length + ' poz.', 'text-slate-500 font-normal'));
+        sum.appendChild(paramCell('span', 'odczyt ' + paramFmtTime(g.czas) + (g.kompletna === false ? ' (niepełny)' : ''), 'text-slate-500 font-normal'));
+        det.appendChild(sum);
+        const wrap = document.createElement('div');
+        wrap.className = 'overflow-x-auto mt-2';
+        const tbl = document.createElement('table');
+        tbl.className = 'w-full text-[11px]';
+        const head = document.createElement('tr');
+        head.className = 'text-slate-500 text-left';
+        ['Parametr', 'Wartość', 'Zakres'].forEach(h => head.appendChild(paramCell('th', h, 'py-1 pr-3 font-medium')));
+        tbl.appendChild(head);
+        items.forEach(it => {
+          const tr = document.createElement('tr');
+          tr.className = 'border-t border-[#1b2b3c]' + (it.niedostepny ? ' opacity-40' : '');
+          tr.appendChild(paramCell('td', it.nazwa, 'py-1 pr-3 text-slate-300'));
+          tr.appendChild(paramCell('td', paramFmtNum(it.wartosc) + (it.jedn ? ' ' + it.jedn : ''), 'py-1 pr-3 font-semibold text-slate-100 whitespace-nowrap'));
+          let zakres = '';
+          if (it.opcje && it.opcje.length) zakres = it.opcje.join(' / ');
+          else if (it.min !== null && it.min !== undefined) zakres = paramFmtNum(it.min) + ' … ' + paramFmtNum(it.max);
+          tr.appendChild(paramCell('td', zakres, 'py-1 text-slate-500'));
+          tbl.appendChild(tr);
+        });
+        wrap.appendChild(tbl);
+        det.appendChild(wrap);
+        box.appendChild(det);
+      });
+      const last = paramGroupsData.ostatnie_zapytanie;
+      status.textContent = keys.length + ' grup, ' + shown + ' pozycji' + (q ? ' pasujących' : '')
+        + (last && last.t ? '. Ostatnie zapytanie: grupa ' + last.grupa + ', ' + paramFmtTime(new Date(last.t).toISOString()) : '');
+    }
+    async function loadParamGroups(force) {
+      if (paramGroupsData && !force) { renderParamGroups(); return; }
+      const status = document.getElementById('paramsStatus');
+      status.textContent = 'Wczytuję…';
+      try {
+        const res = await fetch('./data/grupy.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        paramGroupsData = await res.json();
+        renderParamGroups();
+      } catch (e) {
+        status.textContent = 'Nie udało się wczytać parametrów (' + e.message + ').';
+      }
     }
 
     function setMobileView(mode) {
@@ -2301,6 +2408,8 @@ jobs:
       setTimeout(fitScada, 600);
       // Cicha próba pobrania danych z chmury, jeśli hostowane na GitHub Pages
       refreshFromCloud(false);
+      document.getElementById('paramsSearch').addEventListener('input', renderParamGroups);
+      document.getElementById('btnParamsReload').addEventListener('click', () => loadParamGroups(true));
     });
   </script>
 </body>
