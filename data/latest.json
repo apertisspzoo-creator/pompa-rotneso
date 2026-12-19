@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-19T22:15:23Z",
+  "timestamp": "2026-12-19T22:16:33Z",
   "groups": {
     "system": {
-      "time": "2026-12-19T22:15:28Z",
+      "time": "2026-12-19T22:16:38Z",
       "fresh": true
     },
     "module": {
@@ -10,7 +10,7 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-19T22:15:28Z",
+  "data_time": "2026-12-19T22:16:38Z",
   "fresh": true,
   "TA": 9.2,
   "TR": 23.6,
@@ -48,8 +48,12 @@
   "INVT_I_IN": 4.3,
   "FAN_SET": 438,
   "SET_CWU": 46,
-  "SET_CWU_SRC": "dhw_func_cmd",
-  "SET_CWU_TIME": "2026-12-19T09:33:23Z",
+  "SET_CWU_SRC": "dhw_func_info",
+  "SET_CWU_TIME": "2026-12-19T22:16:33Z",
+  "SET_CO": 31,
+  "SET_CO_SRC": "zone1_func_info",
+  "ZONE1_ON": true,
+  "ZONE1_HEAD": "02 01 02 01 04 01",
   "ZONE1_SET": 32,
   "ZONE1_RAW": "00 01 00 20 00 02",
   "ZONE1_TIME": "2026-12-19T08:31:44Z",
