@@ -796,7 +796,7 @@
             </div>
             <div class="flex items-center gap-2">
               <label for="tariffInput" class="text-xs text-slate-400">Stawka prądu:</label>
-              <input id="tariffInput" type="number" step="0.05" min="0.1" value="1.15" oninput="updateCostCalculator()" class="w-20 px-2.5 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <input id="tariffInput" type="text" inputmode="decimal" autocomplete="off" value="1.15" oninput="onTariffInput()" onblur="normalizeTariffInput()" class="w-20 px-2.5 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
               <span class="text-xs text-slate-400">zł/kWh</span>
             </div>
           </div>
@@ -1590,7 +1590,7 @@ jobs:
       }
 
       const scop = kwhElec > 0.05 ? (kwhHeat / kwhElec) : 0;
-      const tariff = parseFloat(document.getElementById('tariffInput').value) || 1.15;
+      const tariff = getTariff();
 
       document.getElementById('histKwhElec').textContent = fmt(kwhElec, 1);
       document.getElementById('histCostPeriod').textContent = `~${fmt(kwhElec * tariff, 2)} zł`;
@@ -1820,8 +1820,44 @@ jobs:
       document.getElementById('curvePointBadge').textContent = `TA: ${fmt(currentData.TA)}°C → ${fmt(currentData.SET_CO)}°C`;
     }
 
+    // Stawka prądu: pole tekstowe (przyjmuje przecinek), zapis w localStorage
+    const TARIFF_KEY = 'rotenso_stawka';
+    const TARIFF_DEFAULT = 1.15;
+    function parseTariff(raw) {
+      const v = Number(String(raw || '').trim().replace(',', '.'));
+      return (Number.isFinite(v) && v >= 0.01 && v <= 20) ? v : null;
+    }
+    function getTariff() {
+      const v = parseTariff(document.getElementById('tariffInput').value);
+      return v !== null ? v : TARIFF_DEFAULT;
+    }
+    function onTariffInput() {
+      const el = document.getElementById('tariffInput');
+      const v = parseTariff(el.value);
+      el.classList.toggle('border-red-500', el.value.trim() !== '' && v === null);
+      if (v !== null) { try { localStorage.setItem(TARIFF_KEY, el.value.trim()); } catch (e) {} }
+      updateCostCalculator();
+      if (typeof renderHistoryTab === 'function') { try { renderHistoryTab(); } catch (e) {} }
+    }
+    function normalizeTariffInput() {
+      const el = document.getElementById('tariffInput');
+      if (parseTariff(el.value) === null) {
+        let saved = null;
+        try { saved = localStorage.getItem(TARIFF_KEY); } catch (e) {}
+        el.value = parseTariff(saved) !== null ? saved : String(TARIFF_DEFAULT);
+        el.classList.remove('border-red-500');
+        updateCostCalculator();
+      }
+    }
+    function loadTariff() {
+      try {
+        const saved = localStorage.getItem(TARIFF_KEY);
+        if (parseTariff(saved) !== null) document.getElementById('tariffInput').value = saved;
+      } catch (e) {}
+    }
+
     function updateCostCalculator(thermalPower, totalElec, cop) {
-      const price = Math.max(0.1, parseFloat(document.getElementById('tariffInput').value) || 1.15);
+      const price = getTariff();
       if (thermalPower === undefined) {
         const d = currentData;
         const isComp = d.COMP > 0.1;
@@ -2174,6 +2210,7 @@ jobs:
     window.addEventListener('DOMContentLoaded', () => {
       loadCloudSettings();
       loadBufferInputs();
+      loadTariff();
       cloudHistory = generateDemoHistory24h();
       switchTab('scada');
       applyPreset('co');
