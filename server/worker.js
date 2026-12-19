@@ -249,6 +249,30 @@ async function liveReading(env) {
     }
   } catch { /* dane modułu opcjonalne */ }
 
+  // 4b. zadana CWU z DP dhw_func_cmd (bajty 2-3 = temperatura) - tylko odczyt stanu i logów z 7 dni.
+  //     temp_set (50) nie jest zadaną CWU z wyświetlacza.
+  let setCwu = null, setCwuTime = null;
+  const funcTemp = (b) => {
+    if (!b || b.length < 4) return null;
+    const v = (b[2] << 8) | b[3];
+    return v >= 20 && v <= 75 ? v : null;
+  };
+  if (dp.dhw_func_cmd) { setCwu = funcTemp(b64ToBytes(dp.dhw_func_cmd)); if (setCwu !== null) setCwuTime = iso(now); }
+  if (setCwu === null) {
+    try {
+      let best = null;
+      for (const type of [7, 5]) {
+        const query = { codes: "dhw_func_cmd", end_time: now, query_type: 1, size: 20, start_time: now - 7 * 86400 * 1000, type };
+        const logs = await tuya(env, "GET", `/v1.0/devices/${env.TUYA_DEVICE_ID}/logs`, { token, query });
+        for (const e of ((logs && logs.result && logs.result.logs) || [])) {
+          const v = funcTemp(b64ToBytes(e.value));
+          if (v !== null && (!best || (e.event_time || 0) > best.t)) best = { t: e.event_time || 0, v };
+        }
+      }
+      if (best) { setCwu = best.v; setCwuTime = iso(best.t); }
+    } catch { /* zadana CWU opcjonalna */ }
+  }
+
   // 5. złożenie wyniku: najpierw moja sesja, potem najnowsze
   const order = Object.keys(bySess).sort((a, c) =>
     (a === mySess ? -1 : c === mySess ? 1 : 0) ||
@@ -274,7 +298,9 @@ async function liveReading(env) {
     fresh: got,
     groups,
     ...toValues(params),
-    SET_CWU: dp.temp_set ?? null,
+    SET_CWU: setCwu,
+    SET_CWU_SRC: setCwu !== null ? "dhw_func_cmd" : null,
+    SET_CWU_TIME: setCwuTime,
     switch: dp.switch ?? null,
     mode: dp.mode ?? null,
     params: params.map(({ label, value, unit, module }) => ({ label, value, unit, module })),

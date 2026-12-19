@@ -256,6 +256,42 @@ try:
 except Exception as e:  # noqa
     debug["errors"].append(f"publish log: {e}")
 
+# zadana CWU z DP dhw_func_cmd (bajty 2-3 = temperatura). Tylko odczyt: stan urządzenia
+# i jego logi z 7 dni. temp_set (50) nie jest zadaną CWU z wyświetlacza.
+def func_temp(b):
+    if len(b) >= 4:
+        v = int.from_bytes(b[2:4], "big")
+        if 20 <= v <= 75:
+            return v
+    return None
+
+
+func_dp = {}   # kod -> (czas_ms, bajty, źródło)
+for code in ("dhw_func_cmd", "zone1_func_cmd"):
+    b = b64(dp.get(code))
+    if b:
+        func_dp[code] = (int(now.timestamp() * 1000), b, "status")
+try:
+    for ev in (7, 5):
+        fl = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 7 * 86400) * 1000),
+                                evtype=ev, size=100,
+                                params={"codes": "dhw_func_cmd,zone1_func_cmd"})
+        for e in ((fl or {}).get("result") or {}).get("logs") or []:
+            code, t, b = e.get("code"), e.get("event_time", 0), b64(e.get("value"))
+            if code in ("dhw_func_cmd", "zone1_func_cmd") and b:
+                if code not in func_dp or (func_dp[code][2] != "status" and t > func_dp[code][0]):
+                    func_dp[code] = (t, b, f"log{ev}")
+except Exception as e:  # noqa
+    debug["errors"].append(f"func log: {e}")
+debug["func_dp"] = {k: {"t": t, "hex": b.hex(" "), "src": src} for k, (t, b, src) in func_dp.items()}
+
+set_cwu, set_cwu_time = None, None
+if "dhw_func_cmd" in func_dp:
+    t, b, _ = func_dp["dhw_func_cmd"]
+    set_cwu = func_temp(b)
+    if set_cwu is not None:
+        set_cwu_time = datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
 by_session = {}
 for t, code, b in collected:
     blk = parse_block(b)
@@ -371,7 +407,9 @@ entry = {
     "data_time": data_time,        # kiedy pompa wysłała dane
     "fresh": debug["fresh"],       # czy to odpowiedź na zapytanie z tego przebiegu
     **vals,
-    "SET_CWU": dp.get("temp_set"),
+    "SET_CWU": set_cwu if set_cwu is not None else (prev.get("SET_CWU") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None),
+    "SET_CWU_SRC": "dhw_func_cmd" if set_cwu is not None else prev.get("SET_CWU_SRC") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None,
+    "SET_CWU_TIME": set_cwu_time or (prev.get("SET_CWU_TIME") if prev.get("SET_CWU_SRC") == "dhw_func_cmd" else None),
     "switch": dp.get("switch"),
     "mode": dp.get("mode"),
     "params": [{"label": p["label"], "value": p["value"], "unit": p.get("unit", ""),
