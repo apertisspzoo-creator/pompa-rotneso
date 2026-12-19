@@ -795,7 +795,7 @@
               <p class="text-[11px] text-slate-400">Przeliczane na bieżąco z aktualnej mocy, poboru i chwilowego COP</p>
             </div>
             <div class="flex items-center gap-2">
-              <label for="coModeSelect" class="text-xs text-slate-400">Tryb CO (wpisz ręcznie):</label>
+              <label for="coModeSelect" class="text-xs text-slate-400">Tryb CO:</label>
               <select id="coModeSelect" onchange="onCoModeInput()" class="px-2 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-bold text-orange-300 focus:outline-none focus:border-sky-500">
                 <option value="krzywa">Krzywa #9</option>
                 <option value="reczny">Ręcznie</option>
@@ -1370,6 +1370,7 @@ jobs:
     }
     let lastSetCwu = null;
     let lastSetCo = null;
+    let lastCoMode = null;   // "krzywa" / "reczny" z pompy (ZONE1_MODE)
 
     // Tryb obszaru 1 (krzywa / ręcznie). Tuya nie podaje trybu, więc wpisuje się go w panelu
     // (zakładka Krzywa & Koszty); zapis w localStorage, osobno w każdej przeglądarce.
@@ -1395,6 +1396,17 @@ jobs:
       try { localStorage.setItem(CO_MODE_KEY, JSON.stringify({ mode: sel.value, temp: t !== null ? inp.value.trim() : null })); } catch (e) {}
       renderDashboard({});
     }
+    // gdy pompa podaje tryb, pola w zakładce Krzywa & Koszty tylko go pokazują
+    function syncCoModeControls() {
+      const sel = document.getElementById('coModeSelect');
+      const inp = document.getElementById('coManualInput');
+      if (!sel || !inp) return;
+      sel.value = lastCoMode;
+      if (lastSetCo !== null) inp.value = String(lastSetCo);
+      sel.disabled = true; inp.disabled = true;
+      sel.classList.add('opacity-60'); inp.classList.add('opacity-60');
+      sel.title = inp.title = 'Odczytane z pompy';
+    }
     function loadCoMode() {
       const sel = document.getElementById('coModeSelect');
       const inp = document.getElementById('coManualInput');
@@ -1414,7 +1426,11 @@ jobs:
       const d = currentData;
       const coMode = getCoMode();
       // zadana obszaru 1 prosto z pompy (zone1_func_info); bez niej: wpisana ręcznie albo krzywa #9
-      if (data && data.SET_CO_SRC === 'zone1_func_info' && typeof data.SET_CO === 'number') lastSetCo = data.SET_CO;
+      if (data && data.SET_CO_SRC === 'zone1_func_info' && typeof data.SET_CO === 'number') {
+        lastSetCo = data.SET_CO;
+        if (data.ZONE1_MODE === 'krzywa' || data.ZONE1_MODE === 'reczny') lastCoMode = data.ZONE1_MODE;
+      }
+      if (lastCoMode !== null) syncCoModeControls();
       d.SET_CO = lastSetCo !== null ? lastSetCo : (coMode.mode === 'reczny' ? coMode.temp : curve9(d.TA));
       d.SET_CWU = lastSetCwu ?? SET_CWU_FALLBACK;
 
@@ -1497,7 +1513,7 @@ jobs:
 
       // SVG CO & CWU
       document.getElementById('svgSetCo').textContent = `${fmt(d.SET_CO)} °C`;
-      document.getElementById('svgSetCoLabel').textContent = coMode.mode === 'reczny' ? 'ZADANA ZASIL. (RĘCZNIE)' : (lastSetCo !== null ? 'ZADANA ZASIL. (Z POMPY)' : 'ZADANA ZASIL. (KRZYWA #9)');
+      document.getElementById('svgSetCoLabel').textContent = (lastCoMode || coMode.mode) === 'reczny' ? 'ZADANA ZASIL. (RĘCZNIE)' : 'ZADANA ZASIL. (KRZYWA #9)';
       document.getElementById('svgTr').textContent = `${fmt(d.TR)} °C`;
       document.getElementById('ledCo').setAttribute('fill', (isCO && isCompRunning) ? '#22c55e' : (isCO ? '#a855f7' : '#475569'));
 

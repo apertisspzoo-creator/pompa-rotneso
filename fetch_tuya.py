@@ -308,7 +308,10 @@ def parse_func_info(v):
         return None
     return {"on": bool(b[5]), "set": st, "max": int.from_bytes(b[16:18], "big"),
             "min": int.from_bytes(b[18:20], "big"), "cur": int.from_bytes(b[28:30], "big") / 10,
-            "head": b[8:14].hex(" ")}
+            "head": b[8:14].hex(" "),
+            # krzywa: pompa blokuje zmianę zadanej (maks. = min. = zadana, w Smart Life szare +/-);
+            # ręcznie: zakres do ustawienia (np. 25-65). Potwierdzone na logach 13-19.12.2026.
+            "mode": "krzywa" if b[16:18] == b[18:20] else "reczny"}
 
 
 zone1_info = parse_func_info(dp.get("zone1_func_info"))
@@ -493,6 +496,7 @@ entry = {
     "SET_CO": zone1_info["set"] if zone1_info else None,   # zadana obszaru 1 z pompy
     "SET_CO_SRC": "zone1_func_info" if zone1_info else None,
     "ZONE1_ON": zone1_info["on"] if zone1_info else None,
+    "ZONE1_MODE": zone1_info["mode"] if zone1_info else None,   # "krzywa" albo "reczny"
     "ZONE1_HEAD": zone1_info["head"] if zone1_info else None,
     "ZONE1_SET": zone1_set,        # zadana obszaru 1 z zone1_func_cmd (bajty 2-3)
     "ZONE1_RAW": zone1_raw,        # surowe bajty - znaczenie trybu jeszcze niepotwierdzone
