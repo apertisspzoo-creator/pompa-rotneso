@@ -279,7 +279,9 @@ async function liveReading(env) {
     const b = v ? b64ToBytes(v) : null;
     if (!b || b.length < 30 || b[0] !== 1 || b[1] !== 1 || b[2] !== 1 || b[8] !== 2 || b[9] !== 1 || b[10] !== 2) return null;
     const set = (b[14] << 8) | b[15];
-    return set >= 15 && set <= 80 ? { on: !!b[5], set } : null;
+    // krzywa: maks. = min. = zadana (zmiana zablokowana); ręcznie: zakres do ustawienia
+    const mode = b[16] === b[18] && b[17] === b[19] ? "krzywa" : "reczny";
+    return set >= 15 && set <= 80 ? { on: !!b[5], set, mode } : null;
   };
   const zone1Info = funcInfo(dp.zone1_func_info);
   const dhwInfo = funcInfo(dp.dhw_func_info);
@@ -316,6 +318,7 @@ async function liveReading(env) {
     SET_CO: zone1Info ? zone1Info.set : null,
     SET_CO_SRC: zone1Info ? "zone1_func_info" : null,
     ZONE1_ON: zone1Info ? zone1Info.on : null,
+    ZONE1_MODE: zone1Info ? zone1Info.mode : null,
     SET_CWU_TIME: setCwuTime,
     switch: dp.switch ?? null,
     mode: dp.mode ?? null,
