@@ -1303,6 +1303,20 @@ jobs:
     // =========================================================================
     // 3. NAWIGACJA ZAKŁADEK I WIDOKU MOBILNEGO
     // =========================================================================
+    // Dopasowanie schematu do wysokości okna (komputer): całość bez przewijania.
+    function fitScada() {
+      const svg = document.getElementById('scadaSvg');
+      const sec = document.getElementById('tab-scada');
+      if (!svg || !sec) return;
+      svg.style.maxHeight = '';
+      if (window.innerWidth < 900 || sec.classList.contains('hidden')) return;
+      const other = document.documentElement.scrollHeight - svg.getBoundingClientRect().height;
+      const avail = window.innerHeight - other;
+      svg.style.maxHeight = Math.max(360, Math.floor(avail)) + 'px';
+    }
+    window.addEventListener('resize', fitScada);
+    window.addEventListener('load', fitScada);
+
     function switchTab(tabId) {
       document.querySelectorAll('.tab-panel').forEach(p => {
         p.classList.add('hidden');
@@ -1326,6 +1340,7 @@ jobs:
           : 'mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium text-slate-500';
       });
 
+      if (tabId === 'scada') fitScada();
       if (tabId === 'history') renderHistoryTab();
       if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); }
@@ -2282,6 +2297,8 @@ jobs:
       switchTab('scada');
       applyPreset('co');
       if (window.innerWidth < 900) setMobileView('cards');
+      fitScada();
+      setTimeout(fitScada, 600);
       // Cicha próba pobrania danych z chmury, jeśli hostowane na GitHub Pages
       refreshFromCloud(false);
     });
