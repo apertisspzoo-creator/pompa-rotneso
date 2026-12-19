@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-19T22:00:24Z",
+  "timestamp": "2026-12-19T22:01:32Z",
   "groups": {
     "system": {
-      "time": "2026-12-19T22:00:29Z",
+      "time": "2026-12-19T22:01:36Z",
       "fresh": true
     },
     "module": {
@@ -10,11 +10,11 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-19T22:00:29Z",
+  "data_time": "2026-12-19T22:01:36Z",
   "fresh": true,
   "TA": 9.5,
   "TR": 23.6,
-  "T5": 43.3,
+  "T5": 43.2,
   "TWwy1": 32.4,
   "TWwy2": 32.3,
   "TWW1": 28.4,
@@ -70,7 +70,7 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 43.3,
+      "value": 43.2,
       "unit": "",
       "module": false
     },
