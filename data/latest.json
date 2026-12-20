@@ -1,55 +1,55 @@
 {
-  "timestamp": "2026-12-20T13:00:32Z",
+  "timestamp": "2026-12-20T13:15:24Z",
   "groups": {
     "system": {
-      "time": "2026-12-20T13:00:37Z",
+      "time": "2026-12-20T13:15:29Z",
       "fresh": true
     },
     "module": {
-      "time": "2026-12-20T11:18:29Z",
+      "time": "2026-12-20T13:14:05Z",
       "fresh": false
     }
   },
-  "data_time": "2026-12-20T13:00:37Z",
+  "data_time": "2026-12-20T13:15:29Z",
   "fresh": true,
-  "TA": 13.4,
+  "TA": 12.8,
   "TR": 23.8,
-  "T5": 45.3,
-  "TWwy1": 33.1,
-  "TWwy2": 32.9,
-  "TWW1": 29.5,
-  "FLOW": 1625,
-  "PUMP_RPM": 3143,
-  "PWM": 36.0,
-  "COMP": 38.9,
-  "FAN": 405,
-  "TD": 63.8,
-  "TS": 8.1,
-  "TCS": 33.3,
-  "TF": 4.6,
-  "PRSd": 20.0,
-  "EEV": 76,
-  "SHPV": 3.5,
-  "TPRZECH": 21.7,
-  "INVT_KW": 0.87,
-  "INVT_I": 3.7,
-  "INVT_V": 140.1,
+  "T5": 40.5,
+  "TWwy1": 31.3,
+  "TWwy2": 31.2,
+  "TWW1": 27.7,
+  "FLOW": 1606,
+  "PUMP_RPM": 3100,
+  "PWM": 37.0,
+  "COMP": 39.0,
+  "FAN": 410,
+  "TD": 61.1,
+  "TS": 8.0,
+  "TCS": 31.6,
+  "TF": 4.4,
+  "PRSd": 19.1,
+  "EEV": 85,
+  "SHPV": 3.6,
+  "TPRZECH": 20.9,
+  "INVT_KW": 0.83,
+  "INVT_I": 3.6,
+  "INVT_V": 133.5,
   "INVT_INFO": 0,
   "PUMP_ERR": 0,
   "S3V1": true,
   "S3V2": false,
   "S3V3": true,
-  "TA_SYS": 12.9,
+  "TA_SYS": 12.6,
   "TWOUT2": 31.2,
-  "PWM_IN": 25.5,
+  "PWM_IN": 25.2,
   "WSSW": 4.0,
   "TAFD": 7.2,
-  "COMP_SET": 36.8,
+  "COMP_SET": 37.0,
   "INVT_I_IN": 4.4,
-  "FAN_SET": 408,
+  "FAN_SET": 411,
   "SET_CWU": 45,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-20T13:00:32Z",
+  "SET_CWU_TIME": "2026-12-20T13:15:24Z",
   "SET_CO": 31,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -69,13 +69,13 @@
     },
     {
       "label": "TA' temp. otoczenia",
-      "value": 12.9,
+      "value": 12.6,
       "unit": "",
       "module": false
     },
     {
       "label": "T5 temp. CWU",
-      "value": 45.3,
+      "value": 40.5,
       "unit": "",
       "module": false
     },
@@ -105,37 +105,37 @@
     },
     {
       "label": "EEVm.CUR krok",
-      "value": 76,
+      "value": 85,
       "unit": "step",
       "module": true
     },
     {
       "label": "Temp. lameli TF",
-      "value": 4.6,
+      "value": 4.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TD temp. tłoczenia",
-      "value": 63.8,
+      "value": 61.1,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TS temp. ssania",
-      "value": 8.1,
+      "value": 8.0,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TCS temp.",
-      "value": 33.3,
+      "value": 31.6,
       "unit": "°C",
       "module": true
     },
     {
       "label": "Ciśnienie tłoczenia PRSd",
-      "value": 20.0,
+      "value": 19.1,
       "unit": "bar",
       "module": true
     },
@@ -147,7 +147,7 @@
     },
     {
       "label": "SHPV.EEVm temp.",
-      "value": 3.5,
+      "value": 3.6,
       "unit": "°C",
       "module": true
     },
@@ -159,31 +159,31 @@
     },
     {
       "label": "COMPf.SET pręd. docelowa",
-      "value": 36.8,
+      "value": 37.0,
       "unit": "rps",
       "module": true
     },
     {
       "label": "COMPf.CUR aktualna pręd.",
-      "value": 38.9,
+      "value": 39.0,
       "unit": "rps",
       "module": true
     },
     {
       "label": "INVT.Vout napięcia",
-      "value": 140.1,
+      "value": 133.5,
       "unit": "V",
       "module": true
     },
     {
       "label": "INVT.I prąd wyjściowy",
-      "value": 3.7,
+      "value": 3.6,
       "unit": "A",
       "module": true
     },
     {
       "label": "Temp.T.PRZECH.",
-      "value": 21.7,
+      "value": 20.9,
       "unit": "°C",
       "module": true
     },
@@ -201,67 +201,67 @@
     },
     {
       "label": "INVT. Moc wyjściowa",
-      "value": 0.87,
+      "value": 0.83,
       "unit": "",
       "module": true
     },
     {
       "label": "FAN1.SET pręd. docelowa",
-      "value": 408,
+      "value": 411,
       "unit": "rpm",
       "module": true
     },
     {
       "label": "FAN1.CUR aktualna pręd.",
-      "value": 405,
+      "value": 410,
       "unit": "rpm",
       "module": true
     },
     {
       "label": "TWW1 temp. wody",
-      "value": 29.5,
+      "value": 27.7,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TWwy1 temp.",
-      "value": 33.1,
+      "value": 31.3,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TWwy2 temp.",
-      "value": 32.9,
+      "value": 31.2,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TA temp. otoczenia",
-      "value": 13.4,
+      "value": 12.8,
       "unit": "°C",
       "module": true
     },
     {
       "label": "PUMPf.SET pręd. docelowa",
-      "value": 3143,
+      "value": 3100,
       "unit": "rpm",
       "module": true
     },
     {
       "label": "PUMPf.CUR przepływ wody",
-      "value": 1625,
+      "value": 1606,
       "unit": "",
       "module": true
     },
     {
       "label": "PUMPf.PWM.OUT procent",
-      "value": 36.0,
+      "value": 37.0,
       "unit": "",
       "module": true
     },
     {
       "label": "PUMPf.PWM.IN procent",
-      "value": 25.5,
+      "value": 25.2,
       "unit": "",
       "module": true
     },
