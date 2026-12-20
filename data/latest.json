@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-20T23:00:23Z",
+  "timestamp": "2026-12-20T23:15:24Z",
   "groups": {
     "system": {
-      "time": "2026-12-20T23:00:28Z",
+      "time": "2026-12-20T23:15:28Z",
       "fresh": true
     },
     "module": {
@@ -10,11 +10,11 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-20T23:00:28Z",
+  "data_time": "2026-12-20T23:15:28Z",
   "fresh": true,
-  "TA": 13.1,
+  "TA": 13.6,
   "TR": 21.4,
-  "T5": 42.9,
+  "T5": 45.0,
   "TWwy1": 24.9,
   "TWwy2": 24.9,
   "TWW1": 24.9,
@@ -36,11 +36,11 @@
   "INVT_V": 0.0,
   "INVT_INFO": 7,
   "PUMP_ERR": 0,
-  "S3V1": false,
+  "S3V1": true,
   "S3V2": false,
   "S3V3": true,
-  "TA_SYS": 13.1,
-  "TWOUT2": 50.6,
+  "TA_SYS": 13.6,
+  "TWOUT2": 25.5,
   "PWM_IN": 25.6,
   "WSSW": 4.0,
   "TAFD": 8.6,
@@ -49,7 +49,7 @@
   "FAN_SET": 0,
   "SET_CWU": 45,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-20T23:00:23Z",
+  "SET_CWU_TIME": "2026-12-20T23:15:24Z",
   "SET_CO": 31,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -69,25 +69,25 @@
     },
     {
       "label": "TA' temp. otoczenia",
-      "value": 13.1,
+      "value": 13.6,
       "unit": "",
       "module": false
     },
     {
       "label": "T5 temp. CWU",
-      "value": 42.9,
+      "value": 45.0,
       "unit": "",
       "module": false
     },
     {
       "label": "TWout2_ac temp. wody",
-      "value": 50.6,
+      "value": 25.5,
       "unit": "",
       "module": false
     },
     {
       "label": "Wyjście S3V1",
-      "value": "OFF",
+      "value": "ON",
       "unit": "",
       "module": false
     },
