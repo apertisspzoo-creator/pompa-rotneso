@@ -5514,7 +5514,7 @@
   },
   "0c": {
    "tytul": "Kontrola energii",
-   "czas": "2026-12-20T09:16:23Z",
+   "czas": "2026-12-20T12:31:05Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -5807,11 +5807,11 @@
     {
      "pid": 1012,
      "nazwa": "Stopień grzałki IBH",
-     "wartosc": 1,
+     "wartosc": 2,
      "jedn": "",
      "min": 1,
      "max": 3,
-     "raw": 1,
+     "raw": 2,
      "flaga": 16,
      "typ": 0
     },
@@ -5829,11 +5829,11 @@
     {
      "pid": 1014,
      "nazwa": "Temp. TA uruch. grzałki IBH",
-     "wartosc": -11,
+     "wartosc": -10,
      "jedn": "°C",
      "min": -15,
      "max": 10,
-     "raw": -11,
+     "raw": -10,
      "flaga": 0,
      "typ": 1
     },
@@ -7195,12 +7195,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797768965274,
-  "grupa": "0b",
-  "sesja": "13bf81",
-  "wyslano": "01 13 bf 81 03 00 00 0b",
+  "t": 1797769859608,
+  "grupa": "0c",
+  "sesja": "534738",
+  "wyslano": "01 53 47 38 03 00 00 0c",
   "send_ok": true,
-  "blokow": 7
+  "blokow": 8
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
