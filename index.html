@@ -333,9 +333,42 @@
           <path d="M 1110 124 L 1110 218 L 1068 218" fill="none" stroke="#16324a" stroke-width="5" stroke-linejoin="round" />
           <path id="loopCoRet" d="M 1110 124 L 1110 218 L 1068 218" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" class="pipe-flow-slow" />
 
-          <text x="1125" y="100" fill="#94a3b8" font-size="10.5" font-weight="600">PIWNICA (grupa 1)</text>
-          <text x="1125" y="142" fill="#94a3b8" font-size="10.5" font-weight="600">PIĘTRO (grupa 2)</text>
-          <text x="1125" y="184" fill="#94a3b8" font-size="10.5" font-weight="600">PARTER (grupa 3)</text>
+          <text x="1125" y="100" fill="#94a3b8" font-size="10.5" font-weight="600">PIWNICA (gr. 1)</text>
+          <text x="1125" y="142" fill="#94a3b8" font-size="10.5" font-weight="600">PIĘTRO (gr. 2)</text>
+          <text x="1125" y="184" fill="#94a3b8" font-size="10.5" font-weight="600">PARTER (gr. 3)</text>
+
+          <!-- Zestaw pompowy grupy 1: pompa na zasilaniu, temp. zasilania i powrotu (czujniki do podpięcia) -->
+          <g id="grpPump1" transform="translate(1089, 106)">
+            <circle cx="0" cy="0" r="9.5" fill="#0d151f" stroke="#64748b" stroke-width="1.6" />
+            <g id="grpRotor1" class="pump-rotor pump-stopped">
+              <path d="M0,-6.5 L2.2,-1.8 L6.5,0 L1.8,2.2 L0,6.5 L-2.2,1.8 L-6.5,0 L-1.8,-2.2 Z" fill="#64748b" />
+            </g>
+            <title>Zestaw pompowy grupy 1</title>
+          </g>
+          <text id="grpTemp1" x="1382" y="100" text-anchor="end" font-size="10" font-weight="600" class="font-mono-num"><tspan id="grpSup1" fill="#f97316">zas. —°</tspan><tspan fill="#475569"> · </tspan><tspan id="grpRet1" fill="#38bdf8">pow. —°</tspan></text>
+          <text id="grpDt1" x="1380" y="119" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="600" class="font-mono-num"></text>
+
+          <!-- Zestaw pompowy grupy 2: pompa na zasilaniu, temp. zasilania i powrotu (czujniki do podpięcia) -->
+          <g id="grpPump2" transform="translate(1089, 148)">
+            <circle cx="0" cy="0" r="9.5" fill="#0d151f" stroke="#64748b" stroke-width="1.6" />
+            <g id="grpRotor2" class="pump-rotor pump-stopped">
+              <path d="M0,-6.5 L2.2,-1.8 L6.5,0 L1.8,2.2 L0,6.5 L-2.2,1.8 L-6.5,0 L-1.8,-2.2 Z" fill="#64748b" />
+            </g>
+            <title>Zestaw pompowy grupy 2</title>
+          </g>
+          <text id="grpTemp2" x="1382" y="142" text-anchor="end" font-size="10" font-weight="600" class="font-mono-num"><tspan id="grpSup2" fill="#f97316">zas. —°</tspan><tspan fill="#475569"> · </tspan><tspan id="grpRet2" fill="#38bdf8">pow. —°</tspan></text>
+          <text id="grpDt2" x="1380" y="161" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="600" class="font-mono-num"></text>
+
+          <!-- Zestaw pompowy grupy 3: pompa na zasilaniu, temp. zasilania i powrotu (czujniki do podpięcia) -->
+          <g id="grpPump3" transform="translate(1089, 190)">
+            <circle cx="0" cy="0" r="9.5" fill="#0d151f" stroke="#64748b" stroke-width="1.6" />
+            <g id="grpRotor3" class="pump-rotor pump-stopped">
+              <path d="M0,-6.5 L2.2,-1.8 L6.5,0 L1.8,2.2 L0,6.5 L-2.2,1.8 L-6.5,0 L-1.8,-2.2 Z" fill="#64748b" />
+            </g>
+            <title>Zestaw pompowy grupy 3</title>
+          </g>
+          <text id="grpTemp3" x="1382" y="184" text-anchor="end" font-size="10" font-weight="600" class="font-mono-num"><tspan id="grpSup3" fill="#f97316">zas. —°</tspan><tspan fill="#475569"> · </tspan><tspan id="grpRet3" fill="#38bdf8">pow. —°</tspan></text>
+          <text id="grpDt3" x="1380" y="203" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="600" class="font-mono-num"></text>
 
           <path d="M 858 204 L 858 510 L 1152 510" fill="none" stroke="#3b2612" stroke-width="7" stroke-linejoin="round" />
           <path id="pipeSupplyCWU" d="M 858 204 L 858 510 L 1152 510" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linejoin="round" class="pipe-flow" filter="url(#glowOrange)" />
@@ -1761,6 +1794,21 @@ jobs:
       setPipe('pipeSupplyMain', isPumpRunning);
       setPipe('pipeReturnMain', isPumpRunning);
       ['pipeSupplyCO', 'pipeReturnCO', 'loopCo1', 'loopCo2', 'loopCo3', 'loopCoRet'].forEach(id => setPipe(id, isPumpRunning && isCO));
+
+      // Zestawy pompowe za buforem: temp. zasilania/powrotu każdej grupy.
+      // Pola G1_SUP/G1_RET ... G3_SUP/G3_RET przyjdą z czujników za buforem; bez nich panel pokazuje „—”.
+      [1, 2, 3].forEach(i => {
+        const sup = d[`G${i}_SUP`], ret = d[`G${i}_RET`];
+        const has = v => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
+        document.getElementById(`grpSup${i}`).textContent = `zas. ${fmt(has(sup) ? sup : null)}°`;
+        document.getElementById(`grpRet${i}`).textContent = `pow. ${fmt(has(ret) ? ret : null)}°`;
+        document.getElementById(`grpDt${i}`).textContent = (has(sup) && has(ret)) ? `ΔT ${fmt(Number(sup) - Number(ret))} K` : '';
+        const live = has(sup) || has(ret);
+        const col = live ? '#f97316' : '#64748b';
+        const g = document.getElementById(`grpPump${i}`);
+        g.querySelector('circle').setAttribute('stroke', col);
+        g.querySelector('path').setAttribute('fill', col);
+      });
       ['pipeSupplyCWU', 'pipeReturnCWU', 'cwuCoil'].forEach(id => setPipe(id, isPumpRunning && isCWU));
 
       // Karty Mobile
