@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-20T14:30:31Z",
+  "timestamp": "2026-12-20T14:45:26Z",
   "groups": {
     "system": {
-      "time": "2026-12-20T14:30:36Z",
+      "time": "2026-12-20T14:45:31Z",
       "fresh": true
     },
     "module": {
@@ -10,11 +10,11 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-20T14:30:36Z",
+  "data_time": "2026-12-20T14:45:31Z",
   "fresh": true,
   "TA": 12.8,
   "TR": 23.9,
-  "T5": 40.6,
+  "T5": 40.8,
   "TWwy1": 31.7,
   "TWwy2": 31.5,
   "TWW1": 27.9,
@@ -40,7 +40,7 @@
   "S3V2": false,
   "S3V3": true,
   "TA_SYS": 12.3,
-  "TWOUT2": 32.2,
+  "TWOUT2": 31.7,
   "PWM_IN": 25.2,
   "WSSW": 4.0,
   "TAFD": 7.2,
@@ -49,7 +49,7 @@
   "FAN_SET": 426,
   "SET_CWU": 45,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-20T14:30:31Z",
+  "SET_CWU_TIME": "2026-12-20T14:45:26Z",
   "SET_CO": 31,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -75,13 +75,13 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 40.6,
+      "value": 40.8,
       "unit": "",
       "module": false
     },
     {
       "label": "TWout2_ac temp. wody",
-      "value": 32.2,
+      "value": 31.7,
       "unit": "",
       "module": false
     },
