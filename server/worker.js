@@ -2,12 +2,22 @@
 // Na każde wywołanie z panelu: wysyła do pompy TO SAMO zapytanie o status
 // co aplikacja Smart Life (sys_sta_cmd = 02 + sesja + 08 00 00), czeka na
 // odpowiedź, dekoduje bloki mod_stat_data_* i zwraca JSON w formacie panelu.
-// Nigdy nie wysyła poleceń zmieniających ustawienia pompy.
+//
+// ZAPIS (POST /zapis, od 20.12.2026 za zgodą właściciela): zmienia WYŁĄCZNIE
+// 3 pozycje grupy parametrów 00 - zadaną CO, zadaną CWU i tryb CO
+// (krzywa #9 albo ręcznie). Format polecenia skopiowany z poleceń aplikacji
+// Smart Life z 18.12.2026 (param_cmd: 01 + sesja + 04 00 00 GG PP WW WW),
+// sprawdzony na odczytach przed i po zapisie. Wymaga PIN-u (sekret PANEL_PIN,
+// min. 8 znaków), sprawdza zakresy i numer pozycji w odpowiedzi pompy przed
+// wysłaniem, zapisuje najwyżej raz na minutę. Ochron, rozmrażania, sprężarki
+// i innych parametrów nie zmienia.
 //
 // Zmienne (Settings -> Variables and Secrets):
 //   TUYA_ACCESS_ID, TUYA_ACCESS_SECRET  - sekrety (wpisuje właściciel)
 //   TUYA_DEVICE_ID                      - numer pompy
 //   ALLOWED_ORIGIN                      - https://apertisspzoo-creator.github.io
+//   PANEL_PIN                           - sekret: PIN do zmiany parametrów (min. 8 znaków,
+//                                         wpisuje właściciel; bez niego zapis jest wyłączony)
 //   GH_TOKEN                            - sekret: token GitHub tylko do repo pompa-rotneso,
 //                                         uprawnienie Actions: Read and write (wpisuje właściciel)
 //
@@ -327,11 +337,178 @@ async function liveReading(env) {
   };
 }
 
+// =============================================================== zapis parametrów
+// Tylko grupa 00 i tylko te 3 pozycje. Numer pozycji = kolejność w grupie,
+// pid = identyfikator pozycji z odpowiedzi pompy (sprawdzany przed zapisem).
+const PARAM_GROUP = 0x00;
+const WRITABLE = {
+  co:   { idx: 0x02, pid: 0x019d, nazwa: "Zadana temp. grzania (CO)", min: 25, max: 45, jedn: "°C" },
+  cwu:  { idx: 0x03, pid: 0x019e, nazwa: "Zadana temp. CWU", min: 30, max: 55, jedn: "°C" },
+  // tylko dwie wartości, obie wysłane kiedyś przez aplikację: 0 = WYŁ. (ręcznie), 17 = KRZYWA#9
+  tryb: { idx: 0x1a, pid: 0x01b5, nazwa: "Tryb CO (krzywa strefy 1)", opcje: { 0: "Ręcznie (krzywa WYŁ.)", 17: "KRZYWA#9" } },
+};
+const WRITE_LOCK_S = 60;          // najwyżej jeden zapis na minutę
+const PIN_MAX_FAILS = 5;          // po 5 błędnych PIN-ach zapis zablokowany na 15 min
+const PIN_FAIL_WINDOW_S = 900;
+
+function buildParamPayload(sess, bytes) {
+  const p = new Uint8Array(RAW_LEN);
+  p.set([0x01, ...sess, ...bytes]);
+  return p;
+}
+
+// Odczyt grupy 00: dokładnie to, co aplikacja i logger (01 + sesja + 03).
+function readPayload(sess) {
+  const p = buildParamPayload(sess, [0x03]);
+  if (p[0] !== 0x01 || p[4] !== 0x03 || p.slice(5).some((x) => x !== 0)) throw new Error("zły odczyt");
+  return p;
+}
+
+// Zapis jednej pozycji grupy 00: 01 + sesja + 04 00 00 00 PP WW WW (jak aplikacja 18.12).
+function writePayload(sess, key, raw) {
+  const w = WRITABLE[key];
+  if (!w) throw new Error("niedozwolony parametr");
+  if (!Number.isInteger(raw) || raw < 0 || raw > 100) throw new Error("niedozwolona wartość");
+  const p = buildParamPayload(sess, [0x04, 0x00, 0x00, PARAM_GROUP, w.idx, (raw >> 8) & 0xff, raw & 0xff]);
+  const allowedIdx = Object.values(WRITABLE).map((x) => x.idx);
+  if (p.length !== RAW_LEN || p[0] !== 0x01 || p[4] !== 0x04 || p[5] !== 0 || p[6] !== 0 ||
+      p[7] !== PARAM_GROUP || !allowedIdx.includes(p[8]) || p.slice(11).some((x) => x !== 0))
+    throw new Error("polecenie zapisu nie przeszło kontroli");
+  return p;
+}
+
+const toB64 = (p) => btoa(String.fromCharCode(...p));
+
+// Wysyła odczyt grupy 00 i zbiera wartości (rodzaj 05) z bieżącego stanu, a w razie
+// potrzeby z logów. Zwraca listę { pid, flag, type, raw, max, min } w kolejności pozycji.
+async function readGroup00(env, token) {
+  const sess = crypto.getRandomValues(new Uint8Array(3));
+  const mySess = hex(sess);
+  const t0 = Date.now();
+  const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
+    { token, body: { commands: [{ code: "param_cmd", value: toB64(readPayload(sess)) }] } });
+  if (!cmd || !cmd.success) throw new Error("pompa nie przyjęła odczytu: " + (cmd && cmd.msg));
+  const chunks = {};
+  let total = null;
+  const take = (b) => {
+    if (b.length < 9 || b[0] !== 0x01 || hex(b.slice(1, 4)) !== mySess) return;
+    if (b[6] !== 0x05 || b[7] !== PARAM_GROUP) return;
+    const full = new Uint8Array(RAW_LEN); full.set(b.slice(0, RAW_LEN));
+    chunks[b[5]] = full; total = b[4];
+  };
+  const done = () => total !== null && Array.from({ length: total }, (_, i) => i).every((i) => chunks[i]);
+  for (let n = 0; n < 12 && !done(); n++) {
+    await sleep(2000);
+    const dp = await readStatus(env, token);
+    for (const [c, v] of Object.entries(dp)) if (c.startsWith("mod_stat")) take(b64ToBytes(v));
+  }
+  const codes = Array.from({ length: 16 }, (_, i) => `mod_stat_data_${String(i).padStart(2, "0")}`).join(",");
+  for (let n = 0; n < 2 && !done(); n++) {
+    await sleep(4000);
+    const logs = await tuya(env, "GET", `/v1.0/devices/${env.TUYA_DEVICE_ID}/logs`,
+      { token, query: { codes, end_time: Date.now(), query_type: 1, size: 100, start_time: t0 - 5000, type: 7 } });
+    for (const e of ((logs && logs.result && logs.result.logs) || [])) take(b64ToBytes(e.value));
+  }
+  if (!done()) throw new Error("pompa nie odesłała wartości grupy (spróbuj za chwilę)");
+  const vals = [];
+  for (let c = 0; c < total; c++) {
+    const b = chunks[c];
+    for (let i = 9; i + 10 <= b.length; i += 10) {
+      const pid = u16(b, i);
+      if (pid === 0) break;
+      vals.push({ pid, flag: b[i + 2], type: b[i + 3], raw: s16(b, i + 4), max: s16(b, i + 6), min: s16(b, i + 8) });
+    }
+  }
+  return vals;
+}
+
+async function cacheGetNum(key) {
+  const r = await caches.default.match(key);
+  return r ? Number(await r.text()) || 0 : 0;
+}
+async function cachePutNum(key, n, ttl) {
+  await caches.default.put(key, new Response(String(n), { headers: { "Cache-Control": `max-age=${ttl}` } }));
+}
+
+async function pinOk(env, pin) {
+  const a = await sha256Hex(String(pin || ""));
+  const b = await sha256Hex(String(env.PANEL_PIN));
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const describe = (w, raw) => w.opcje ? (w.opcje[raw] ?? `#${raw}`) : `${raw} ${w.jedn}`;
+
+async function handleWrite(request, env) {
+  if (!env.PANEL_PIN || String(env.PANEL_PIN).length < 8)
+    return [503, { error: "Zapis wyłączony: brak sekretu PANEL_PIN (min. 8 znaków) w Cloudflare." }];
+  let body;
+  try { body = await request.json(); } catch { return [400, { error: "zły format zapytania" }]; }
+  const failKey = new Request("https://pompa-rotenso.internal/pin-fail");
+  const lockKey = new Request("https://pompa-rotenso.internal/write-lock");
+  const fails = await cacheGetNum(failKey);
+  if (fails >= PIN_MAX_FAILS) return [429, { error: "Za dużo błędnych PIN-ów. Spróbuj za 15 minut." }];
+  if (!(await pinOk(env, body.pin))) {
+    await cachePutNum(failKey, fails + 1, PIN_FAIL_WINDOW_S);
+    await sleep(1500);
+    return [403, { error: "Błędny PIN." }];
+  }
+  const key = String(body.param || "");
+  const w = WRITABLE[key];
+  const value = Number(body.value);
+  if (!w) return [400, { error: "Ten parametr nie może być zmieniany z panelu." }];
+  if (!Number.isInteger(value)) return [400, { error: "Wartość musi być liczbą całkowitą." }];
+  if (w.opcje ? !(value in w.opcje) : (value < w.min || value > w.max))
+    return [400, { error: w.opcje ? "Niedozwolona opcja." : `Dozwolony zakres w panelu: ${w.min}-${w.max} ${w.jedn}.` }];
+  if (await cacheGetNum(lockKey)) return [429, { error: "Poprzednia zmiana była przed chwilą. Poczekaj minutę." }];
+
+  const tok = await tuya(env, "GET", "/v1.0/token", { query: { grant_type: 1 } });
+  if (!tok || !tok.success) return [502, { error: "Tuya token: " + (tok && tok.msg) }];
+  const token = tok.result.access_token;
+
+  // 1. świeży odczyt z pompy i kontrola, że pozycja jest tą, którą myślimy
+  const before = await readGroup00(env, token);
+  const cur = before[w.idx];
+  if (!cur || cur.pid !== w.pid)
+    return [409, { error: "Pozycja w pompie nie zgadza się z oczekiwaną - zapis wstrzymany." }];
+  if (!w.opcje && (value < cur.min || value > cur.max))
+    return [400, { error: `Pompa dopuszcza ${cur.min}-${cur.max} ${w.jedn}.` }];
+  if (key === "co") {
+    const tryb = before[WRITABLE.tryb.idx];
+    if (!tryb || tryb.pid !== WRITABLE.tryb.pid || tryb.raw !== 0)
+      return [409, { error: "Zadaną CO można zmienić tylko w trybie ręcznym (na krzywej pompa liczy ją sama)." }];
+  }
+  const res = { parametr: w.nazwa, przed: describe(w, cur.raw) };
+  if (cur.raw === value) return [200, { ok: true, zmiana: false, ...res, po: res.przed }];
+
+  // 2. zapis (jedno polecenie) i blokada na minutę
+  await cachePutNum(lockKey, 1, WRITE_LOCK_S);
+  const sess = crypto.getRandomValues(new Uint8Array(3));
+  const p = writePayload(sess, key, value);
+  const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
+    { token, body: { commands: [{ code: "param_cmd", value: toB64(p) }] } });
+  res.wyslano = hex(p.slice(0, 11)).replace(/(..)(?=.)/g, "$1 ") + " … (244 B)";
+  if (!cmd || !cmd.success) return [502, { error: "Chmura nie przyjęła polecenia: " + (cmd && cmd.msg), ...res }];
+
+  // 3. odczyt kontrolny
+  await sleep(3000);
+  try {
+    const after = await readGroup00(env, token);
+    const now = after[w.idx];
+    res.po = now ? describe(w, now.raw) : "?";
+    return [200, { ok: !!now && now.raw === value, zmiana: true, ...res }];
+  } catch (e) {
+    return [200, { ok: false, zmiana: true, ...res, po: "brak odczytu kontrolnego: " + (e.message || e) }];
+  }
+}
+
 function cors(env, origin) {
   const allowed = env.ALLOWED_ORIGIN || "https://apertisspzoo-creator.github.io";
   return {
     "Access-Control-Allow-Origin": origin === allowed ? allowed : "null",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type",
     "Vary": "Origin",
   };
 }
@@ -343,6 +520,19 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(env, origin) });
     if (origin !== allowed)
       return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
+
+    // zmiana parametru (PIN, tylko 3 pozycje grupy 00)
+    if (request.method === "POST" && new URL(request.url).pathname === "/zapis") {
+      try {
+        const [status, data] = await handleWrite(request, env);
+        return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: String(e && e.message || e) }),
+          { status: 502, headers: { "content-type": "application/json", ...cors(env, origin) } });
+      }
+    }
+    if (request.method !== "GET")
+      return new Response(JSON.stringify({ error: "method" }), { status: 405, headers: { "content-type": "application/json", ...cors(env, origin) } });
 
     // pamięć podręczna 20 s - kilka otwarć panelu naraz nie zasypuje pompy zapytaniami
     const cache = caches.default;

@@ -1155,12 +1155,39 @@ jobs:
     <section id="tab-params" class="tab-panel hidden flex-col gap-4">
       <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-sky-400">⚙️ Parametry pompy (tylko odczyt)</h2>
+          <h2 class="text-sm font-bold text-sky-400">⚙️ Parametry pompy</h2>
           <button id="btnParamsReload" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Odśwież</button>
         </div>
-        <p class="text-[11px] text-slate-400">Logger co 15 minut pyta pompę o jedną grupę, tym samym zapytaniem co aplikacja Smart Life. Pełny obieg 13 grup trwa ok. 3 h 15 min. Panel niczego w pompie nie zmienia.</p>
+        <p class="text-[11px] text-slate-400">Logger co 15 minut pyta pompę o jedną grupę, tym samym zapytaniem co aplikacja Smart Life. Pełny obieg 13 grup trwa ok. 3 h 15 min. Sam odczyt niczego w pompie nie zmienia.</p>
         <input id="paramsSearch" type="search" placeholder="Szukaj parametru (np. CWU, P_03_05, grzałka)…" class="w-full rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-xs text-slate-200 placeholder-slate-500">
         <p id="paramsStatus" class="text-[11px] text-slate-500">Wczytuję…</p>
+      </div>
+      <!-- Zmiana parametrów: tylko 3 pozycje, PIN sprawdza serwer Cloudflare -->
+      <div class="rounded-xl bg-[#0d151f] border border-amber-500/30 p-4 space-y-2">
+        <h2 class="text-sm font-bold text-amber-300">✏️ Zmiana parametrów (PIN)</h2>
+        <p class="text-[11px] text-slate-400">Można zmienić tylko zadaną CO (25–45 °C, tylko w trybie ręcznym), zadaną CWU (30–55 °C) oraz tryb CO: krzywa #9 albo ręcznie. Serwer najpierw czyta aktualną wartość z pompy, potem zapisuje i sprawdza wynik. Najwyżej jedna zmiana na minutę.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+          <select id="wrParam" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200">
+            <option value="cwu">Zadana temp. CWU</option>
+            <option value="co">Zadana temp. CO (ręcznie)</option>
+            <option value="tryb">Tryb CO: krzywa / ręcznie</option>
+          </select>
+          <input id="wrValue" type="text" inputmode="numeric" placeholder="Nowa wartość °C" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+          <select id="wrTryb" class="hidden rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200">
+            <option value="17">Krzywa #9</option>
+            <option value="0">Ręcznie (krzywa WYŁ.)</option>
+          </select>
+          <input id="wrPin" type="password" autocomplete="off" placeholder="PIN" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+          <button id="wrPrepare" class="rounded-lg px-3 py-2 font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">Dalej</button>
+        </div>
+        <div id="wrConfirm" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2">
+          <p id="wrConfirmText" class="text-amber-200"></p>
+          <div class="flex gap-2">
+            <button id="wrSend" class="rounded-lg px-3 py-1.5 font-semibold bg-amber-500/30 text-amber-100 border border-amber-400/60">Potwierdzam, wyślij do pompy</button>
+            <button id="wrCancel" class="rounded-lg px-3 py-1.5 text-slate-300 border border-[#1b2b3c]">Anuluj</button>
+          </div>
+        </div>
+        <p id="wrResult" class="text-[11px] text-slate-400"></p>
       </div>
       <div id="paramsGroups" class="flex flex-col gap-3"></div>
     </section>
@@ -1439,6 +1466,82 @@ jobs:
       status.textContent = keys.length + ' grup, ' + shown + ' pozycji' + (q ? ' pasujących' : '')
         + (last && last.t ? '. Ostatnie zapytanie: grupa ' + last.grupa + ', ' + paramFmtTime(new Date(last.t).toISOString()) : '');
     }
+    // ---- zmiana parametru (POST /zapis w Workerze; PIN nie jest nigdzie zapisywany)
+    const WRITE_DEF = {
+      cwu: { idx: 3, nazwa: 'zadaną temp. CWU', min: 30, max: 55 },
+      co: { idx: 2, nazwa: 'zadaną temp. CO', min: 25, max: 45 },
+      tryb: { idx: 26, nazwa: 'tryb CO', opcje: { 0: 'ręcznie (krzywa WYŁ.)', 17: 'krzywa #9' } },
+    };
+    let writePending = null;
+    function wrCurrentText(key) {
+      const g = paramGroupsData && paramGroupsData.grupy && paramGroupsData.grupy['00'];
+      const it = g && g.pozycje && g.pozycje[WRITE_DEF[key].idx];
+      if (!it) return 'brak';
+      return paramFmtNum(it.wartosc) + (it.jedn ? ' ' + it.jedn : '') + ' (odczyt ' + paramFmtTime(g.czas) + ')';
+    }
+    function wrParamChanged() {
+      const key = document.getElementById('wrParam').value;
+      document.getElementById('wrValue').classList.toggle('hidden', key === 'tryb');
+      document.getElementById('wrTryb').classList.toggle('hidden', key !== 'tryb');
+      document.getElementById('wrConfirm').classList.add('hidden');
+      writePending = null;
+      document.getElementById('wrResult').textContent = 'Ostatni odczyt: ' + wrCurrentText(key);
+    }
+    function wrPrepare() {
+      const key = document.getElementById('wrParam').value;
+      const def = WRITE_DEF[key];
+      const res = document.getElementById('wrResult');
+      const pin = document.getElementById('wrPin').value;
+      let value;
+      if (key === 'tryb') value = parseInt(document.getElementById('wrTryb').value, 10);
+      else {
+        const txt = document.getElementById('wrValue').value.trim();
+        if (!/^\d+$/.test(txt)) { res.textContent = 'Wpisz pełne stopnie, np. 46.'; return; }
+        value = parseInt(txt, 10);
+        if (value < def.min || value > def.max) { res.textContent = 'Dozwolony zakres: ' + def.min + '–' + def.max + ' °C.'; return; }
+      }
+      if (pin.length < 8) { res.textContent = 'Wpisz PIN (min. 8 znaków).'; return; }
+      writePending = { param: key, value };
+      const nowy = def.opcje ? def.opcje[value] : value + ' °C';
+      document.getElementById('wrConfirmText').textContent = 'Zmienić ' + def.nazwa + ' na ' + nowy + '? Ostatni odczyt: ' + wrCurrentText(key) + '.';
+      document.getElementById('wrConfirm').classList.remove('hidden');
+      res.textContent = '';
+    }
+    async function wrSend() {
+      if (!writePending) return;
+      const res = document.getElementById('wrResult');
+      const btn = document.getElementById('wrSend');
+      const body = { ...writePending, pin: document.getElementById('wrPin').value };
+      writePending = null;
+      btn.disabled = true;
+      document.getElementById('wrConfirm').classList.add('hidden');
+      res.className = 'text-[11px] text-sky-300';
+      res.textContent = 'Czytam pompę, zapisuję i sprawdzam wynik… (do 1 minuty)';
+      try {
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 120000);
+        const r = await fetch(LIVE_URL + 'zapis', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+        clearTimeout(tm);
+        const j = await r.json();
+        if (!r.ok || j.error) {
+          res.className = 'text-[11px] text-rose-300';
+          res.textContent = 'Nie zmieniono: ' + (j.error || ('HTTP ' + r.status));
+        } else if (!j.zmiana) {
+          res.className = 'text-[11px] text-slate-300';
+          res.textContent = j.parametr + ': bez zmian, pompa już ma ' + j.przed + '.';
+        } else {
+          res.className = 'text-[11px] ' + (j.ok ? 'text-emerald-300' : 'text-amber-300');
+          res.textContent = (j.ok ? 'Zmieniono. ' : 'Wysłano, ale odczyt kontrolny się nie zgadza. ') + j.parametr + ': było ' + j.przed + ', teraz ' + j.po + '.';
+        }
+      } catch (e) {
+        res.className = 'text-[11px] text-rose-300';
+        res.textContent = 'Brak odpowiedzi serwera (' + e.message + '). Sprawdź wartość na hydroboksie.';
+      } finally {
+        btn.disabled = false;
+        document.getElementById('wrPin').value = '';
+      }
+    }
+
     async function loadParamGroups(force) {
       if (paramGroupsData && !force) { renderParamGroups(); return; }
       const status = document.getElementById('paramsStatus');
@@ -1448,6 +1551,7 @@ jobs:
         if (!res.ok) throw new Error('HTTP ' + res.status);
         paramGroupsData = await res.json();
         renderParamGroups();
+        wrParamChanged();
       } catch (e) {
         status.textContent = 'Nie udało się wczytać parametrów (' + e.message + ').';
       }
@@ -2410,6 +2514,10 @@ jobs:
       refreshFromCloud(false);
       document.getElementById('paramsSearch').addEventListener('input', renderParamGroups);
       document.getElementById('btnParamsReload').addEventListener('click', () => loadParamGroups(true));
+      document.getElementById('wrParam').addEventListener('change', wrParamChanged);
+      document.getElementById('wrPrepare').addEventListener('click', wrPrepare);
+      document.getElementById('wrSend').addEventListener('click', wrSend);
+      document.getElementById('wrCancel').addEventListener('click', () => { writePending = null; document.getElementById('wrConfirm').classList.add('hidden'); });
     });
   </script>
 </body>
