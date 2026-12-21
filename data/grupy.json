@@ -4964,7 +4964,7 @@
   },
   "0b": {
    "tytul": "Testowanie",
-   "czas": "2026-12-21T01:15:59Z",
+   "czas": "2026-12-21T04:31:06Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -7195,12 +7195,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797826563373,
-  "grupa": "0a",
-  "sesja": "06d046",
-  "wyslano": "01 06 d0 46 03 00 00 0a",
+  "t": 1797827459495,
+  "grupa": "0b",
+  "sesja": "9630e4",
+  "wyslano": "01 96 30 e4 03 00 00 0b",
   "send_ok": true,
-  "blokow": 6
+  "blokow": 7
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
