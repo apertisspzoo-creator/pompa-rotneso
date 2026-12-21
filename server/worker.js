@@ -19,7 +19,8 @@
 //
 // PIN (POST /pin): PIN startowy to sekret PANEL_PIN. Po podpięciu pamięci KV
 // (powiązanie PANEL_KV) PIN można zmienić z panelu - wymaga obecnego PIN-u, a serwer
-// trzyma tylko jego skrót (PBKDF2). Zapomniany PIN: usuń w Cloudflare wpis „pin”
+// trzyma tylko jego skrót (PBKDF2). Dopóki z KV obowiązuje PIN startowy, serwer nie
+// przyjmuje zmian parametrów: najpierw trzeba ustawić własny PIN. Zapomniany PIN: usuń w Cloudflare wpis „pin”
 // w pamięci KV - wtedy znów obowiązuje sekret PANEL_PIN.
 //
 // Zmienne (Settings -> Variables and Secrets):
@@ -632,6 +633,7 @@ async function writeInfo(env) {
     zapis: !!ps.src,
     pin: ps.src,                          // "panel", "sekret" albo null
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
+    wymus_pin: !!env.PANEL_KV && ps.src === "sekret",   // najpierw własny PIN, potem zmiany parametrów
     grupy_zapis: writableGroups(env),
     grupy_odczyt: GRUPY_ODCZYT.map(hex2),
     limity: LIMITY_PANELU,
@@ -652,6 +654,9 @@ async function handleWrite(request, env) {
   const ps = await pinSource(env);
   const gate = await pinGate(env, ps, body.pin);
   if (gate) return gate;
+  // PIN startowy (sekret) służy tylko do ustawienia własnego PIN-u, gdy serwer ma już pamięć KV
+  if (ps.src === "sekret" && env.PANEL_KV)
+    return [403, { error: "Najpierw ustaw własny PIN w panelu (Parametry → Zmień PIN). PIN startowy nie zmienia parametrów.", wymus_pin: true }];
 
   // którą pozycję zmieniamy: nowy panel podaje grupę, numer pozycji i identyfikator,
   // starszy - jedną z trzech nazw

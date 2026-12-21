@@ -1558,7 +1558,7 @@ jobs:
     function rawToText(it, raw) {
       return paramFmtNum(rawToValue(it, raw)) + (it.jedn ? ' ' + it.jedn : '');
     }
-    function writeReady() { return !!writeInfo && !writeInfo.blad && !!writeInfo.zapis; }
+    function writeReady() { return !!writeInfo && !writeInfo.blad && !!writeInfo.zapis && !writeInfo.wymus_pin; }
     function writeGroupOpen(k) {
       if (!writeReady()) return false;
       return writeInfo.stary ? k === '00' : (writeInfo.grupy_zapis || []).includes(k);
@@ -1622,6 +1622,11 @@ jobs:
       } else if (!writeInfo.zapis) {
         el.textContent = 'Zapis jest wyłączony: na serwerze nie ma PIN-u startowego (sekret PANEL_PIN).';
         pinInfo.textContent = 'Najpierw ustaw PIN startowy w Cloudflare (sekret PANEL_PIN).';
+      } else if (writeInfo.wymus_pin) {
+        el.textContent = 'Pierwsze użycie: najpierw ustaw własny PIN poniżej. Wpisz PIN startowy (ten z Cloudflare) i dwa razy nowy. Dopiero potem pojawią się przyciski „Zmień” przy parametrach.';
+        pinInfo.textContent = 'Serwer przechowuje tylko skrót PIN-u. PIN startowy zostaje w Cloudflare jako zapasowy.';
+        pinOk = true;
+        document.getElementById('pinBox').open = true;
       } else {
         const gr = (writeInfo.grupy_zapis || []).map(groupLabel).join(', ') || 'żadna';
         el.textContent = 'Kliknij „Zmień” przy pozycji na liście poniżej. Odblokowane grupy: ' + gr + '. Pozostałe są tylko do odczytu. '
@@ -1810,7 +1815,8 @@ jobs:
         if (!r.ok || j.error) say('PIN nie został zmieniony: ' + (j.error || ('HTTP ' + r.status)), 'text-rose-300');
         else {
           say('PIN zmieniony. Od teraz działa tylko nowy PIN (na innych urządzeniach najpóźniej za minutę).', 'text-emerald-300');
-          if (writeInfo && !writeInfo.blad) writeInfo.pin = 'panel';
+          if (writeInfo && !writeInfo.blad) { writeInfo.pin = 'panel'; writeInfo.wymus_pin = false; }
+          renderParamGroups();
         }
       } catch (e) {
         say('Brak odpowiedzi serwera (' + e.message + '). PIN mógł się nie zmienić: spróbuj starego, potem nowego.', 'text-rose-300');
