@@ -3332,7 +3332,7 @@
   },
   "07": {
    "tytul": "Ustawienia rozmrażania",
-   "czas": "2026-12-21T19:46:06Z",
+   "czas": "2026-12-21T23:01:07Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -7195,12 +7195,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797893157873,
-  "grupa": "05",
-  "sesja": "fbccc0",
-  "wyslano": "01 fb cc c0 03 00 00 05",
+  "t": 1797894061970,
+  "grupa": "07",
+  "sesja": "91239f",
+  "wyslano": "01 91 23 9f 03 00 00 07",
   "send_ok": true,
-  "blokow": 7
+  "blokow": 6
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
