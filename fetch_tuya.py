@@ -1,11 +1,14 @@
 """
 Odczyt pompy Rotenso (Tuya, tryb DP Instruction).
 
-1. Wysyła do pompy wyłącznie zapytanie o status (DP sys_sta_cmd) - to samo,
-   które wysyła aplikacja Smart Life na ekranie "Zapytanie o status".
+1. Wysyła do pompy zapytanie o status (DP sys_sta_cmd) - to samo, które wysyła
+   aplikacja Smart Life na ekranie "Zapytanie o status".
+2. Jeśli pompa odpowiedziała, wysyła zapytanie o dane modułu (DP mod_stat_data_00)
+   - to samo, które aplikacja wysyła przy otwarciu zakładki "00#moduł" (modul.py),
+   a potem jedno zapytanie o grupę parametrów (grupy.py).
    Skrypt NIGDY nie wysyła poleceń zmieniających ustawienia.
-2. Czeka na odpowiedź, zbiera bloki mod_stat_data_* (z logów urządzenia
-   i z bieżącego stanu), dekoduje je i zapisuje:
+3. Zbiera bloki mod_stat_data_* (z bieżącego stanu przy każdym sprawdzeniu
+   i z logów urządzenia), dekoduje je i zapisuje:
    data/latest.json, data/history.json, data/history.csv, data/raw_debug.json
 """
 import os
@@ -25,8 +28,9 @@ DEVICE_ID = os.environ["TUYA_DEVICE_ID"]
 
 QUERY_DP = "sys_sta_cmd"          # "System status transmission command"
 QUERIES = [(0x08, 0x00, 0x00)]     # status systemu - to samo zapytanie co aplikacja
-# Dane modułu (TWW1, TD, sprężarka, falownik...) pompa wysyła, gdy w aplikacji
-# otworzysz zakładkę "00#moduł"; skrypt zbiera je z logów urządzenia (3 h wstecz).
+# Dane modułu (TWW1, TD, sprężarka, falownik...) pompa wysyła po zapytaniu, które
+# aplikacja wysyła przy otwarciu zakładki "00#moduł". Od 21.12.2026 logger wysyła
+# to samo zapytanie sam (modul.py), więc dane modułu są świeże co 15 minut.
 RAW_LEN = 244                     # długość bloków raw tej pompy
 WAIT_S = 30                       # ile czekać na odpowiedź pompy (s)
 
@@ -183,10 +187,20 @@ for q in QUERIES:
         debug["errors"].append(f"sendcommand page {page}: {e}")
     time.sleep(2)
 
+seen_blocks = {}   # (kod DP, wartość base64) -> czas pierwszego zobaczenia (ms)
+
+
 def read_status():
+    """Bieżący stan pompy. Bloki mod_stat/sys_stat są przy okazji zapamiętywane, bo
+    pompa ma na nie tylko 6 miejsc i kolejna odpowiedź nadpisuje poprzednią."""
     r = cloud.getstatus(DEVICE_ID)
     lst = r.get("result", []) if isinstance(r, dict) else []
-    return r, {it["code"]: it.get("value") for it in lst if "code" in it}
+    dpv = {it["code"]: it.get("value") for it in lst if "code" in it}
+    t = int(time.time() * 1000)
+    for code, v in dpv.items():
+        if code.startswith(("mod_stat", "sys_stat")) and isinstance(v, str) and v:
+            seen_blocks.setdefault((code, v), t)
+    return r, dpv
 
 
 def has_session(dpv, sess_list):
@@ -221,10 +235,26 @@ time.sleep(4)   # pozostałe bloki odpowiedzi
 raw, dp = read_status()
 debug["got_response"] = has_session(dp, sessions)
 
+# ---------------------------------------------------- dane modułu (tylko odczyt)
+# To samo zapytanie, które aplikacja wysyła przy otwarciu zakładki "00#moduł".
+# Tylko gdy pompa odpowiedziała na status; szczegóły i bezpiecznik w modul.py.
+try:
+    import modul
+
+    def _poll_blocks():
+        global raw, dp
+        raw, dp = read_status()
+        return [b64(v) for (_c, v) in seen_blocks]
+
+    debug["modul"] = modul.run(cloud, DEVICE_ID, bool(debug["got_response"]), _poll_blocks)
+    if debug["modul"].get("wyslano") and debug["modul"].get("sesja"):
+        sessions.append(debug["modul"]["sesja"])
+except Exception as e:  # błąd modułu nie może zepsuć loggera
+    debug["errors"].append(f"modul: {e}")
+
 collected = []   # (czas_ms, kod, bajty)
-for code, v in dp.items():
-    if code.startswith(("mod_stat", "sys_stat")):
-        collected.append((int(now.timestamp() * 1000), code, b64(v)))
+for (code, v), t in seen_blocks.items():
+    collected.append((t, code, b64(v)))
 
 try:
     start = int((time.time() - 3 * 3600) * 1000)

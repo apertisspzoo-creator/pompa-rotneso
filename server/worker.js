@@ -1,25 +1,38 @@
 // Serwer odczytu na żywo pompy Rotenso (Cloudflare Worker).
-// Na każde wywołanie z panelu: wysyła do pompy TO SAMO zapytanie o status
-// co aplikacja Smart Life (sys_sta_cmd = 02 + sesja + 08 00 00), czeka na
-// odpowiedź, dekoduje bloki mod_stat_data_* i zwraca JSON w formacie panelu.
 //
-// ZAPIS (POST /zapis, od 20.12.2026 za zgodą właściciela): zmienia WYŁĄCZNIE
-// 3 pozycje grupy parametrów 00 - zadaną CO, zadaną CWU i tryb CO
-// (krzywa #9 albo ręcznie). Format polecenia skopiowany z poleceń aplikacji
-// Smart Life z 18.12.2026 (param_cmd: 01 + sesja + 04 00 00 GG PP WW WW),
-// sprawdzony na odczytach przed i po zapisie. Wymaga PIN-u (sekret PANEL_PIN,
-// min. 8 znaków), sprawdza zakresy i numer pozycji w odpowiedzi pompy przed
-// wysłaniem, zapisuje najwyżej raz na minutę. Ochron, rozmrażania, sprężarki
-// i innych parametrów nie zmienia.
+// ODCZYT (GET /): wysyła do pompy TE SAME zapytania co aplikacja Smart Life:
+//   1. status systemu:  sys_sta_cmd      = 02 + sesja + 08 00 00
+//   2. dane modułu:     mod_stat_data_00 = 02 + sesja + 05      (zakładka „00#moduł”)
+// czeka na odpowiedź, dekoduje bloki mod_stat_data_* i zwraca JSON w formacie panelu.
+// Zapytanie o moduł jest kopią próbki z aplikacji zapisanej przez logger w
+// data/modul.json (długość i treść z logów pompy); bez próbki nie jest wysyłane.
+//
+// ZAPIS (POST /zapis, za zgodą właściciela z 20 i 21.12.2026): zmienia JEDNĄ pozycję
+// jednej grupy parametrów. Format polecenia skopiowany z poleceń aplikacji Smart Life
+// z 18.12.2026 (param_cmd: 01 + sesja + 04 00 00 GG PP WW WW; GG = grupa, PP = numer
+// pozycji, WW = wartość), sprawdzony na odczytach przed i po zapisie dla grup 00 i 0c.
+// Przed każdym zapisem serwer czyta grupę z pompy na świeżo i sprawdza: PIN,
+// czy grupa jest odblokowana, czy pozycja ma oczekiwany identyfikator, zakres
+// min-max podany przez pompę. Wartości ujemnych nie wysyła (aplikacja nigdy takiej
+// nie wysłała, więc zapis bajtów nie jest potwierdzony). Najwyżej jeden zapis na 20 s.
+// Grupy odblokowane do zapisu: GRUPY_ZAPIS_DOMYSLNE albo zmienna ZAPIS_GRUPY.
+//
+// PIN (POST /pin): PIN startowy to sekret PANEL_PIN. Po podpięciu pamięci KV
+// (powiązanie PANEL_KV) PIN można zmienić z panelu - wymaga obecnego PIN-u, a serwer
+// trzyma tylko jego skrót (PBKDF2). Zapomniany PIN: usuń w Cloudflare wpis „pin”
+// w pamięci KV - wtedy znów obowiązuje sekret PANEL_PIN.
 //
 // Zmienne (Settings -> Variables and Secrets):
 //   TUYA_ACCESS_ID, TUYA_ACCESS_SECRET  - sekrety (wpisuje właściciel)
 //   TUYA_DEVICE_ID                      - numer pompy
 //   ALLOWED_ORIGIN                      - https://apertisspzoo-creator.github.io
-//   PANEL_PIN                           - sekret: PIN do zmiany parametrów (min. 8 znaków,
-//                                         wpisuje właściciel; bez niego zapis jest wyłączony)
+//   PANEL_PIN                           - sekret: PIN startowy do zmiany parametrów (min. 8 znaków,
+//                                         wpisuje właściciel; bez niego i bez PIN-u w KV zapis jest wyłączony)
+//   ZAPIS_GRUPY                         - opcjonalnie: lista grup odblokowanych do zapisu, np. 00,01,0c
 //   GH_TOKEN                            - sekret: token GitHub tylko do repo pompa-rotneso,
 //                                         uprawnienie Actions: Read and write (wpisuje właściciel)
+// Powiązania (Settings -> Bindings):
+//   PANEL_KV                            - opcjonalnie: pamięć KV na skrót PIN-u ustawionego w panelu
 //
 // Harmonogram (Settings -> Trigger Events -> Cron Triggers): */15 * * * *
 // Co 15 minut Worker uruchamia w GitHub workflow loggera (logger.yml), bo
@@ -140,8 +153,8 @@ function parseBlock(b) {
   return blk;
 }
 
-function summarize(blocks) {
-  const strings = {}, mlabels = {};
+function summarize(blocks, extraLabels = {}) {
+  const strings = {}, mlabels = { ...extraLabels };
   for (const x of blocks) {
     if (x.kind === 0x0d) for (const e of x.entries) strings[e.id] = e.text;
     if (x.kind === 0x06) for (const e of x.entries) mlabels[e.id] = e.text;
@@ -192,6 +205,7 @@ const LOG_PAGES = 8;   // maks. stron logów (po 100 wpisów)
 const LOG_HOURS = 12;  // jak daleko wstecz szukać danych modułu
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const toB64 = (p) => btoa(String.fromCharCode(...p));
 
 async function readStatus(env, token) {
   const r = await tuya(env, "GET", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/status`, { token });
@@ -200,32 +214,50 @@ async function readStatus(env, token) {
   return dp;
 }
 
+// ---------------------------------------------------------------- dane modułu
+// Zapytanie z zakładki „00#moduł” aplikacji: DP mod_stat_data_00, 02 + sesja + 05 + zera.
+// Próbkę (z logów pompy) zapisuje logger w data/modul.json w repozytorium.
+const MOD_DP = "mod_stat_data_00";
+const MOD_CFG_URL = `https://raw.githubusercontent.com/${GH_REPO}/main/data/modul.json`;
+const MOD_CFG_CACHE_S = 600;
+
+const isAppModuleQuery = (b) =>
+  b.length >= 5 && b.length <= 255 && b[0] === 0x02 && b[4] === 0x05 && !b.slice(5).some((x) => x !== 0);
+
+// Kopia próbki z aplikacji z nową sesją; każdy bajt poza sesją musi się zgadzać z próbką.
+export function modulePayload(sess, cfg) {
+  const w = cfg && cfg.wzor;
+  if (!w || w.dp !== MOD_DP || !w.zrodlo) throw new Error("brak próbki zapytania o moduł");
+  const app = b64ToBytes(w.zrodlo.b64);
+  if (!isAppModuleQuery(app) || app.length !== Number(w.dlugosc))
+    throw new Error("próbka zapytania o moduł nie przeszła kontroli");
+  const p = new Uint8Array(app.length);
+  p.set([0x02, ...sess, 0x05]);
+  for (let i = 0; i < p.length; i++)
+    if ((i < 1 || i > 3) && p[i] !== app[i]) throw new Error("zapytanie o moduł różni się od próbki z aplikacji");
+  return p;
+}
+
+async function moduleCfg() {
+  const key = new Request("https://pompa-rotenso.internal/modul-cfg");
+  const hit = await caches.default.match(key);
+  if (hit) { try { return await hit.json(); } catch { return null; } }
+  let cfg = null;
+  try {
+    const r = await fetch(MOD_CFG_URL, { headers: { "User-Agent": "pompa-rotenso-worker" } });
+    if (r.ok) cfg = await r.json();
+  } catch { /* brak pliku = brak zapytania o moduł */ }
+  await caches.default.put(key, new Response(JSON.stringify(cfg),
+    { headers: { "Cache-Control": `max-age=${cfg ? MOD_CFG_CACHE_S : 60}` } }));
+  return cfg;
+}
+
 async function liveReading(env) {
   const tok = await tuya(env, "GET", "/v1.0/token", { query: { grant_type: 1 } });
   if (!tok || !tok.success) throw new Error("Tuya token: " + (tok && tok.msg));
   const token = tok.result.access_token;
 
-  // 1. zapytanie o status systemu - identyczne jak w aplikacji
-  const sess = crypto.getRandomValues(new Uint8Array(3));
-  const payload = new Uint8Array(RAW_LEN);
-  payload.set([0x02, ...sess, 0x08, 0x00, 0x00]);
-  const value = btoa(String.fromCharCode(...payload));
-  const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
-    { token, body: { commands: [{ code: "sys_sta_cmd", value }] } });
-  const mySess = hex(sess);
-
-  // 2. czekaj na odpowiedź (co 1,5 s, maks. ok. 15 s)
-  let dp = {}, got = false;
-  for (let n = 0; n < 10; n++) {
-    await sleep(1500);
-    dp = await readStatus(env, token);
-    const blocks = Object.entries(dp).filter(([c]) => c.startsWith("mod_stat")).map(([, v]) => b64ToBytes(v));
-    const mine = blocks.filter((b) => sessOf(b) === mySess);
-    if (mine.length >= 4) { got = true; break; }
-  }
-
-  // 3. bloki z bieżącego stanu
-  const now = Date.now();
+  // bloki odpowiedzi: pompa ma na nie 6 miejsc, więc zbieramy je przy każdym sprawdzeniu stanu
   const bySess = {};
   const add = (b, t) => {
     const blk = parseBlock(b);
@@ -234,12 +266,68 @@ async function liveReading(env) {
     const s = (bySess[blk.session] ||= {});
     if (!s[key] || s[key].t <= t) s[key] = { t, blk };
   };
-  for (const [c, v] of Object.entries(dp)) if (c.startsWith("mod_stat")) add(b64ToBytes(v), now);
+  const kinds = (sessHex) => Object.values(bySess[sessHex] || {}).map((x) => x.blk);
+  let dp = {};
+  const poll = async () => {
+    dp = await readStatus(env, token);
+    const t = Date.now();
+    for (const [c, v] of Object.entries(dp)) if (c.startsWith("mod_stat")) add(b64ToBytes(v), t);
+  };
 
-  // 4. dane modułu (z ostatniego otwarcia zakładki „00#moduł” w aplikacji) - z logów, 12 h.
-  //    Logi idą od najnowszych, po 100 wpisów na stronę; każde zapytanie o status dokłada
-  //    kilkanaście wpisów, więc przewijamy strony, aż trafimy na bloki modułu (+1 strona zapasu).
+  // 1. zapytanie o status systemu - identyczne jak w aplikacji
+  const sess = crypto.getRandomValues(new Uint8Array(3));
+  const payload = new Uint8Array(RAW_LEN);
+  payload.set([0x02, ...sess, 0x08, 0x00, 0x00]);
+  const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
+    { token, body: { commands: [{ code: "sys_sta_cmd", value: toB64(payload) }] } });
+  const mySess = hex(sess);
+
+  // 2. czekaj na odpowiedź (co 1,5 s, maks. ok. 15 s)
+  let got = false;
+  for (let n = 0; n < 10; n++) {
+    await sleep(1500);
+    await poll();
+    if (kinds(mySess).length >= 4) { got = true; break; }
+  }
+
+  // 3. zapytanie o dane modułu - to samo, co aplikacja przy otwarciu zakładki „00#moduł”.
+  //    Tylko gdy pompa odpowiedziała na status, jest próbka z aplikacji i logger nie wstrzymał zapytań.
+  const modul = { wyslano: false, odpowiedz: false };
+  let modSess = null;
   try {
+    const cfg = await moduleCfg();
+    const pauza = cfg && cfg.stan && Number(cfg.stan.wstrzymane_do) * 1000 > Date.now();
+    if (!got) modul.powod = "pompa nie odpowiedziała na status";
+    else if (!cfg || !cfg.wzor) modul.powod = "brak próbki zapytania aplikacji (zapisuje ją logger)";
+    else if (pauza) modul.powod = "zapytania o moduł wstrzymane przez logger";
+    else {
+      const ms = crypto.getRandomValues(new Uint8Array(3));
+      const mp = modulePayload(ms, cfg);
+      const mc = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
+        { token, body: { commands: [{ code: MOD_DP, value: toB64(mp) }] } });
+      modul.wyslano = !!(mc && mc.success);
+      if (modul.wyslano) {
+        modSess = hex(ms);
+        // odpowiedź: blok 0e, 8 bloków opisów (06) i blok wartości (07) - ok. 8 s
+        for (let n = 0; n < 12; n++) {
+          await sleep(1500);
+          await poll();
+          const ks = kinds(modSess);
+          const lab = ks.filter((x) => x.kind === 0x06);
+          const labOk = lab.length > 0 && lab.length >= lab[0].b4;
+          if (ks.some((x) => x.kind === 0x07) && labOk) break;
+        }
+        modul.odpowiedz = kinds(modSess).some((x) => x.kind === 0x07);
+      } else modul.powod = "chmura nie przyjęła zapytania: " + (mc && mc.msg);
+    }
+  } catch (e) { modul.powod = String(e && e.message || e); }
+
+  const now = Date.now();
+
+  // 4. gdy brak świeżych danych modułu - ostatnie z logów (12 h), jak dotąd.
+  //    Logi idą od najnowszych, po 100 wpisów na stronę; przewijamy strony, aż trafimy
+  //    na bloki modułu (+1 strona zapasu).
+  if (!modul.odpowiedz) try {
     const codes = Array.from({ length: 16 }, (_, i) => `mod_stat_data_${String(i).padStart(2, "0")}`).join(",");
     let rowKey = null, extra = -1;
     for (let page = 0; page < LOG_PAGES; page++) {
@@ -267,8 +355,20 @@ async function liveReading(env) {
     const v = (b[2] << 8) | b[3];
     return v >= 20 && v <= 75 ? v : null;
   };
+  // 4c. bieżący stan obszaru 1 i CWU z zone1_func_info / dhw_func_info (tylko odczyt stanu).
+  //     Zadana w bajtach 14-15, włączenie w bajcie 5.
+  const funcInfo = (v) => {
+    const b = v ? b64ToBytes(v) : null;
+    if (!b || b.length < 30 || b[0] !== 1 || b[1] !== 1 || b[2] !== 1 || b[8] !== 2 || b[9] !== 1 || b[10] !== 2) return null;
+    const set = (b[14] << 8) | b[15];
+    // krzywa: maks. = min. = zadana (zmiana zablokowana); ręcznie: zakres do ustawienia
+    const mode = b[16] === b[18] && b[17] === b[19] ? "krzywa" : "reczny";
+    return set >= 15 && set <= 80 ? { on: !!b[5], set, mode } : null;
+  };
+  const zone1Info = funcInfo(dp.zone1_func_info);
+  const dhwInfo = funcInfo(dp.dhw_func_info);
   if (dp.dhw_func_cmd) { setCwu = funcTemp(b64ToBytes(dp.dhw_func_cmd)); if (setCwu !== null) setCwuTime = iso(now); }
-  if (setCwu === null) {
+  if (setCwu === null && !dhwInfo) {
     try {
       let best = null;
       for (const type of [7, 5]) {
@@ -282,38 +382,30 @@ async function liveReading(env) {
       if (best) { setCwu = best.v; setCwuTime = iso(best.t); }
     } catch { /* zadana CWU opcjonalna */ }
   }
-
-  // 4c. bieżący stan obszaru 1 i CWU z zone1_func_info / dhw_func_info (tylko odczyt stanu).
-  //     Zadana w bajtach 14-15, włączenie w bajcie 5.
-  const funcInfo = (v) => {
-    const b = v ? b64ToBytes(v) : null;
-    if (!b || b.length < 30 || b[0] !== 1 || b[1] !== 1 || b[2] !== 1 || b[8] !== 2 || b[9] !== 1 || b[10] !== 2) return null;
-    const set = (b[14] << 8) | b[15];
-    // krzywa: maks. = min. = zadana (zmiana zablokowana); ręcznie: zakres do ustawienia
-    const mode = b[16] === b[18] && b[17] === b[19] ? "krzywa" : "reczny";
-    return set >= 15 && set <= 80 ? { on: !!b[5], set, mode } : null;
-  };
-  const zone1Info = funcInfo(dp.zone1_func_info);
-  const dhwInfo = funcInfo(dp.dhw_func_info);
   let setCwuSrc = setCwu !== null ? "dhw_func_cmd" : null;
   if (dhwInfo) { setCwu = dhwInfo.set; setCwuSrc = "dhw_func_info"; setCwuTime = iso(now); }
 
-  // 5. złożenie wyniku: najpierw moja sesja, potem najnowsze
-  const order = Object.keys(bySess).sort((a, c) =>
-    (a === mySess ? -1 : c === mySess ? 1 : 0) ||
-    Math.max(...Object.values(bySess[c]).map((x) => x.t)) - Math.max(...Object.values(bySess[a]).map((x) => x.t)));
+  // 5. złożenie wyniku: najpierw moje sesje, potem najnowsze.
+  //    Opisy parametrów modułu są stałe, więc bierzemy je ze wszystkich sesji.
+  const mine = [mySess, modSess].filter(Boolean);
+  const rank = (s) => { const i = mine.indexOf(s); return i < 0 ? mine.length : i; };
+  const newest = (s) => Math.max(...Object.values(bySess[s]).map((x) => x.t));
+  const order = Object.keys(bySess).sort((a, c) => rank(a) - rank(c) || newest(c) - newest(a));
+  const allLabels = {};
+  for (const s of order) for (const x of Object.values(bySess[s]))
+    if (x.blk.kind === 0x06) for (const e of x.blk.entries) allLabels[e.id] ??= e.text;
   const merged = new Map();
   for (const s of order) {
     const items = Object.values(bySess[s]);
-    const t = Math.max(...items.map((x) => x.t));
-    for (const p of summarize(items.map((x) => x.blk)))
+    const t = newest(s);
+    for (const p of summarize(items.map((x) => x.blk), allLabels))
       if (!merged.has(p.label)) merged.set(p.label, { ...p, t, session: s });
   }
   const params = [...merged.values()];
   const grp = (mod) => {
     const ps = params.filter((p) => p.module === mod);
     if (!ps.length) return { time: null, fresh: false };
-    return { time: iso(Math.max(...ps.map((p) => p.t))), fresh: ps.some((p) => p.session === mySess) };
+    return { time: iso(Math.max(...ps.map((p) => p.t))), fresh: ps.some((p) => mine.includes(p.session)) };
   };
   const groups = { system: grp(false), module: grp(true) };
   return {
@@ -322,6 +414,7 @@ async function liveReading(env) {
     data_time: groups.system.time || groups.module.time,
     fresh: got,
     groups,
+    modul,
     ...toValues(params),
     SET_CWU: setCwu,
     SET_CWU_SRC: setCwuSrc,
@@ -338,18 +431,39 @@ async function liveReading(env) {
 }
 
 // =============================================================== zapis parametrów
-// Tylko grupa 00 i tylko te 3 pozycje. Numer pozycji = kolejność w grupie,
-// pid = identyfikator pozycji z odpowiedzi pompy (sprawdzany przed zapisem).
-const PARAM_GROUP = 0x00;
-const WRITABLE = {
-  co:   { idx: 0x02, pid: 0x019d, nazwa: "Zadana temp. grzania (CO)", min: 25, max: 45, jedn: "°C" },
-  cwu:  { idx: 0x03, pid: 0x019e, nazwa: "Zadana temp. CWU", min: 30, max: 55, jedn: "°C" },
-  // tylko dwie wartości, obie wysłane kiedyś przez aplikację: 0 = WYŁ. (ręcznie), 17 = KRZYWA#9
-  tryb: { idx: 0x1a, pid: 0x01b5, nazwa: "Tryb CO (krzywa strefy 1)", opcje: { 0: "Ręcznie (krzywa WYŁ.)", 17: "KRZYWA#9" } },
+// Grupy, które aplikacja otwierała zapytaniem 03 00 00 NN (tylko te umiemy odczytać
+// przed zapisem). Grupa 06 jest w aplikacji ukryta, dla 0e nie mamy zapytania.
+const GRUPY_ODCZYT = [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d];
+// Grupy odblokowane do zapisu (decyzja właściciela). Zmienna ZAPIS_GRUPY może tę listę zmienić.
+// Decyzja z 22.12.2026: wszystko poza ochronami, sprężarką i rozmrażaniem. Tylko do odczytu
+// zostają: 02 Ustawienia kompresora, 07 Ustawienia rozmrażania, 09 Ustawienia ochrony oraz
+// 08 Antifreeze & KON (ochrona przed zamarzaniem).
+const GRUPY_ZAPIS_DOMYSLNE = ["00", "01", "03", "04", "05", "0a", "0b", "0c", "0d"];
+// Dodatkowe, węższe granice panelu dla dwóch nastaw (decyzja z 20.12.2026).
+const LIMITY_PANELU = {
+  "00/2": { pid: 0x019d, min: 25, max: 45 },   // Zadana temp. grzania (CO)
+  "00/3": { pid: 0x019e, min: 30, max: 55 },   // Zadana temp. CWU
 };
-const WRITE_LOCK_S = 60;          // najwyżej jeden zapis na minutę
+const TRYB_CO = { idx: 0x1a, pid: 0x01b5 };    // Krzywa ogrz. strefy 1: 0 = WYŁ. (ręcznie)
+// Zgodność ze starszym panelem (3 nastawy po nazwie).
+const STARE_NAZWY = { co: { idx: 0x02, pid: 0x019d }, cwu: { idx: 0x03, pid: 0x019e }, tryb: { idx: 0x1a, pid: 0x01b5 } };
+const WRITE_LOCK_S = 20;          // najwyżej jeden zapis na 20 s
 const PIN_MAX_FAILS = 5;          // po 5 błędnych PIN-ach zapis zablokowany na 15 min
 const PIN_FAIL_WINDOW_S = 900;
+const PIN_MIN = 8, PIN_MAX = 64;
+const PBKDF2_ITER = 100000;       // najwyższa liczba powtórzeń, jaką dopuszcza Cloudflare
+
+const hex2 = (n) => n.toString(16).padStart(2, "0");
+
+export function writableGroups(env) {
+  const raw = typeof env.ZAPIS_GRUPY === "string" && env.ZAPIS_GRUPY.trim() ? env.ZAPIS_GRUPY.split(",") : GRUPY_ZAPIS_DOMYSLNE;
+  const out = [];
+  for (const g of raw) {
+    const k = String(g).trim().toLowerCase();
+    if (/^[0-9a-f]{2}$/.test(k) && GRUPY_ODCZYT.includes(parseInt(k, 16)) && !out.includes(k)) out.push(k);
+  }
+  return out;
+}
 
 function buildParamPayload(sess, bytes) {
   const p = new Uint8Array(RAW_LEN);
@@ -357,42 +471,51 @@ function buildParamPayload(sess, bytes) {
   return p;
 }
 
-// Odczyt grupy 00: dokładnie to, co aplikacja i logger (01 + sesja + 03).
-function readPayload(sess) {
-  const p = buildParamPayload(sess, [0x03]);
-  if (p[0] !== 0x01 || p[4] !== 0x03 || p.slice(5).some((x) => x !== 0)) throw new Error("zły odczyt");
+// Odczyt grupy: dokładnie to, co aplikacja i logger (01 + sesja + 03 00 00 NN).
+export function readPayload(sess, grp) {
+  if (!GRUPY_ODCZYT.includes(grp)) throw new Error("tej grupy nie umiemy odczytać");
+  const p = buildParamPayload(sess, [0x03, 0x00, 0x00, grp]);
+  if (p.length !== RAW_LEN || p[0] !== 0x01 || p[4] !== 0x03 || p[5] !== 0 || p[6] !== 0 || p[7] !== grp ||
+      p.slice(8).some((x) => x !== 0)) throw new Error("zły odczyt");
   return p;
 }
 
-// Zapis jednej pozycji grupy 00: 01 + sesja + 04 00 00 00 PP WW WW (jak aplikacja 18.12).
-function writePayload(sess, key, raw) {
-  const w = WRITABLE[key];
-  if (!w) throw new Error("niedozwolony parametr");
-  if (!Number.isInteger(raw) || raw < 0 || raw > 100) throw new Error("niedozwolona wartość");
-  const p = buildParamPayload(sess, [0x04, 0x00, 0x00, PARAM_GROUP, w.idx, (raw >> 8) & 0xff, raw & 0xff]);
-  const allowedIdx = Object.values(WRITABLE).map((x) => x.idx);
+// Zapis jednej pozycji: 01 + sesja + 04 00 00 GG PP WW WW (jak aplikacja 18.12.2026).
+// Tylko grupy odblokowane i tylko wartości nieujemne.
+export function writePayload(sess, grp, idx, raw, allowed) {
+  if (!allowed.includes(hex2(grp)) || !GRUPY_ODCZYT.includes(grp)) throw new Error("grupa zablokowana do zapisu");
+  if (!Number.isInteger(idx) || idx < 0 || idx > 0x7f) throw new Error("zły numer pozycji");
+  if (!Number.isInteger(raw) || raw < 0 || raw > 0x7fff) throw new Error("niedozwolona wartość");
+  const p = buildParamPayload(sess, [0x04, 0x00, 0x00, grp, idx, (raw >> 8) & 0xff, raw & 0xff]);
   if (p.length !== RAW_LEN || p[0] !== 0x01 || p[4] !== 0x04 || p[5] !== 0 || p[6] !== 0 ||
-      p[7] !== PARAM_GROUP || !allowedIdx.includes(p[8]) || p.slice(11).some((x) => x !== 0))
+      p[7] !== grp || p[8] !== idx || ((p[9] << 8) | p[10]) !== raw || p.slice(11).some((x) => x !== 0))
     throw new Error("polecenie zapisu nie przeszło kontroli");
   return p;
 }
 
-const toB64 = (p) => btoa(String.fromCharCode(...p));
-
-// Wysyła odczyt grupy 00 i zbiera wartości (rodzaj 05) z bieżącego stanu, a w razie
-// potrzeby z logów. Zwraca listę { pid, flag, type, raw, max, min } w kolejności pozycji.
-async function readGroup00(env, token) {
+// Wysyła odczyt grupy i zbiera wartości (rodzaj 05) z bieżącego stanu, a w razie potrzeby
+// z logów. Zwraca { vals: [{ pid, flag, type, raw, max, min }] w kolejności pozycji, names: { pid: opis } }.
+async function readGroup(env, token, grp) {
   const sess = crypto.getRandomValues(new Uint8Array(3));
   const mySess = hex(sess);
   const t0 = Date.now();
   const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
-    { token, body: { commands: [{ code: "param_cmd", value: toB64(readPayload(sess)) }] } });
+    { token, body: { commands: [{ code: "param_cmd", value: toB64(readPayload(sess, grp)) }] } });
   if (!cmd || !cmd.success) throw new Error("pompa nie przyjęła odczytu: " + (cmd && cmd.msg));
-  const chunks = {};
+  const chunks = {}, names = {};
   let total = null;
   const take = (b) => {
-    if (b.length < 9 || b[0] !== 0x01 || hex(b.slice(1, 4)) !== mySess) return;
-    if (b[6] !== 0x05 || b[7] !== PARAM_GROUP) return;
+    if (b.length < 9 || b[0] !== 0x01 || hex(b.slice(1, 4)) !== mySess || b[7] !== grp) return;
+    if (b[6] === 0x04) {            // opisy: pid(2) dł(2) tekst UTF-16BE
+      for (let i = 9; i + 4 <= b.length;) {
+        const pid = u16(b, i), ln = u16(b, i + 2);
+        if (pid === 0 || i + 4 + ln > b.length) break;
+        names[pid] = utf16(b, i + 4, ln).trim();
+        i += 4 + ln;
+      }
+      return;
+    }
+    if (b[6] !== 0x05) return;
     const full = new Uint8Array(RAW_LEN); full.set(b.slice(0, RAW_LEN));
     chunks[b[5]] = full; total = b[4];
   };
@@ -419,73 +542,171 @@ async function readGroup00(env, token) {
       vals.push({ pid, flag: b[i + 2], type: b[i + 3], raw: s16(b, i + 4), max: s16(b, i + 6), min: s16(b, i + 8) });
     }
   }
-  return vals;
+  return { vals, names };
 }
 
-async function cacheGetNum(key) {
-  const r = await caches.default.match(key);
+// ------------------------------------------------------------ pamięć liczników
+// Z pamięcią KV (PANEL_KV) liczniki są trwałe; bez niej zostaje pamięć podręczna Workera.
+async function numGet(env, name) {
+  if (env.PANEL_KV) return Number(await env.PANEL_KV.get("licznik:" + name)) || 0;
+  const r = await caches.default.match(new Request("https://pompa-rotenso.internal/" + name));
   return r ? Number(await r.text()) || 0 : 0;
 }
-async function cachePutNum(key, n, ttl) {
-  await caches.default.put(key, new Response(String(n), { headers: { "Cache-Control": `max-age=${ttl}` } }));
+async function numPut(env, name, n, ttl) {
+  if (env.PANEL_KV) { await env.PANEL_KV.put("licznik:" + name, String(n), { expirationTtl: Math.max(60, ttl) }); return; }
+  await caches.default.put(new Request("https://pompa-rotenso.internal/" + name),
+    new Response(String(n), { headers: { "Cache-Control": `max-age=${ttl}` } }));
+}
+// blokada zapisu jest krótka (20 s), a KV przyjmuje najmniej 60 s - zawsze pamięć podręczna
+async function lockGet() {
+  const r = await caches.default.match(new Request("https://pompa-rotenso.internal/write-lock"));
+  return !!r;
+}
+async function lockPut() {
+  await caches.default.put(new Request("https://pompa-rotenso.internal/write-lock"),
+    new Response("1", { headers: { "Cache-Control": `max-age=${WRITE_LOCK_S}` } }));
 }
 
-async function pinOk(env, pin) {
-  const a = await sha256Hex(String(pin || ""));
-  const b = await sha256Hex(String(env.PANEL_PIN));
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+// ------------------------------------------------------------------------ PIN
+function sameText(a, b) {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1));
   return diff === 0;
 }
-
-const describe = (w, raw) => w.opcje ? (w.opcje[raw] ?? `#${raw}`) : `${raw} ${w.jedn}`;
-
-async function handleWrite(request, env) {
-  if (!env.PANEL_PIN || String(env.PANEL_PIN).length < 8)
-    return [503, { error: "Zapis wyłączony: brak sekretu PANEL_PIN (min. 8 znaków) w Cloudflare." }];
-  let body;
-  try { body = await request.json(); } catch { return [400, { error: "zły format zapytania" }]; }
-  const failKey = new Request("https://pompa-rotenso.internal/pin-fail");
-  const lockKey = new Request("https://pompa-rotenso.internal/write-lock");
-  const fails = await cacheGetNum(failKey);
+async function pbkdf2Hex(pin, saltHex, iter) {
+  const salt = new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey("raw", te.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+// Skąd bierze się obowiązujący PIN: "panel" (skrót w KV), "sekret" (PANEL_PIN) albo brak.
+async function pinSource(env) {
+  if (env.PANEL_KV) {
+    let rec = null;
+    try { rec = await env.PANEL_KV.get("pin", "json"); } catch { rec = null; }
+    if (rec && /^[0-9a-f]{64}$/.test(rec.hash || "") && /^[0-9a-f]{32}$/.test(rec.salt || "") && rec.iter > 0)
+      return { src: "panel", rec };
+  }
+  if (env.PANEL_PIN && String(env.PANEL_PIN).length >= PIN_MIN) return { src: "sekret" };
+  return { src: null };
+}
+async function pinOk(env, ps, pin) {
+  const given = String(pin ?? "");
+  if (ps.src === "panel") return sameText(await pbkdf2Hex(given, ps.rec.salt, ps.rec.iter), ps.rec.hash);
+  if (ps.src === "sekret") return sameText(await sha256Hex(given), await sha256Hex(String(env.PANEL_PIN)));
+  return false;
+}
+// Wspólna bramka: PIN ustawiony, brak blokady po błędach, PIN poprawny. Zwraca [status, błąd] albo null.
+async function pinGate(env, ps, pin) {
+  if (!ps.src) return [503, { error: "Zapis wyłączony: brak PIN-u (sekret PANEL_PIN, min. 8 znaków, w Cloudflare)." }];
+  const fails = await numGet(env, "pin-fail");
   if (fails >= PIN_MAX_FAILS) return [429, { error: "Za dużo błędnych PIN-ów. Spróbuj za 15 minut." }];
-  if (!(await pinOk(env, body.pin))) {
-    await cachePutNum(failKey, fails + 1, PIN_FAIL_WINDOW_S);
+  if (!(await pinOk(env, ps, pin))) {
+    await numPut(env, "pin-fail", fails + 1, PIN_FAIL_WINDOW_S);
     await sleep(1500);
     return [403, { error: "Błędny PIN." }];
   }
-  const key = String(body.param || "");
-  const w = WRITABLE[key];
+  return null;
+}
+
+async function handlePinChange(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return [400, { error: "zły format zapytania" }]; }
+  const ps = await pinSource(env);
+  if (!env.PANEL_KV)
+    return [503, { error: "Zmiana PIN-u z panelu wymaga pamięci KV podpiętej do serwera (powiązanie PANEL_KV w Cloudflare)." }];
+  const gate = await pinGate(env, ps, body.pin);
+  if (gate) return gate;
+  const nowy = String(body.nowy ?? "");
+  if (nowy.length < PIN_MIN || nowy.length > PIN_MAX) return [400, { error: `Nowy PIN musi mieć od ${PIN_MIN} do ${PIN_MAX} znaków.` }];
+  if (nowy === String(body.pin)) return [400, { error: "Nowy PIN jest taki sam jak obecny." }];
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const rec = { hash: await pbkdf2Hex(nowy, salt, PBKDF2_ITER), salt, iter: PBKDF2_ITER, t: iso(Date.now()) };
+  await env.PANEL_KV.put("pin", JSON.stringify(rec));
+  return [200, { ok: true, pin: "panel", info: "PIN zmieniony. Na innych urządzeniach nowy PIN zacznie działać w ciągu minuty." }];
+}
+
+async function writeInfo(env) {
+  const ps = await pinSource(env);
+  return {
+    wersja: 3,
+    zapis: !!ps.src,
+    pin: ps.src,                          // "panel", "sekret" albo null
+    zmiana_pinu: !!env.PANEL_KV && !!ps.src,
+    grupy_zapis: writableGroups(env),
+    grupy_odczyt: GRUPY_ODCZYT.map(hex2),
+    limity: LIMITY_PANELU,
+    pin_min: PIN_MIN,
+    odstep_s: WRITE_LOCK_S,
+  };
+}
+
+const fmt = (v, raw) => {
+  if (v.type >= 0x20) return `opcja ${raw}`;
+  const dec = v.flag & 0x03;
+  return dec ? (raw / 10 ** dec).toFixed(dec) : String(raw);
+};
+
+async function handleWrite(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return [400, { error: "zły format zapytania" }]; }
+  const ps = await pinSource(env);
+  const gate = await pinGate(env, ps, body.pin);
+  if (gate) return gate;
+
+  // którą pozycję zmieniamy: nowy panel podaje grupę, numer pozycji i identyfikator,
+  // starszy - jedną z trzech nazw
+  let grp, idx, pid;
+  if (typeof body.param === "string" && body.grupa === undefined) {
+    const st = STARE_NAZWY[body.param];
+    if (!st) return [400, { error: "Ten parametr nie może być zmieniany z panelu." }];
+    grp = 0x00; idx = st.idx; pid = st.pid;
+  } else {
+    const g = String(body.grupa ?? "").toLowerCase();
+    if (!/^[0-9a-f]{2}$/.test(g)) return [400, { error: "Brak numeru grupy." }];
+    grp = parseInt(g, 16); idx = Number(body.idx); pid = Number(body.pid);
+  }
+  const allowed = writableGroups(env);
+  if (!GRUPY_ODCZYT.includes(grp) || !allowed.includes(hex2(grp)))
+    return [403, { error: "Ta grupa parametrów jest w panelu tylko do odczytu." }];
+  if (!Number.isInteger(idx) || idx < 0 || idx > 0x7f || !Number.isInteger(pid) || pid <= 0)
+    return [400, { error: "Zły numer pozycji." }];
   const value = Number(body.value);
-  if (!w) return [400, { error: "Ten parametr nie może być zmieniany z panelu." }];
-  if (!Number.isInteger(value)) return [400, { error: "Wartość musi być liczbą całkowitą." }];
-  if (w.opcje ? !(value in w.opcje) : (value < w.min || value > w.max))
-    return [400, { error: w.opcje ? "Niedozwolona opcja." : `Dozwolony zakres w panelu: ${w.min}-${w.max} ${w.jedn}.` }];
-  if (await cacheGetNum(lockKey)) return [429, { error: "Poprzednia zmiana była przed chwilą. Poczekaj minutę." }];
+  if (!Number.isInteger(value)) return [400, { error: "Wartość musi być liczbą całkowitą (surową, jak w pompie)." }];
+  if (value < 0)
+    return [400, { error: "Wartości ujemnych panel jeszcze nie zapisuje: aplikacja nigdy takiej nie wysłała, więc nie znamy potwierdzonego zapisu bajtów." }];
+  if (await lockGet()) return [429, { error: `Poprzednia zmiana była przed chwilą. Poczekaj ${WRITE_LOCK_S} sekund.` }];
 
   const tok = await tuya(env, "GET", "/v1.0/token", { query: { grant_type: 1 } });
   if (!tok || !tok.success) return [502, { error: "Tuya token: " + (tok && tok.msg) }];
   const token = tok.result.access_token;
 
   // 1. świeży odczyt z pompy i kontrola, że pozycja jest tą, którą myślimy
-  const before = await readGroup00(env, token);
-  const cur = before[w.idx];
-  if (!cur || cur.pid !== w.pid)
-    return [409, { error: "Pozycja w pompie nie zgadza się z oczekiwaną - zapis wstrzymany." }];
-  if (!w.opcje && (value < cur.min || value > cur.max))
-    return [400, { error: `Pompa dopuszcza ${cur.min}-${cur.max} ${w.jedn}.` }];
-  if (key === "co") {
-    const tryb = before[WRITABLE.tryb.idx];
-    if (!tryb || tryb.pid !== WRITABLE.tryb.pid || tryb.raw !== 0)
-      return [409, { error: "Zadaną CO można zmienić tylko w trybie ręcznym (na krzywej pompa liczy ją sama)." }];
+  const before = await readGroup(env, token, grp);
+  const cur = before.vals[idx];
+  if (!cur || cur.pid !== pid)
+    return [409, { error: "Pozycja w pompie nie zgadza się z oczekiwaną - zapis wstrzymany. Odśwież listę parametrów." }];
+  const res = { grupa: hex2(grp), idx, pid, parametr: before.names[pid] || `#${pid.toString(16).padStart(4, "0")}`,
+    dec: cur.type >= 0x20 ? 0 : cur.flag & 0x03, typ: cur.type, przed_raw: cur.raw, przed: fmt(cur, cur.raw) };
+  if (cur.flag & 0x04) return [409, { error: "Pompa oznacza tę pozycję jako niedostępną w obecnej konfiguracji.", ...res }];
+  if (cur.min >= cur.max) return [409, { error: "Pompa blokuje teraz zmianę tej pozycji (zakres min = max).", ...res }];
+  if (value < cur.min || value > cur.max)
+    return [400, { error: cur.type >= 0x20
+      ? `Pompa nie dopuszcza teraz tej opcji (dozwolone numery opcji: ${cur.min} do ${cur.max}).`
+      : `Pompa dopuszcza ${fmt(cur, cur.min)} do ${fmt(cur, cur.max)}.`, ...res }];
+  const lim = LIMITY_PANELU[`${hex2(grp)}/${idx}`];
+  if (lim && lim.pid === pid && (value < lim.min || value > lim.max))
+    return [400, { error: `Dozwolony zakres w panelu: ${lim.min}-${lim.max} °C.`, ...res }];
+  if (grp === 0x00 && idx === STARE_NAZWY.co.idx) {
+    const tryb = before.vals[TRYB_CO.idx];
+    if (!tryb || tryb.pid !== TRYB_CO.pid || tryb.raw !== 0)
+      return [409, { error: "Zadaną CO można zmienić tylko w trybie ręcznym (na krzywej pompa liczy ją sama).", ...res }];
   }
-  const res = { parametr: w.nazwa, przed: describe(w, cur.raw) };
-  if (cur.raw === value) return [200, { ok: true, zmiana: false, ...res, po: res.przed }];
+  if (cur.raw === value) return [200, { ok: true, zmiana: false, ...res, po_raw: cur.raw, po: res.przed }];
 
-  // 2. zapis (jedno polecenie) i blokada na minutę
-  await cachePutNum(lockKey, 1, WRITE_LOCK_S);
+  // 2. zapis (jedno polecenie) i krótka blokada
+  await lockPut();
   const sess = crypto.getRandomValues(new Uint8Array(3));
-  const p = writePayload(sess, key, value);
+  const p = writePayload(sess, grp, idx, value, allowed);
   const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
     { token, body: { commands: [{ code: "param_cmd", value: toB64(p) }] } });
   res.wyslano = hex(p.slice(0, 11)).replace(/(..)(?=.)/g, "$1 ") + " … (244 B)";
@@ -494,10 +715,11 @@ async function handleWrite(request, env) {
   // 3. odczyt kontrolny
   await sleep(3000);
   try {
-    const after = await readGroup00(env, token);
-    const now = after[w.idx];
-    res.po = now ? describe(w, now.raw) : "?";
-    return [200, { ok: !!now && now.raw === value, zmiana: true, ...res }];
+    const after = await readGroup(env, token, grp);
+    const now = after.vals[idx];
+    res.po_raw = now ? now.raw : null;
+    res.po = now ? fmt(now, now.raw) : "?";
+    return [200, { ok: !!now && now.pid === pid && now.raw === value, zmiana: true, ...res }];
   } catch (e) {
     return [200, { ok: false, zmiana: true, ...res, po: "brak odczytu kontrolnego: " + (e.message || e) }];
   }
@@ -520,19 +742,25 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(env, origin) });
     if (origin !== allowed)
       return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
+    const path = new URL(request.url).pathname;
+    const json = (status, data) => new Response(JSON.stringify(data),
+      { status, headers: { "content-type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(env, origin) } });
 
-    // zmiana parametru (PIN, tylko 3 pozycje grupy 00)
-    if (request.method === "POST" && new URL(request.url).pathname === "/zapis") {
+    // zmiana parametru albo PIN-u (zawsze z PIN-em)
+    if (request.method === "POST" && (path === "/zapis" || path === "/pin")) {
       try {
-        const [status, data] = await handleWrite(request, env);
-        return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
+        const [status, data] = path === "/pin" ? await handlePinChange(request, env) : await handleWrite(request, env);
+        return json(status, data);
       } catch (e) {
-        return new Response(JSON.stringify({ error: String(e && e.message || e) }),
-          { status: 502, headers: { "content-type": "application/json", ...cors(env, origin) } });
+        return json(502, { error: String(e && e.message || e) });
       }
     }
-    if (request.method !== "GET")
-      return new Response(JSON.stringify({ error: "method" }), { status: 405, headers: { "content-type": "application/json", ...cors(env, origin) } });
+    if (request.method !== "GET") return json(405, { error: "method" });
+
+    // co serwer pozwala zmieniać (bez pytania pompy)
+    if (path === "/zapis-info") {
+      try { return json(200, await writeInfo(env)); } catch (e) { return json(502, { error: String(e && e.message || e) }); }
+    }
 
     // pamięć podręczna 20 s - kilka otwarć panelu naraz nie zasypuje pompy zapytaniami
     const cache = caches.default;
@@ -551,8 +779,7 @@ export default {
       })));
       return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
     } catch (e) {
-      return new Response(JSON.stringify({ error: String(e && e.message || e) }),
-        { status: 502, headers: { "content-type": "application/json", ...cors(env, origin) } });
+      return json(502, { error: String(e && e.message || e) });
     }
   },
 
