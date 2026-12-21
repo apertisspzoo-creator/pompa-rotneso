@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-21T14:57:37Z",
+  "timestamp": "2026-12-21T15:00:43Z",
   "groups": {
     "system": {
-      "time": "2026-12-21T14:57:43Z",
+      "time": "2026-12-21T15:00:48Z",
       "fresh": true
     },
     "module": {
@@ -10,11 +10,11 @@
       "fresh": false
     }
   },
-  "data_time": "2026-12-21T14:57:43Z",
+  "data_time": "2026-12-21T15:00:48Z",
   "fresh": true,
   "TA": 7.9,
   "TR": 21.0,
-  "T5": 44.9,
+  "T5": 44.8,
   "TWwy1": 32.7,
   "TWwy2": 32.5,
   "TWW1": 29.1,
@@ -49,7 +49,7 @@
   "FAN_SET": 461,
   "SET_CWU": 48,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-21T14:57:37Z",
+  "SET_CWU_TIME": "2026-12-21T15:00:43Z",
   "SET_CO": 30,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -75,7 +75,7 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 44.9,
+      "value": 44.8,
       "unit": "",
       "module": false
     },
