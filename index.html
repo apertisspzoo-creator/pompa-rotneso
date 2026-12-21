@@ -172,10 +172,10 @@
     <section id="tab-scada" class="tab-panel flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 bg-[#0d151f] p-1 rounded-xl border border-[#1b2b3c]">
-          <button id="btnPreset-co" onclick="applyPreset('co')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CO (Stabilne)</button>
-          <button id="btnPreset-defrost" onclick="applyPreset('defrost')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CO (Po defroście)</button>
-          <button id="btnPreset-cwu" onclick="applyPreset('cwu')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CWU (Szczyt)</button>
-          <button id="btnPreset-standby" onclick="applyPreset('standby')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Postój / Standby</button>
+          <button id="btnPreset-co" onclick="pickPreset('co')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CO (Stabilne)</button>
+          <button id="btnPreset-defrost" onclick="pickPreset('defrost')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CO (Po defroście)</button>
+          <button id="btnPreset-cwu" onclick="pickPreset('cwu')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">CWU (Szczyt)</button>
+          <button id="btnPreset-standby" onclick="pickPreset('standby')" class="preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Postój / Standby</button>
         </div>
 
         <!-- Przełącznik tylko dla iPhone (< 900px) -->
@@ -1183,7 +1183,7 @@ jobs:
     </section>
 
     <!-- =================================================================== -->
-    <!-- ZAKŁADKA 6: PARAMETRY POMPY (ODCZYT GRUP Z PANELU, TYLKO ODCZYT)      -->
+    <!-- ZAKŁADKA 6: PARAMETRY POMPY (ODCZYT GRUP, ZMIANA PIN-EM)                -->
     <!-- =================================================================== -->
     <section id="tab-params" class="tab-panel hidden flex-col gap-4">
       <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2">
@@ -1195,32 +1195,41 @@ jobs:
         <input id="paramsSearch" type="search" placeholder="Szukaj parametru (np. CWU, P_03_05, grzałka)…" class="w-full rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-xs text-slate-200 placeholder-slate-500">
         <p id="paramsStatus" class="text-[11px] text-slate-500">Wczytuję…</p>
       </div>
-      <!-- Zmiana parametrów: tylko 3 pozycje, PIN sprawdza serwer Cloudflare -->
-      <div class="rounded-xl bg-[#0d151f] border border-amber-500/30 p-4 space-y-2">
+      <!-- Zmiana parametrów: przycisk „Zmień” przy pozycjach z grup odblokowanych na serwerze, PIN sprawdza serwer Cloudflare -->
+      <div id="wrCard" class="rounded-xl bg-[#0d151f] border border-amber-500/30 p-4 space-y-2">
         <h2 class="text-sm font-bold text-amber-300">✏️ Zmiana parametrów (PIN)</h2>
-        <p class="text-[11px] text-slate-400">Można zmienić tylko zadaną CO (25–45 °C, tylko w trybie ręcznym), zadaną CWU (30–55 °C) oraz tryb CO: krzywa #9 albo ręcznie. Serwer najpierw czyta aktualną wartość z pompy, potem zapisuje i sprawdza wynik. Najwyżej jedna zmiana na minutę.</p>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-          <select id="wrParam" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200">
-            <option value="cwu">Zadana temp. CWU</option>
-            <option value="co">Zadana temp. CO (ręcznie)</option>
-            <option value="tryb">Tryb CO: krzywa / ręcznie</option>
-          </select>
-          <input id="wrValue" type="text" inputmode="numeric" placeholder="Nowa wartość °C" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
-          <select id="wrTryb" class="hidden rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200">
-            <option value="17">Krzywa #9</option>
-            <option value="0">Ręcznie (krzywa WYŁ.)</option>
-          </select>
-          <input id="wrPin" type="password" autocomplete="off" placeholder="PIN" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
-          <button id="wrPrepare" class="rounded-lg px-3 py-2 font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">Dalej</button>
+        <p id="wrInfo" class="text-[11px] text-slate-400">Sprawdzam serwer zapisu…</p>
+        <div id="wrForm" class="hidden rounded-lg border border-[#1b2b3c] bg-[#070c12] p-3 space-y-2">
+          <p id="wrTitle" class="text-xs font-semibold text-amber-200"></p>
+          <p id="wrCurrent" class="text-[11px] text-slate-400"></p>
+          <p id="wrWarn" class="hidden text-[11px] text-rose-300"></p>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+            <input id="wrValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Nowa wartość" class="rounded-lg bg-[#0d151f] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+            <select id="wrOption" class="hidden rounded-lg bg-[#0d151f] border border-[#1b2b3c] px-3 py-2 text-slate-200"></select>
+            <input id="wrPin" type="password" autocomplete="off" placeholder="PIN" class="rounded-lg bg-[#0d151f] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+            <button id="wrPrepare" type="button" class="rounded-lg px-3 py-2 font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">Dalej</button>
+            <button id="wrClose" type="button" class="rounded-lg px-3 py-2 text-slate-300 border border-[#1b2b3c]">Zamknij</button>
+          </div>
         </div>
         <div id="wrConfirm" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2">
           <p id="wrConfirmText" class="text-amber-200"></p>
-          <div class="flex gap-2">
-            <button id="wrSend" class="rounded-lg px-3 py-1.5 font-semibold bg-amber-500/30 text-amber-100 border border-amber-400/60">Potwierdzam, wyślij do pompy</button>
-            <button id="wrCancel" class="rounded-lg px-3 py-1.5 text-slate-300 border border-[#1b2b3c]">Anuluj</button>
+          <div class="flex flex-wrap gap-2">
+            <button id="wrSend" type="button" class="rounded-lg px-3 py-1.5 font-semibold bg-amber-500/30 text-amber-100 border border-amber-400/60">Potwierdzam, wyślij do pompy</button>
+            <button id="wrCancel" type="button" class="rounded-lg px-3 py-1.5 text-slate-300 border border-[#1b2b3c]">Anuluj</button>
           </div>
         </div>
         <p id="wrResult" class="text-[11px] text-slate-400"></p>
+        <details id="pinBox" class="rounded-lg border border-[#1b2b3c] p-3 text-xs">
+          <summary class="cursor-pointer font-semibold text-slate-200">🔑 Zmień PIN</summary>
+          <p id="pinInfo" class="mt-2 text-[11px] text-slate-400"></p>
+          <div class="mt-2 grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="pinOld" type="password" autocomplete="off" placeholder="Obecny PIN" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+            <input id="pinNew" type="password" autocomplete="new-password" placeholder="Nowy PIN (min. 8 znaków)" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+            <input id="pinNew2" type="password" autocomplete="new-password" placeholder="Nowy PIN jeszcze raz" class="rounded-lg bg-[#070c12] border border-[#1b2b3c] px-3 py-2 text-slate-200 placeholder-slate-500">
+            <button id="pinSave" type="button" class="rounded-lg px-3 py-2 font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Zapisz nowy PIN</button>
+          </div>
+          <p id="pinResult" class="mt-2 text-[11px] text-slate-400"></p>
+        </details>
       </div>
       <div id="paramsGroups" class="flex flex-col gap-3"></div>
     </section>
@@ -1449,6 +1458,8 @@ jobs:
     function renderParamGroups() {
       const box = document.getElementById('paramsGroups');
       const status = document.getElementById('paramsStatus');
+      // rozwinięte grupy zostają rozwinięte po odświeżeniu listy
+      const openKeys = new Set(Array.from(box.querySelectorAll('details[open]')).map(d => d.dataset.k));
       box.textContent = '';
       if (!paramGroupsData || !paramGroupsData.grupy) return;
       const q = (document.getElementById('paramsSearch').value || '').trim().toLowerCase();
@@ -1456,7 +1467,8 @@ jobs:
       let shown = 0;
       keys.forEach(k => {
         const g = paramGroupsData.grupy[k];
-        const items = (g.pozycje || []).filter(it => !q
+        // idx = numer pozycji w całej grupie (tego numeru używa zapis), więc liczony przed filtrem
+        const items = (g.pozycje || []).map((it, idx) => ({ it, idx })).filter(({ it }) => !q
           || String(it.nazwa).toLowerCase().includes(q)
           || String(it.wartosc).toLowerCase().includes(q)
           || (g.tytul || '').toLowerCase().includes(q));
@@ -1464,13 +1476,14 @@ jobs:
         shown += items.length;
         const det = document.createElement('details');
         det.className = 'rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3';
-        if (q) det.open = true;
+        det.dataset.k = k;
+        if (q || openKeys.has(k)) det.open = true;
         const sum = document.createElement('summary');
         sum.className = 'cursor-pointer text-xs font-semibold text-slate-200 flex flex-wrap gap-x-3 gap-y-1 items-baseline';
-        const nr = parseInt(k, 16) + 1;
-        sum.appendChild(paramCell('span', 'P_' + String(nr).padStart(2, '0') + ' ' + (g.tytul || ''), 'text-sky-300'));
+        sum.appendChild(paramCell('span', groupLabel(k), 'text-sky-300'));
         sum.appendChild(paramCell('span', (g.pozycje || []).length + ' poz.', 'text-slate-500 font-normal'));
         sum.appendChild(paramCell('span', 'odczyt ' + paramFmtTime(g.czas) + (g.kompletna === false ? ' (niepełny)' : ''), 'text-slate-500 font-normal'));
+        if (writeGroupOpen(k)) sum.appendChild(paramCell('span', 'zmiana PIN-em', 'text-amber-300 font-normal'));
         det.appendChild(sum);
         const wrap = document.createElement('div');
         wrap.className = 'overflow-x-auto mt-2';
@@ -1478,17 +1491,28 @@ jobs:
         tbl.className = 'w-full text-[11px]';
         const head = document.createElement('tr');
         head.className = 'text-slate-500 text-left';
-        ['Parametr', 'Wartość', 'Zakres'].forEach(h => head.appendChild(paramCell('th', h, 'py-1 pr-3 font-medium')));
+        ['Parametr', 'Wartość', 'Zakres', ''].forEach(h => head.appendChild(paramCell('th', h, 'py-1 pr-3 font-medium')));
         tbl.appendChild(head);
-        items.forEach(it => {
+        items.forEach(({ it, idx }) => {
           const tr = document.createElement('tr');
           tr.className = 'border-t border-[#1b2b3c]' + (it.niedostepny ? ' opacity-40' : '');
           tr.appendChild(paramCell('td', it.nazwa, 'py-1 pr-3 text-slate-300'));
-          tr.appendChild(paramCell('td', paramFmtNum(it.wartosc) + (it.jedn ? ' ' + it.jedn : ''), 'py-1 pr-3 font-semibold text-slate-100 whitespace-nowrap'));
+          const tdV = paramCell('td', paramFmtNum(it.wartosc) + (it.jedn ? ' ' + it.jedn : ''), 'py-1 pr-3 font-semibold text-slate-100 whitespace-nowrap');
+          if (it.zmienione) tdV.appendChild(paramCell('span', ' (zmienione ' + paramFmtTime(new Date(it.zmienione).toISOString()) + ')', 'font-normal text-sky-400'));
+          tr.appendChild(tdV);
           let zakres = '';
           if (it.opcje && it.opcje.length) zakres = it.opcje.join(' / ');
           else if (it.min !== null && it.min !== undefined) zakres = paramFmtNum(it.min) + ' … ' + paramFmtNum(it.max);
-          tr.appendChild(paramCell('td', zakres, 'py-1 text-slate-500'));
+          tr.appendChild(paramCell('td', zakres, 'py-1 pr-3 text-slate-500'));
+          const tdB = document.createElement('td');
+          tdB.className = 'py-1 text-right';
+          if (writeAllowed(k, idx, it, g)) {
+            const b = paramCell('button', 'Zmień', 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/40');
+            b.type = 'button';
+            b.addEventListener('click', () => wrOpen(k, idx));
+            tdB.appendChild(b);
+          }
+          tr.appendChild(tdB);
           tbl.appendChild(tr);
         });
         wrap.appendChild(tbl);
@@ -1499,57 +1523,241 @@ jobs:
       status.textContent = keys.length + ' grup, ' + shown + ' pozycji' + (q ? ' pasujących' : '')
         + (last && last.t ? '. Ostatnie zapytanie: grupa ' + last.grupa + ', ' + paramFmtTime(new Date(last.t).toISOString()) : '');
     }
-    // ---- zmiana parametru (POST /zapis w Workerze; PIN nie jest nigdzie zapisywany)
-    const WRITE_DEF = {
-      cwu: { idx: 3, nazwa: 'zadaną temp. CWU', min: 30, max: 55 },
-      co: { idx: 2, nazwa: 'zadaną temp. CO', min: 25, max: 45 },
-      tryb: { idx: 26, nazwa: 'tryb CO', opcje: { 0: 'ręcznie (krzywa WYŁ.)', 17: 'krzywa #9' } },
-    };
-    let writePending = null;
-    function wrCurrentText(key) {
-      const g = paramGroupsData && paramGroupsData.grupy && paramGroupsData.grupy['00'];
-      const it = g && g.pozycje && g.pozycje[WRITE_DEF[key].idx];
-      if (!it) return 'brak';
-      return paramFmtNum(it.wartosc) + (it.jedn ? ' ' + it.jedn : '') + ' (odczyt ' + paramFmtTime(g.czas) + ')';
+
+    // ---- zmiana parametru (POST /zapis na serwerze Cloudflare; PIN nie jest nigdzie zapisywany)
+    // Serwer podaje (GET /zapis-info), które grupy wolno zmieniać. Starsza wersja serwera
+    // zna tylko 3 nastawy po nazwie: wtedy przycisk „Zmień” jest tylko przy nich.
+    const WRITE_LEGACY = { '00/2': 'co', '00/3': 'cwu', '00/26': 'tryb' };
+    const WRITE_LEGACY_LIMITS = { '00/2': { min: 25, max: 45 }, '00/3': { min: 30, max: 55 } };
+    const OVERRIDE_KEY = 'rotenso_zmiany';   // wartości zmienione z panelu, do czasu nowszego odczytu grupy
+    let writeInfo = null;        // odpowiedź /zapis-info, { stary: true } albo { blad: '…' }
+    let writeInfoBusy = false;
+    let writeTarget = null;      // pozycja otwarta w formularzu
+    let writePending = null;     // polecenie czekające na potwierdzenie
+
+    function groupLabel(k) {
+      const g = paramGroupsData && paramGroupsData.grupy && paramGroupsData.grupy[k];
+      return 'P_' + String(parseInt(k, 16) + 1).padStart(2, '0') + (g && g.tytul ? ' ' + g.tytul : '');
     }
-    function wrParamChanged() {
-      const key = document.getElementById('wrParam').value;
-      document.getElementById('wrValue').classList.toggle('hidden', key === 'tryb');
-      document.getElementById('wrTryb').classList.toggle('hidden', key !== 'tryb');
+    function itemDec(it) {
+      if (it.typ >= 0x20) return 0;
+      return typeof it.dec === 'number' ? it.dec : (it.flaga & 3);
+    }
+    // surowy zakres pozycji (jednostki pompy); starszy zapis grupy nie ma pól rmin/rmax
+    function itemRawRange(it) {
+      if (typeof it.rmin === 'number' && typeof it.rmax === 'number') return [it.rmin, it.rmax];
+      if (it.opcje) return [0, it.opcje.length - 1];
+      const k = Math.pow(10, itemDec(it));
+      return [Math.round(it.min * k), Math.round(it.max * k)];
+    }
+    function rawToValue(it, raw) {
+      if (it.opcje) return it.opcje[raw] !== undefined ? it.opcje[raw] : '#' + raw;
+      const dec = itemDec(it);
+      return dec ? Number((raw / Math.pow(10, dec)).toFixed(dec)) : raw;
+    }
+    function rawToText(it, raw) {
+      return paramFmtNum(rawToValue(it, raw)) + (it.jedn ? ' ' + it.jedn : '');
+    }
+    function writeReady() { return !!writeInfo && !writeInfo.blad && !!writeInfo.zapis; }
+    function writeGroupOpen(k) {
+      if (!writeReady()) return false;
+      return writeInfo.stary ? k === '00' : (writeInfo.grupy_zapis || []).includes(k);
+    }
+    function writeLimit(key, it) {
+      const src = writeInfo && writeInfo.stary ? WRITE_LEGACY_LIMITS : (writeInfo && writeInfo.limity) || {};
+      const lim = src[key];
+      return lim && (lim.pid === undefined || lim.pid === it.pid) ? lim : null;
+    }
+    function writeAllowed(k, idx, it, g) {
+      if (!writeGroupOpen(k) || g.kompletna === false || it.niedostepny) return false;
+      if (writeInfo.stary && !WRITE_LEGACY[k + '/' + idx]) return false;
+      const r = itemRawRange(it);
+      return r[1] > r[0] && r[1] >= 0;
+    }
+
+    function loadOverrides() {
+      try { const o = JSON.parse(localStorage.getItem(OVERRIDE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+    }
+    function saveOverrides(o) { try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(o)); } catch (e) {} }
+    // logger czyta jedną grupę na 15 min, więc po zmianie plik z parametrami jeszcze długo ma starą wartość
+    function applyOverrides() {
+      if (!paramGroupsData || !paramGroupsData.grupy) return;
+      const ov = loadOverrides();
+      let dirty = false;
+      Object.keys(ov).forEach(key => {
+        const parts = key.split('/');
+        const g = paramGroupsData.grupy[parts[0]];
+        const it = g && g.pozycje && g.pozycje[Number(parts[1])];
+        const o = ov[key];
+        const read = g && g.czas ? new Date(g.czas).getTime() : 0;
+        if (!it || !o || it.pid !== o.pid || !(o.t > read)) { delete ov[key]; dirty = true; return; }
+        it.raw = o.raw;
+        it.wartosc = rawToValue(it, o.raw);
+        it.zmienione = o.t;
+      });
+      if (dirty) saveOverrides(ov);
+    }
+    function storeOverride(k, idx, pid, raw) {
+      const ov = loadOverrides();
+      ov[k + '/' + idx] = { pid, raw, t: Date.now() };
+      saveOverrides(ov);
+      applyOverrides();
+      renderParamGroups();
+    }
+
+    function renderWriteInfo() {
+      const el = document.getElementById('wrInfo');
+      const pinInfo = document.getElementById('pinInfo');
+      const pinBtn = document.getElementById('pinSave');
+      let pinOk = false;
+      if (!writeInfo) {
+        el.textContent = 'Sprawdzam serwer zapisu…';
+        pinInfo.textContent = '';
+      } else if (writeInfo.blad) {
+        el.textContent = 'Serwer zapisu nie odpowiada (' + writeInfo.blad + '). Zmiana parametrów jest teraz niedostępna, odczyt działa.';
+        pinInfo.textContent = 'Zmiana PIN-u wymaga połączenia z serwerem.';
+      } else if (writeInfo.stary) {
+        el.textContent = 'Serwer Cloudflare ma jeszcze starszą wersję: można zmienić tylko zadaną CO, zadaną CWU i tryb CO (przycisk „Zmień” przy tych pozycjach w grupie P_01). Po wgraniu nowego pliku worker.js dojdą pozostałe pozycje i zmiana PIN-u.';
+        pinInfo.textContent = 'Zmiana PIN-u będzie dostępna po wgraniu nowej wersji serwera Cloudflare.';
+      } else if (!writeInfo.zapis) {
+        el.textContent = 'Zapis jest wyłączony: na serwerze nie ma PIN-u startowego (sekret PANEL_PIN).';
+        pinInfo.textContent = 'Najpierw ustaw PIN startowy w Cloudflare (sekret PANEL_PIN).';
+      } else {
+        const gr = (writeInfo.grupy_zapis || []).map(groupLabel).join(', ') || 'żadna';
+        el.textContent = 'Kliknij „Zmień” przy pozycji na liście poniżej. Odblokowane grupy: ' + gr + '. Pozostałe są tylko do odczytu. '
+          + 'Serwer najpierw czyta aktualną wartość z pompy, sprawdza zakres, zapisuje i odczytuje wynik. '
+          + 'Najwyżej jedna zmiana na ' + (writeInfo.odstep_s || 20) + ' s, po 5 błędnych PIN-ach blokada na 15 minut.';
+        if (!writeInfo.zmiana_pinu) {
+          pinInfo.textContent = 'Żeby zmieniać PIN tutaj, serwer potrzebuje pamięci KV (powiązanie PANEL_KV): to jednorazowy krok w Cloudflare. Do tego czasu obowiązuje PIN startowy (sekret PANEL_PIN).';
+        } else {
+          pinOk = true;
+          pinInfo.textContent = (writeInfo.pin === 'panel'
+            ? 'Obowiązuje PIN ustawiony w panelu.'
+            : 'Teraz obowiązuje PIN startowy z Cloudflare (sekret PANEL_PIN). Po zmianie tutaj będzie działał tylko nowy PIN.')
+            + ' Serwer przechowuje tylko skrót PIN-u. Zapomniany PIN: usuń w Cloudflare wpis „pin” w pamięci KV, wtedy wraca PIN startowy.';
+        }
+      }
+      pinBtn.disabled = !pinOk;
+      pinBtn.classList.toggle('opacity-40', !pinOk);
+    }
+    async function loadWriteInfo(force) {
+      if (writeInfoBusy || (writeInfo && !writeInfo.blad && !force)) return;
+      writeInfoBusy = true;
+      try {
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 45000);
+        const r = await fetch(LIVE_URL + 'zapis-info', { cache: 'no-store', signal: ctl.signal });
+        clearTimeout(tm);
+        const j = await r.json();
+        // starszy serwer nie zna tego adresu i odpowiada zwykłym odczytem (bez pola "wersja")
+        writeInfo = (j && j.wersja >= 3) ? j : { stary: true, zapis: true };
+      } catch (e) {
+        writeInfo = { blad: e.name === 'AbortError' ? 'brak odpowiedzi' : e.message };
+      } finally {
+        writeInfoBusy = false;
+      }
+      renderWriteInfo();
+      renderParamGroups();
+    }
+
+    function wrSetResult(text, cls) {
+      const res = document.getElementById('wrResult');
+      res.className = 'text-[11px] ' + (cls || 'text-slate-400');
+      res.textContent = text;
+    }
+    function wrClose() {
+      writeTarget = null; writePending = null;
+      document.getElementById('wrForm').classList.add('hidden');
       document.getElementById('wrConfirm').classList.add('hidden');
+      document.getElementById('wrPin').value = '';
+    }
+    function wrOpen(k, idx) {
+      const g = paramGroupsData && paramGroupsData.grupy && paramGroupsData.grupy[k];
+      const it = g && g.pozycje && g.pozycje[idx];
+      if (!it || !writeAllowed(k, idx, it, g)) return;
+      const key = k + '/' + idx;
+      let mn = itemRawRange(it)[0], mx = itemRawRange(it)[1];
+      const lim = writeLimit(key, it);
+      if (lim) { mn = Math.max(mn, lim.min); mx = Math.min(mx, lim.max); }
+      const neg = mn < 0;
+      if (neg) mn = 0;
+      writeTarget = { k, idx, pid: it.pid, min: mn, max: mx, dec: itemDec(it) };
       writePending = null;
-      document.getElementById('wrResult').textContent = 'Ostatni odczyt: ' + wrCurrentText(key);
+      document.getElementById('wrTitle').textContent = groupLabel(k) + ' • pozycja ' + (idx + 1) + ' • ' + it.nazwa;
+      document.getElementById('wrCurrent').textContent = 'Ostatni odczyt: ' + rawToText(it, it.raw) + ' (' + paramFmtTime(g.czas) + ').'
+        + (it.opcje ? '' : ' Dozwolony zakres: ' + rawToText(it, mn) + ' … ' + rawToText(it, mx) + (lim ? ' (węższy zakres panelu)' : '') + '.');
+      const warn = document.getElementById('wrWarn');
+      const warns = [];
+      if (k !== '00') warns.push('To grupa serwisowa. Błędna wartość może zatrzymać albo uszkodzić pompę. Zmieniaj tylko to, co znasz z instrukcji serwisowej.');
+      if (neg) warns.push('Wartości poniżej zera panel jeszcze nie zapisuje: aplikacja Smart Life nigdy takiej nie wysłała, więc nie ma potwierdzonego wzoru polecenia.');
+      warn.textContent = warns.join(' ');
+      warn.classList.toggle('hidden', !warns.length);
+      const inp = document.getElementById('wrValue');
+      const sel = document.getElementById('wrOption');
+      inp.classList.toggle('hidden', !!it.opcje);
+      sel.classList.toggle('hidden', !it.opcje);
+      inp.value = '';
+      sel.textContent = '';
+      if (it.opcje) {
+        for (let r = mn; r <= mx && r < it.opcje.length; r++) {
+          const o = document.createElement('option');
+          o.value = String(r);
+          o.textContent = it.opcje[r];
+          if (r === it.raw) o.selected = true;
+          sel.appendChild(o);
+        }
+      } else {
+        inp.placeholder = 'Nowa wartość' + (it.jedn ? ' (' + it.jedn + ')' : '');
+        inp.inputMode = writeTarget.dec ? 'decimal' : 'numeric';
+      }
+      document.getElementById('wrConfirm').classList.add('hidden');
+      document.getElementById('wrForm').classList.remove('hidden');
+      wrSetResult('');
+      document.getElementById('wrForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     function wrPrepare() {
-      const key = document.getElementById('wrParam').value;
-      const def = WRITE_DEF[key];
-      const res = document.getElementById('wrResult');
-      const pin = document.getElementById('wrPin').value;
-      let value;
-      if (key === 'tryb') value = parseInt(document.getElementById('wrTryb').value, 10);
+      if (!writeTarget) return;
+      const t = writeTarget;
+      const g = paramGroupsData && paramGroupsData.grupy && paramGroupsData.grupy[t.k];
+      const it = g && g.pozycje && g.pozycje[t.idx];
+      if (!it || it.pid !== t.pid) { wrSetResult('Lista parametrów się zmieniła. Kliknij „Zmień” przy pozycji jeszcze raz.', 'text-rose-300'); return; }
+      let raw;
+      if (it.opcje) raw = parseInt(document.getElementById('wrOption').value, 10);
       else {
-        const txt = document.getElementById('wrValue').value.trim();
-        if (!/^\d+$/.test(txt)) { res.textContent = 'Wpisz pełne stopnie, np. 46.'; return; }
-        value = parseInt(txt, 10);
-        if (value < def.min || value > def.max) { res.textContent = 'Dozwolony zakres: ' + def.min + '–' + def.max + ' °C.'; return; }
+        const txt = document.getElementById('wrValue').value.trim().replace(',', '.');
+        const re = t.dec ? new RegExp('^\\d+(\\.\\d{1,' + t.dec + '})?$') : /^\d+$/;
+        if (txt.charAt(0) === '-') { wrSetResult('Wartości poniżej zera panel jeszcze nie zapisuje.', 'text-rose-300'); return; }
+        if (!re.test(txt)) {
+          wrSetResult(t.dec ? 'Wpisz liczbę, np. ' + rawToText(it, t.min) + ' (miejsc po przecinku najwyżej: ' + t.dec + ').' : 'Wpisz liczbę całkowitą, np. ' + rawToText(it, t.min) + '.', 'text-rose-300');
+          return;
+        }
+        raw = Math.round(Number(txt) * Math.pow(10, t.dec));
       }
-      if (pin.length < 8) { res.textContent = 'Wpisz PIN (min. 8 znaków).'; return; }
-      writePending = { param: key, value };
-      const nowy = def.opcje ? def.opcje[value] : value + ' °C';
-      document.getElementById('wrConfirmText').textContent = 'Zmienić ' + def.nazwa + ' na ' + nowy + '? Ostatni odczyt: ' + wrCurrentText(key) + '.';
+      if (!Number.isInteger(raw) || raw < t.min || raw > t.max) {
+        wrSetResult('Dozwolony zakres: ' + rawToText(it, t.min) + ' … ' + rawToText(it, t.max) + '.', 'text-rose-300');
+        return;
+      }
+      const pinMin = (writeInfo && writeInfo.pin_min) || 8;
+      if (document.getElementById('wrPin').value.length < pinMin) { wrSetResult('Wpisz PIN (min. ' + pinMin + ' znaków).', 'text-rose-300'); return; }
+      const key = t.k + '/' + t.idx;
+      writePending = {
+        k: t.k, idx: t.idx, pid: t.pid, raw,
+        body: writeInfo && writeInfo.stary ? { param: WRITE_LEGACY[key], value: raw } : { grupa: t.k, idx: t.idx, pid: t.pid, value: raw },
+      };
+      document.getElementById('wrConfirmText').textContent = 'Zmienić „' + it.nazwa + '” (' + groupLabel(t.k) + ', pozycja ' + (t.idx + 1) + ') z '
+        + rawToText(it, it.raw) + ' na ' + rawToText(it, raw) + '? Serwer najpierw odczyta pompę na świeżo.';
       document.getElementById('wrConfirm').classList.remove('hidden');
-      res.textContent = '';
+      wrSetResult('');
     }
     async function wrSend() {
       if (!writePending) return;
-      const res = document.getElementById('wrResult');
       const btn = document.getElementById('wrSend');
-      const body = { ...writePending, pin: document.getElementById('wrPin').value };
+      const p = writePending;
+      const body = { ...p.body, pin: document.getElementById('wrPin').value };
       writePending = null;
       btn.disabled = true;
       document.getElementById('wrConfirm').classList.add('hidden');
-      res.className = 'text-[11px] text-sky-300';
-      res.textContent = 'Czytam pompę, zapisuję i sprawdzam wynik… (do 1 minuty)';
+      wrSetResult('Czytam pompę, zapisuję i sprawdzam wynik… (do 1 minuty)', 'text-sky-300');
       try {
         const ctl = new AbortController();
         const tm = setTimeout(() => ctl.abort(), 120000);
@@ -1557,37 +1765,71 @@ jobs:
         clearTimeout(tm);
         const j = await r.json();
         if (!r.ok || j.error) {
-          res.className = 'text-[11px] text-rose-300';
-          res.textContent = 'Nie zmieniono: ' + (j.error || ('HTTP ' + r.status));
-        } else if (!j.zmiana) {
-          res.className = 'text-[11px] text-slate-300';
-          res.textContent = j.parametr + ': bez zmian, pompa już ma ' + j.przed + '.';
+          wrSetResult('Nie zmieniono: ' + (j.error || ('HTTP ' + r.status)), 'text-rose-300');
         } else {
-          res.className = 'text-[11px] ' + (j.ok ? 'text-emerald-300' : 'text-amber-300');
-          res.textContent = (j.ok ? 'Zmieniono. ' : 'Wysłano, ale odczyt kontrolny się nie zgadza. ') + j.parametr + ': było ' + j.przed + ', teraz ' + j.po + '.';
+          if (!j.zmiana) wrSetResult(j.parametr + ': bez zmian, pompa już ma ' + j.przed + '.', 'text-slate-300');
+          else wrSetResult((j.ok ? 'Zmieniono. ' : 'Wysłano, ale odczyt kontrolny się nie zgadza. ') + j.parametr + ': było ' + j.przed + ', teraz ' + j.po + '.', j.ok ? 'text-emerald-300' : 'text-amber-300');
+          const nowRaw = typeof j.po_raw === 'number' ? j.po_raw : (j.ok ? p.raw : null);
+          if (nowRaw !== null) storeOverride(p.k, p.idx, p.pid, nowRaw);
+          document.getElementById('wrForm').classList.add('hidden');
+          writeTarget = null;
+          // ekran główny bierze zadane z odczytu na żywo; serwer trzyma poprzedni odczyt przez 20 s
+          setTimeout(() => { if (!demoMode) refreshFromCloud(false); }, 25000);
         }
       } catch (e) {
-        res.className = 'text-[11px] text-rose-300';
-        res.textContent = 'Brak odpowiedzi serwera (' + e.message + '). Sprawdź wartość na hydroboksie.';
+        wrSetResult('Brak odpowiedzi serwera (' + e.message + '). Sprawdź wartość na hydroboksie.', 'text-rose-300');
       } finally {
         btn.disabled = false;
         document.getElementById('wrPin').value = '';
       }
     }
+    // ---- zmiana PIN-u (POST /pin): serwer sprawdza obecny PIN i zapisuje tylko skrót nowego
+    async function pinSave() {
+      const res = document.getElementById('pinResult');
+      const btn = document.getElementById('pinSave');
+      const fOld = document.getElementById('pinOld'), fNew = document.getElementById('pinNew'), fNew2 = document.getElementById('pinNew2');
+      const say = (text, cls) => { res.className = 'mt-2 text-[11px] ' + cls; res.textContent = text; };
+      const pinMin = (writeInfo && writeInfo.pin_min) || 8;
+      if (!fOld.value) { say('Wpisz obecny PIN.', 'text-rose-300'); return; }
+      if (fNew.value.length < pinMin || fNew.value.length > 64) { say('Nowy PIN musi mieć od ' + pinMin + ' do 64 znaków.', 'text-rose-300'); return; }
+      if (fNew.value !== fNew2.value) { say('Nowy PIN wpisany dwa razy nie jest taki sam.', 'text-rose-300'); return; }
+      if (fNew.value === fOld.value) { say('Nowy PIN jest taki sam jak obecny.', 'text-rose-300'); return; }
+      btn.disabled = true;
+      say('Zmieniam PIN…', 'text-sky-300');
+      try {
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 30000);
+        const r = await fetch(LIVE_URL + 'pin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: fOld.value, nowy: fNew.value }), signal: ctl.signal });
+        clearTimeout(tm);
+        const j = await r.json();
+        if (!r.ok || j.error) say('PIN nie został zmieniony: ' + (j.error || ('HTTP ' + r.status)), 'text-rose-300');
+        else {
+          say('PIN zmieniony. Od teraz działa tylko nowy PIN (na innych urządzeniach najpóźniej za minutę).', 'text-emerald-300');
+          if (writeInfo && !writeInfo.blad) writeInfo.pin = 'panel';
+        }
+      } catch (e) {
+        say('Brak odpowiedzi serwera (' + e.message + '). PIN mógł się nie zmienić: spróbuj starego, potem nowego.', 'text-rose-300');
+      } finally {
+        fOld.value = ''; fNew.value = ''; fNew2.value = '';
+        renderWriteInfo();
+      }
+    }
 
-    async function loadParamGroups(force) {
-      if (paramGroupsData && !force) { renderParamGroups(); return; }
+    async function loadParamGroups(force, quiet) {
+      if (paramGroupsData && !force) { renderParamGroups(); loadWriteInfo(false); return; }
       const status = document.getElementById('paramsStatus');
-      status.textContent = 'Wczytuję…';
+      if (!quiet) status.textContent = 'Wczytuję…';
       try {
         const res = await fetch('./data/grupy.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         paramGroupsData = await res.json();
+        applyOverrides();
         renderParamGroups();
-        wrParamChanged();
+        renderWriteInfo();
       } catch (e) {
-        status.textContent = 'Nie udało się wczytać parametrów (' + e.message + ').';
+        if (!quiet) status.textContent = 'Nie udało się wczytać parametrów (' + e.message + ').';
       }
+      loadWriteInfo(false);
     }
 
     function setMobileView(mode) {
@@ -2377,8 +2619,30 @@ jobs:
     }
 
     const LIVE_URL = 'https://pompa-rotenso.apertisspzoo.workers.dev/';
+    const LAST_KEY = 'rotenso_ostatnie';        // ostatnio pokazane dane, żeby panel nie startował od przykładu
+    const AUTO_REFRESH_MS = 5 * 60 * 1000;      // samo odświeżanie, gdy panel jest na ekranie
+    const RESUME_REFRESH_MS = 60 * 1000;        // po powrocie do panelu odśwież, jeśli dane mają ponad minutę
+    let demoMode = false;                       // wybrany preset albo symulacja: automat ich nie nadpisuje
+    let refreshBusy = false;
+    let lastRefreshAt = 0;
+    let lastShown = null;                       // { json, src } - to, co jest teraz na ekranie
+
+    function dataTimeMs(j) {
+      const dt = j && (j.data_time || j.timestamp);
+      const ms = dt ? new Date(dt).getTime() : NaN;
+      return isNaN(ms) ? 0 : ms;
+    }
 
     async function refreshFromCloud(manualClick = false) {
+      if (refreshBusy) { if (manualClick) showToast('Odświeżanie już trwa…'); return; }
+      refreshBusy = true;
+      lastRefreshAt = Date.now();
+      if (manualClick) demoMode = false;
+      try { await refreshFromCloudRun(manualClick); }
+      finally { refreshBusy = false; lastRefreshAt = Date.now(); }
+    }
+
+    async function refreshFromCloudRun(manualClick) {
       const mode = document.getElementById('cloudModeSelect').value;
       const latestUrl = mode === 'custom' && document.getElementById('customLatestUrl').value.trim()
         ? document.getElementById('customLatestUrl').value.trim()
@@ -2388,40 +2652,51 @@ jobs:
         : './data/history.json';
 
       const statusEl = document.getElementById('cloudStatusText');
-      let liveOk = false;
-      if (mode !== 'custom') {
-        // 1) odczyt na żywo przez serwer Cloudflare (pyta pompę teraz)
-        statusEl.textContent = 'Pytam pompę o aktualne dane…';
-        statusEl.className = 'text-xs text-sky-300';
-        try {
-          const ctl = new AbortController();
-          const tm = setTimeout(() => ctl.abort(), 30000);
-          const resLive = await fetch(LIVE_URL, { cache: 'no-store', signal: ctl.signal });
-          clearTimeout(tm);
-          const liveJson = await resLive.json();
-          if (resLive.ok && !liveJson.error) {
-            showLatest(liveJson, true);
-            liveOk = true;
-            if (manualClick) showToast('Pobrano dane prosto z pompy.');
-          }
-        } catch (_) {}
+      const useLive = mode !== 'custom';
+      let liveShown = false;
+      let livePromise = Promise.resolve(false);
+      if (useLive) {
+        // 1) odczyt na żywo przez serwer Cloudflare (pyta pompę teraz, trwa kilkanaście sekund)
+        if (lastShown) setCloudStatus(lastShown.json, lastShown.src, 'pending');
+        else { statusEl.textContent = 'Pytam pompę o aktualne dane…'; statusEl.className = 'text-xs text-sky-300'; }
+        livePromise = (async () => {
+          try {
+            const ctl = new AbortController();
+            const tm = setTimeout(() => ctl.abort(), 45000);
+            const resLive = await fetch(LIVE_URL, { cache: 'no-store', signal: ctl.signal });
+            clearTimeout(tm);
+            const liveJson = await resLive.json();
+            if (resLive.ok && !liveJson.error) {
+              liveShown = true;
+              showLatest(liveJson, 'live');
+              return true;
+            }
+          } catch (_) {}
+          return false;
+        })();
       }
+      // 2) ostatni zapis loggera: jest od razu, więc pokazujemy go, zanim odpowie pompa
+      let latestJson = null;
       try {
-        if (liveOk) throw 'skip';
         const resL = await fetch(latestUrl + '?t=' + Date.now(), { cache: 'no-store' });
-        if (resL.ok) {
-          const latestJson = await resL.json();
-          showLatest(latestJson, false);
-          if (manualClick) showToast('Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.');
-        } else if (manualClick) {
-          throw new Error('Brak pliku latest.json na tym serwerze');
-        }
-      } catch (e) {
-        if (e !== 'skip' && manualClick) {
-          statusEl.textContent = 'Brak pliku w chmurze — używam presetów / danych przykładowych.';
-          statusEl.className = 'text-xs text-orange-400';
-          showToast('Nie znaleziono ./data/latest.json (tryb podglądu lokalnego).');
-        }
+        if (resL.ok) latestJson = await resL.json();
+      } catch (_) {}
+      const newer = latestJson && (!lastShown || dataTimeMs(latestJson) >= dataTimeMs(lastShown.json));
+      if (latestJson && !liveShown && (newer || !useLive)) showLatest(latestJson, 'cloud', useLive ? 'pending' : '');
+
+      const liveOk = await livePromise;
+      if (liveOk) {
+        if (manualClick) showToast('Pobrano dane prosto z pompy.');
+      } else if (lastShown && (latestJson || lastShown.src !== 'saved')) {
+        setCloudStatus(lastShown.json, lastShown.src, useLive ? 'failed' : '');
+        if (manualClick) showToast(useLive ? 'Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.' : 'Pobrano ostatni zapis z chmury.');
+      } else if (lastShown) {
+        setCloudStatus(lastShown.json, lastShown.src, 'failed');
+        if (manualClick) showToast('Brak połączenia — pokazuję dane zapamiętane z ostatniego otwarcia.');
+      } else if (manualClick) {
+        statusEl.textContent = 'Brak pliku w chmurze — używam presetów / danych przykładowych.';
+        statusEl.className = 'text-xs text-orange-400';
+        showToast('Nie znaleziono ./data/latest.json (tryb podglądu lokalnego).');
       }
 
       try {
@@ -2438,21 +2713,58 @@ jobs:
       } catch (_) {}
     }
 
-    function showLatest(latestJson, isLive) {
-          const statusEl = document.getElementById('cloudStatusText');
-          if (simTimer) toggleSimulation();
-          currentData = {};
-          renderDashboard(latestJson);
-          setBadge(isLive ? 'NA ŻYWO' : 'CHMURA 24/7', 'emerald');
-          const dt = latestJson.data_time || latestJson.timestamp;
-          const dtTxt = dt ? new Date(dt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-          const ageMin = dt ? Math.round((Date.now() - new Date(dt).getTime()) / 60000) : null;
-          const mod = latestJson.groups && latestJson.groups.module;
-          const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
-          statusEl.textContent = (isLive ? 'Na żywo z pompy: ' : 'Ostatni zapis z chmury: ') + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt;
-          statusEl.className = (latestJson.fresh === false || (ageMin !== null && ageMin > 45)) ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
-          const lbl = document.getElementById('liveLabel');
-          if (lbl && dt) lbl.textContent = `${isLive ? 'NA ŻYWO' : 'POMPA'} ${new Date(dt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+    // src: 'live' (pompa odpytana teraz), 'cloud' (ostatni zapis loggera), 'saved' (zapamiętane w tej przeglądarce)
+    function setCloudStatus(latestJson, src, state) {
+      const statusEl = document.getElementById('cloudStatusText');
+      const dtMs = dataTimeMs(latestJson);
+      const dtTxt = dtMs ? new Date(dtMs).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+      const ageMin = dtMs ? Math.round((Date.now() - dtMs) / 60000) : null;
+      const old = latestJson.fresh === false || (ageMin !== null && ageMin > 45);
+      const mod = latestJson.groups && latestJson.groups.module;
+      const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
+      const head = src === 'live' ? 'Na żywo z pompy: ' : src === 'cloud' ? 'Ostatni zapis z chmury: ' : 'Zapamiętane z ostatniego otwarcia: ';
+      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : '';
+      statusEl.textContent = head + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt + tail;
+      statusEl.className = old ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
+      setBadge(src === 'live' ? 'NA ŻYWO' : src === 'cloud' ? 'CHMURA 24/7' : 'ZAPAMIĘTANE', old ? 'orange' : src === 'saved' ? 'sky' : 'emerald');
+      const lbl = document.getElementById('liveLabel');
+      if (lbl && dtMs) lbl.textContent = `${src === 'live' ? 'NA ŻYWO' : 'POMPA'} ${new Date(dtMs).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}${state === 'pending' ? ' ⟳' : ''}`;
+    }
+
+    function showLatest(latestJson, src, state) {
+      if (demoMode) {   // odpowiedź przyszła po wybraniu presetu: zapamiętaj, ale nie nadpisuj ekranu
+        lastShown = { json: latestJson, src };
+        return;
+      }
+      if (simTimer) toggleSimulation();
+      currentData = {};
+      renderDashboard(latestJson);
+      lastShown = { json: latestJson, src };
+      setCloudStatus(latestJson, src, state || '');
+      if (src !== 'saved') {
+        try { localStorage.setItem(LAST_KEY, JSON.stringify({ json: latestJson, src })); } catch (e) {}
+      }
+    }
+
+    // po otwarciu panelu: od razu to, co ta przeglądarka widziała ostatnio (z godziną odczytu)
+    function showSaved() {
+      try {
+        const s = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+        if (s && s.json && typeof s.json === 'object' && dataTimeMs(s.json)) showLatest(s.json, 'saved', 'pending');
+      } catch (e) {}
+    }
+
+    // samo odświeżanie: gdy panel jest na ekranie i nie pokazuje presetu ani symulacji
+    function autoRefresh(minAgeMs) {
+      if (document.hidden || demoMode || refreshBusy) return;
+      if (Date.now() - lastRefreshAt < minAgeMs) return;
+      refreshFromCloud(false);
+      if (paramGroupsData && !writeTarget && !writePending) loadParamGroups(true, true);
+    }
+
+    function pickPreset(key) {
+      demoMode = true;
+      applyPreset(key);
     }
 
     function applyPreset(key) {
@@ -2474,6 +2786,7 @@ jobs:
         setBadge('PRESET', 'sky');
         showToast('Symulacja Live zatrzymana.');
       } else {
+        demoMode = true;
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
         setBadge('SYMULACJA', 'emerald');
         showToast('Symulacja Live aktywna (co 2s).');
@@ -2558,14 +2871,21 @@ jobs:
       if (window.innerWidth < 900) setMobileView('cards');
       fitScada();
       setTimeout(fitScada, 600);
-      // Cicha próba pobrania danych z chmury, jeśli hostowane na GitHub Pages
+      // Od razu dane zapamiętane z ostatniego otwarcia, potem ostatni zapis loggera i odczyt na żywo
+      showSaved();
       refreshFromCloud(false);
+      // powrót do panelu (karta, aplikacja na telefonie) i co 5 minut na ekranie: odśwież samo
+      document.addEventListener('visibilitychange', () => autoRefresh(RESUME_REFRESH_MS));
+      window.addEventListener('pageshow', (e) => { if (e.persisted) autoRefresh(RESUME_REFRESH_MS); });
+      setInterval(() => autoRefresh(AUTO_REFRESH_MS), 30000);
       document.getElementById('paramsSearch').addEventListener('input', renderParamGroups);
-      document.getElementById('btnParamsReload').addEventListener('click', () => loadParamGroups(true));
-      document.getElementById('wrParam').addEventListener('change', wrParamChanged);
+      document.getElementById('btnParamsReload').addEventListener('click', () => { loadParamGroups(true); loadWriteInfo(true); });
       document.getElementById('wrPrepare').addEventListener('click', wrPrepare);
+      document.getElementById('wrClose').addEventListener('click', () => { wrClose(); wrSetResult(''); });
       document.getElementById('wrSend').addEventListener('click', wrSend);
       document.getElementById('wrCancel').addEventListener('click', () => { writePending = null; document.getElementById('wrConfirm').classList.add('hidden'); });
+      document.getElementById('pinSave').addEventListener('click', pinSave);
+      ['wrValue', 'wrPin'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') wrPrepare(); }));
     });
   </script>
 </body>

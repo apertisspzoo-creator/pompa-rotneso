@@ -117,7 +117,10 @@ def decode_group(desc, vals, napisy, old_labels=None):
             unit = UNITS.get(t, "")
             opcje = None
         it = {"pid": e["pid"], "nazwa": label, "wartosc": value, "jedn": unit,
-              "min": mn, "max": mx, "raw": raw, "flaga": f, "typ": t}
+              "min": mn, "max": mx, "raw": raw, "flaga": f, "typ": t,
+              # surowy zakres z pompy (także dla list) i liczba miejsc po przecinku -
+              # panel używa ich przy zmianie parametru, serwer i tak sprawdza je na świeżo
+              "rmin": e["min"], "rmax": e["max"], "dec": dec if t < 0x20 else 0}
         if opcje:
             it["opcje"] = opcje
         if f & 0x04:
