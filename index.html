@@ -1767,8 +1767,13 @@ jobs:
         if (!r.ok || j.error) {
           wrSetResult('Nie zmieniono: ' + (j.error || ('HTTP ' + r.status)), 'text-rose-300');
         } else {
-          if (!j.zmiana) wrSetResult(j.parametr + ': bez zmian, pompa już ma ' + j.przed + '.', 'text-slate-300');
-          else wrSetResult((j.ok ? 'Zmieniono. ' : 'Wysłano, ale odczyt kontrolny się nie zgadza. ') + j.parametr + ': było ' + j.przed + ', teraz ' + j.po + '.', j.ok ? 'text-emerald-300' : 'text-amber-300');
+          // serwer nie zna nazw opcji z list, więc wartości opisuje panel (gdy ma tę pozycję na liście)
+          const g = paramGroupsData && paramGroupsData.grupy && paramGroupsData.grupy[p.k];
+          const it = g && g.pozycje && g.pozycje[p.idx];
+          const txt = (raw, fallback) => (it && it.pid === p.pid && typeof raw === 'number') ? rawToText(it, raw) : fallback;
+          const przed = txt(j.przed_raw, j.przed), po = txt(j.po_raw, j.po);
+          if (!j.zmiana) wrSetResult(j.parametr + ': bez zmian, pompa już ma ' + przed + '.', 'text-slate-300');
+          else wrSetResult((j.ok ? 'Zmieniono. ' : 'Wysłano, ale odczyt kontrolny się nie zgadza. ') + j.parametr + ': było ' + przed + ', teraz ' + po + '.', j.ok ? 'text-emerald-300' : 'text-amber-300');
           const nowRaw = typeof j.po_raw === 'number' ? j.po_raw : (j.ok ? p.raw : null);
           if (nowRaw !== null) storeOverride(p.k, p.idx, p.pid, nowRaw);
           document.getElementById('wrForm').classList.add('hidden');

@@ -435,9 +435,10 @@ async function liveReading(env) {
 // przed zapisem). Grupa 06 jest w aplikacji ukryta, dla 0e nie mamy zapytania.
 const GRUPY_ODCZYT = [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d];
 // Grupy odblokowane do zapisu (decyzja właściciela). Zmienna ZAPIS_GRUPY może tę listę zmienić.
-// Domyślnie tylko 00 "Parametry" (menu użytkownika: zadane, krzywe, dezynfekcja). Grupa 01
-// "Parametry systemu" ma m.in. typ czynnika i model jednostki, dlatego nie jest tu domyślnie.
-const GRUPY_ZAPIS_DOMYSLNE = ["00"];
+// Decyzja z 22.12.2026: wszystko poza ochronami, sprężarką i rozmrażaniem. Tylko do odczytu
+// zostają: 02 Ustawienia kompresora, 07 Ustawienia rozmrażania, 09 Ustawienia ochrony oraz
+// 08 Antifreeze & KON (ochrona przed zamarzaniem).
+const GRUPY_ZAPIS_DOMYSLNE = ["00", "01", "03", "04", "05", "0a", "0b", "0c", "0d"];
 // Dodatkowe, węższe granice panelu dla dwóch nastaw (decyzja z 20.12.2026).
 const LIMITY_PANELU = {
   "00/2": { pid: 0x019d, min: 25, max: 45 },   // Zadana temp. grzania (CO)
