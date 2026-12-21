@@ -3966,7 +3966,7 @@
   },
   "09": {
    "tytul": "Ustawienia ochrony",
-   "czas": "2026-12-21T20:16:04Z",
+   "czas": "2026-12-21T23:31:26Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -3978,7 +3978,10 @@
      "max": 30,
      "raw": 6,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 0,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 844,
@@ -3989,7 +3992,10 @@
      "max": 30,
      "raw": 15,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 0,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 845,
@@ -4000,7 +4006,10 @@
      "max": 30,
      "raw": 3,
      "flaga": 48,
-     "typ": 14
+     "typ": 14,
+     "rmin": 0,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 846,
@@ -4011,7 +4020,10 @@
      "max": 360,
      "raw": 60,
      "flaga": 48,
-     "typ": 14
+     "typ": 14,
+     "rmin": 0,
+     "rmax": 360,
+     "dec": 0
     },
     {
      "pid": 847,
@@ -4022,7 +4034,10 @@
      "max": 600,
      "raw": 180,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 10,
+     "rmax": 600,
+     "dec": 0
     },
     {
      "pid": 848,
@@ -4033,7 +4048,10 @@
      "max": 255,
      "raw": 90,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 0,
+     "rmax": 255,
+     "dec": 0
     },
     {
      "pid": 849,
@@ -4044,7 +4062,10 @@
      "max": 30,
      "raw": 10,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 1,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 850,
@@ -4055,7 +4076,10 @@
      "max": 120,
      "raw": 30,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 3,
+     "rmax": 120,
+     "dec": 0
     },
     {
      "pid": 851,
@@ -4066,7 +4090,10 @@
      "max": 30,
      "raw": 5,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 1,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 852,
@@ -4077,7 +4104,10 @@
      "max": 30,
      "raw": 4,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -20,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 853,
@@ -4088,7 +4118,10 @@
      "max": 100,
      "raw": 68,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 854,
@@ -4100,6 +4133,9 @@
      "raw": -10,
      "flaga": 52,
      "typ": 1,
+     "rmin": -50,
+     "rmax": 50,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -4111,7 +4147,10 @@
      "max": 50,
      "raw": 2,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 50,
+     "dec": 0
     },
     {
      "pid": 856,
@@ -4122,7 +4161,10 @@
      "max": 999,
      "raw": 60,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 0,
+     "rmax": 999,
+     "dec": 0
     },
     {
      "pid": 857,
@@ -4134,6 +4176,9 @@
      "raw": 0,
      "flaga": 48,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -4149,6 +4194,9 @@
      "raw": 90,
      "flaga": 52,
      "typ": 6,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -4161,6 +4209,9 @@
      "raw": 120,
      "flaga": 52,
      "typ": 15,
+     "rmin": 5,
+     "rmax": 300,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -4172,7 +4223,10 @@
      "max": 50,
      "raw": 15,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 50,
+     "dec": 0
     },
     {
      "pid": 861,
@@ -4183,7 +4237,10 @@
      "max": 50,
      "raw": -4,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -30,
+     "rmax": 50,
+     "dec": 0
     },
     {
      "pid": 862,
@@ -4194,7 +4251,10 @@
      "max": 150,
      "raw": 115,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 80,
+     "rmax": 150,
+     "dec": 0
     },
     {
      "pid": 863,
@@ -4205,7 +4265,10 @@
      "max": 50,
      "raw": 15,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 50,
+     "dec": 0
     },
     {
      "pid": 864,
@@ -4216,7 +4279,10 @@
      "max": 50,
      "raw": 0,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -30,
+     "rmax": 50,
+     "dec": 0
     },
     {
      "pid": 865,
@@ -4227,7 +4293,10 @@
      "max": 999,
      "raw": 80,
      "flaga": 48,
-     "typ": 9
+     "typ": 9,
+     "rmin": 0,
+     "rmax": 999,
+     "dec": 0
     },
     {
      "pid": 866,
@@ -4238,7 +4307,10 @@
      "max": 99,
      "raw": 60,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 0,
+     "rmax": 99,
+     "dec": 0
     },
     {
      "pid": 867,
@@ -4250,6 +4322,9 @@
      "raw": 1,
      "flaga": 48,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -4264,7 +4339,10 @@
      "max": 100,
      "raw": 60,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 869,
@@ -4275,7 +4353,10 @@
      "max": 100,
      "raw": 60,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 870,
@@ -4286,7 +4367,10 @@
      "max": 100,
      "raw": 60,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 871,
@@ -4297,7 +4381,10 @@
      "max": 100,
      "raw": 60,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 872,
@@ -4308,7 +4395,10 @@
      "max": 100,
      "raw": 55,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 873,
@@ -4319,7 +4409,10 @@
      "max": 45,
      "raw": 35,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 20,
+     "rmax": 45,
+     "dec": 0
     },
     {
      "pid": 874,
@@ -4330,7 +4423,10 @@
      "max": 60,
      "raw": -35,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -60,
+     "rmax": 60,
+     "dec": 0
     },
     {
      "pid": 875,
@@ -4341,7 +4437,10 @@
      "max": 10.0,
      "raw": 61,
      "flaga": 49,
-     "typ": 5
+     "typ": 5,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 1
     },
     {
      "pid": 876,
@@ -4352,7 +4451,10 @@
      "max": 10.0,
      "raw": 5,
      "flaga": 49,
-     "typ": 5
+     "typ": 5,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 1
     },
     {
      "pid": 877,
@@ -4363,7 +4465,10 @@
      "max": 46.0,
      "raw": 415,
      "flaga": 49,
-     "typ": 5
+     "typ": 5,
+     "rmin": 0,
+     "rmax": 460,
+     "dec": 1
     },
     {
      "pid": 878,
@@ -4374,7 +4479,10 @@
      "max": 46.0,
      "raw": 450,
      "flaga": 49,
-     "typ": 5
+     "typ": 5,
+     "rmin": 0,
+     "rmax": 460,
+     "dec": 1
     },
     {
      "pid": 879,
@@ -4385,7 +4493,10 @@
      "max": 10.0,
      "raw": 3,
      "flaga": 49,
-     "typ": 5
+     "typ": 5,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 1
     },
     {
      "pid": 880,
@@ -4396,7 +4507,10 @@
      "max": 10.0,
      "raw": 15,
      "flaga": 49,
-     "typ": 5
+     "typ": 5,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 1
     },
     {
      "pid": 881,
@@ -4407,7 +4521,10 @@
      "max": 60,
      "raw": 0,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -60,
+     "rmax": 60,
+     "dec": 0
     },
     {
      "pid": 882,
@@ -4418,7 +4535,10 @@
      "max": 9999,
      "raw": 300,
      "flaga": 48,
-     "typ": 15
+     "typ": 15,
+     "rmin": 0,
+     "rmax": 9999,
+     "dec": 0
     },
     {
      "pid": 883,
@@ -4430,6 +4550,9 @@
      "raw": 1,
      "flaga": 48,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -4444,7 +4567,10 @@
      "max": 100,
      "raw": 5,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 885,
@@ -4456,6 +4582,9 @@
      "raw": 1,
      "flaga": 52,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -4472,6 +4601,9 @@
      "raw": 0,
      "flaga": 48,
      "typ": 76,
+     "rmin": 0,
+     "rmax": 2,
+     "dec": 0,
      "opcje": [
       "PART",
       "ALL",
@@ -7195,12 +7327,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797894955684,
-  "grupa": "08",
-  "sesja": "9e900c",
-  "wyslano": "01 9e 90 0c 03 00 00 08",
+  "t": 1797895881194,
+  "grupa": "09",
+  "sesja": "b4acfb",
+  "wyslano": "01 b4 ac fb 03 00 00 09",
   "send_ok": true,
-  "blokow": 3
+  "blokow": 6
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
