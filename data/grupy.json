@@ -2,7 +2,7 @@
  "grupy": {
   "00": {
    "tytul": "Parametry",
-   "czas": "2026-12-21T21:31:01Z",
+   "czas": "2026-12-22T00:46:25Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -15,6 +15,9 @@
      "raw": 2,
      "flaga": 8,
      "typ": 32,
+     "rmin": 2,
+     "rmax": 2,
+     "dec": 0,
      "opcje": [
       "BAK",
       "CHŁO",
@@ -31,29 +34,38 @@
      "max": 20,
      "raw": 7,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 5,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 413,
      "nazwa": "Zadana temp. grzania",
-     "wartosc": 30,
+     "wartosc": 29,
      "jedn": "°C",
      "min": 25,
      "max": 65,
-     "raw": 30,
+     "raw": 29,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 25,
+     "rmax": 65,
+     "dec": 0
     },
     {
      "pid": 414,
      "nazwa": "Zadana temp. CWU",
-     "wartosc": 48,
+     "wartosc": 45,
      "jedn": "°C",
      "min": 20,
      "max": 60,
-     "raw": 48,
+     "raw": 45,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 20,
+     "rmax": 60,
+     "dec": 0
     },
     {
      "pid": 415,
@@ -64,18 +76,24 @@
      "max": 30,
      "raw": 26,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 16,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 416,
      "nazwa": "Zadana temp. pokojowa ogrz.",
-     "wartosc": 22,
+     "wartosc": 21,
      "jedn": "°C",
      "min": 16,
      "max": 30,
-     "raw": 22,
+     "raw": 21,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 16,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 417,
@@ -87,6 +105,9 @@
      "raw": 5,
      "flaga": 4,
      "typ": 1,
+     "rmin": -15,
+     "rmax": 35,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -99,6 +120,9 @@
      "raw": 16,
      "flaga": 4,
      "typ": 1,
+     "rmin": 16,
+     "rmax": 30,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -110,7 +134,10 @@
      "max": 60,
      "raw": 35,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 25,
+     "rmax": 60,
+     "dec": 0
     },
     {
      "pid": 420,
@@ -121,7 +148,10 @@
      "max": 30,
      "raw": 20,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 16,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 421,
@@ -133,6 +163,9 @@
      "raw": 3,
      "flaga": 0,
      "typ": 51,
+     "rmin": 0,
+     "rmax": 3,
+     "dec": 0,
      "opcje": [
       "STANDARD",
       "TURBO",
@@ -150,6 +183,9 @@
      "raw": 0,
      "flaga": 4,
      "typ": 60,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "POZIOM.I",
       "POZIOM.II"
@@ -166,6 +202,9 @@
      "raw": 0,
      "flaga": 8,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -180,7 +219,10 @@
      "max": 70,
      "raw": 65,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 60,
+     "rmax": 70,
+     "dec": 0
     },
     {
      "pid": 425,
@@ -191,7 +233,10 @@
      "max": 300,
      "raw": 210,
      "flaga": 0,
-     "typ": 14
+     "typ": 14,
+     "rmin": 90,
+     "rmax": 300,
+     "dec": 0
     },
     {
      "pid": 426,
@@ -202,7 +247,10 @@
      "max": 60,
      "raw": 15,
      "flaga": 0,
-     "typ": 14
+     "typ": 14,
+     "rmin": 5,
+     "rmax": 60,
+     "dec": 0
     },
     {
      "pid": 427,
@@ -214,6 +262,9 @@
      "raw": 0,
      "flaga": 4,
      "typ": 0,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -226,6 +277,9 @@
      "raw": 30,
      "flaga": 4,
      "typ": 1,
+     "rmin": 0,
+     "rmax": 85,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -238,6 +292,9 @@
      "raw": 17,
      "flaga": 4,
      "typ": 1,
+     "rmin": -15,
+     "rmax": 35,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -250,6 +307,9 @@
      "raw": 20,
      "flaga": 4,
      "typ": 13,
+     "rmin": 0,
+     "rmax": 23,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -262,6 +322,9 @@
      "raw": 0,
      "flaga": 4,
      "typ": 14,
+     "rmin": 0,
+     "rmax": 59,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -274,6 +337,9 @@
      "raw": 5,
      "flaga": 4,
      "typ": 13,
+     "rmin": 0,
+     "rmax": 23,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -286,6 +352,9 @@
      "raw": 0,
      "flaga": 4,
      "typ": 14,
+     "rmin": 0,
+     "rmax": 59,
+     "dec": 0,
      "niedostepny": true
     },
     {
@@ -298,6 +367,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -314,6 +386,9 @@
      "raw": 2,
      "flaga": 4,
      "typ": 65,
+     "rmin": 0,
+     "rmax": 3,
+     "dec": 0,
      "opcje": [
       "BAK1",
       "BAK2",
@@ -332,6 +407,9 @@
      "raw": 0,
      "flaga": 0,
      "typ": 67,
+     "rmin": 0,
+     "rmax": 17,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "KRZYWA#1.L",
@@ -363,6 +441,9 @@
      "raw": 0,
      "flaga": 0,
      "typ": 67,
+     "rmin": 0,
+     "rmax": 17,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "KRZYWA#1.L",
@@ -394,6 +475,9 @@
      "raw": 0,
      "flaga": 0,
      "typ": 67,
+     "rmin": 0,
+     "rmax": 17,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "KRZYWA#1.L",
@@ -425,6 +509,9 @@
      "raw": 0,
      "flaga": 0,
      "typ": 67,
+     "rmin": 0,
+     "rmax": 17,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "KRZYWA#1.L",
@@ -455,7 +542,10 @@
      "max": 46,
      "raw": 35,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": -5,
+     "rmax": 46,
+     "dec": 0
     },
     {
      "pid": 441,
@@ -466,7 +556,10 @@
      "max": 46,
      "raw": 25,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": -5,
+     "rmax": 46,
+     "dec": 0
     },
     {
      "pid": 442,
@@ -477,7 +570,10 @@
      "max": 25,
      "raw": 10,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 5,
+     "rmax": 25,
+     "dec": 0
     },
     {
      "pid": 443,
@@ -488,7 +584,10 @@
      "max": 25,
      "raw": 16,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 5,
+     "rmax": 25,
+     "dec": 0
     },
     {
      "pid": 444,
@@ -499,7 +598,10 @@
      "max": 35,
      "raw": 10,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": -25,
+     "rmax": 35,
+     "dec": 0
     },
     {
      "pid": 445,
@@ -510,7 +612,10 @@
      "max": 35,
      "raw": -15,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": -25,
+     "rmax": 35,
+     "dec": 0
     },
     {
      "pid": 446,
@@ -521,7 +626,10 @@
      "max": 65,
      "raw": 28,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 25,
+     "rmax": 65,
+     "dec": 0
     },
     {
      "pid": 447,
@@ -532,7 +640,10 @@
      "max": 65,
      "raw": 38,
      "flaga": 0,
-     "typ": 1
+     "typ": 1,
+     "rmin": 25,
+     "rmax": 65,
+     "dec": 0
     },
     {
      "pid": 448,
@@ -544,6 +655,9 @@
      "raw": 1,
      "flaga": 0,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -559,6 +673,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -575,6 +692,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -591,6 +711,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -607,6 +730,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -623,6 +749,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -639,6 +768,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -655,6 +787,9 @@
      "raw": 1,
      "flaga": 4,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -7864,10 +7999,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797899464900,
-  "grupa": "0d",
-  "sesja": "25dc1c",
-  "wyslano": "01 25 dc 1c 03 00 00 0d",
+  "t": 1797900376901,
+  "grupa": "00",
+  "sesja": "9c3e02",
+  "wyslano": "01 9c 3e 02 03 00 00 00",
   "send_ok": true,
   "blokow": 10
  },
