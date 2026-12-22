@@ -4706,7 +4706,7 @@
   },
   "08": {
    "tytul": "Antifreeze & KON",
-   "czas": "2026-12-21T23:15:58Z",
+   "czas": "2026-12-22T02:31:16Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -4718,7 +4718,10 @@
      "max": 100,
      "raw": 40,
      "flaga": 48,
-     "typ": 14
+     "typ": 14,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 796,
@@ -4729,7 +4732,10 @@
      "max": 100,
      "raw": 20,
      "flaga": 48,
-     "typ": 14
+     "typ": 14,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 797,
@@ -4740,7 +4746,10 @@
      "max": 20,
      "raw": 12,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -10,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 798,
@@ -4751,7 +4760,10 @@
      "max": 20,
      "raw": 10,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -10,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 799,
@@ -4762,7 +4774,10 @@
      "max": 20,
      "raw": 8,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -10,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 800,
@@ -4773,7 +4788,10 @@
      "max": 20,
      "raw": 12,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 5,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 801,
@@ -4784,7 +4802,10 @@
      "max": 40,
      "raw": 15,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 5,
+     "rmax": 40,
+     "dec": 0
     },
     {
      "pid": 802,
@@ -4795,7 +4816,10 @@
      "max": 20,
      "raw": 0,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -10,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 803,
@@ -4806,7 +4830,10 @@
      "max": 20,
      "raw": 4,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -10,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 804,
@@ -4817,7 +4844,10 @@
      "max": 10,
      "raw": 1,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 10,
+     "dec": 0
     },
     {
      "pid": 805,
@@ -4829,6 +4859,9 @@
      "raw": 1,
      "flaga": 48,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -4844,6 +4877,9 @@
      "raw": 1,
      "flaga": 16,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -4858,7 +4894,10 @@
      "max": 9999,
      "raw": 40,
      "flaga": 16,
-     "typ": 14
+     "typ": 14,
+     "rmin": 0,
+     "rmax": 9999,
+     "dec": 0
     },
     {
      "pid": 808,
@@ -4869,7 +4908,10 @@
      "max": 100,
      "raw": 10,
      "flaga": 16,
-     "typ": 14
+     "typ": 14,
+     "rmin": 3,
+     "rmax": 100,
+     "dec": 0
     }
    ]
   },
@@ -8773,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797905770166,
-  "grupa": "07",
-  "sesja": "244e27",
-  "wyslano": "01 24 4e 27 03 00 00 07",
+  "t": 1797906672666,
+  "grupa": "08",
+  "sesja": "06e104",
+  "wyslano": "01 06 e1 04 03 00 00 08",
   "send_ok": true,
-  "blokow": 6
+  "blokow": 3
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
