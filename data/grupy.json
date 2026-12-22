@@ -800,7 +800,7 @@
   },
   "01": {
    "tytul": "Parametry systemu",
-   "czas": "2026-12-22T17:31:22Z",
+   "czas": "2026-12-22T20:46:24Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797971490099,
-  "grupa": "00",
-  "sesja": "db4079",
-  "wyslano": "01 db 40 79 03 00 00 00",
+  "t": 1797972377767,
+  "grupa": "01",
+  "sesja": "cc2bb7",
+  "wyslano": "01 cc 2b b7 03 00 00 01",
   "send_ok": true,
-  "blokow": 10
+  "blokow": 7
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
