@@ -14,6 +14,8 @@
  "stan": {
   "ostatnie_t": 1797940833881,
   "braki": 0,
-  "ostatnia_odpowiedz_t": 1797940843508
+  "ostatnia_odpowiedz_t": 1797940843508,
+  "wstrzymane_do": 1797963407,
+  "powod": "brak odpowiedzi na status po zapytaniu o moduł"
  }
 }
