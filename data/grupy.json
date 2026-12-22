@@ -2936,7 +2936,7 @@
   },
   "04": {
    "tytul": "Ustawienia EEV",
-   "czas": "2026-12-21T22:30:57Z",
+   "czas": "2026-12-22T01:46:20Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -2949,6 +2949,9 @@
      "raw": 1,
      "flaga": 60,
      "typ": 40,
+     "rmin": 0,
+     "rmax": 2,
+     "dec": 0,
      "opcje": [
       "Nie używany",
       "Inhal przegrz",
@@ -2966,6 +2969,9 @@
      "raw": 0,
      "flaga": 56,
      "typ": 37,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "4P8B",
       "4P4B"
@@ -2981,6 +2987,9 @@
      "raw": 0,
      "flaga": 56,
      "typ": 38,
+     "rmin": 0,
+     "rmax": 6,
+     "dec": 0,
      "opcje": [
       "31PPS",
       "62PPS",
@@ -3000,7 +3009,10 @@
      "max": 9000,
      "raw": 480,
      "flaga": 56,
-     "typ": 16
+     "typ": 16,
+     "rmin": 20,
+     "rmax": 9000,
+     "dec": 0
     },
     {
      "pid": 607,
@@ -3011,7 +3023,10 @@
      "max": 20.0,
      "raw": 68,
      "flaga": 49,
-     "typ": 6
+     "typ": 6,
+     "rmin": 0,
+     "rmax": 200,
+     "dec": 1
     },
     {
      "pid": 608,
@@ -3022,7 +3037,10 @@
      "max": 100,
      "raw": 100,
      "flaga": 48,
-     "typ": 6
+     "typ": 6,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 609,
@@ -3033,7 +3051,10 @@
      "max": 30.0,
      "raw": -9,
      "flaga": 49,
-     "typ": 1
+     "typ": 1,
+     "rmin": -100,
+     "rmax": 300,
+     "dec": 1
     },
     {
      "pid": 610,
@@ -3045,6 +3066,9 @@
      "raw": 0,
      "flaga": 48,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -3059,7 +3083,10 @@
      "max": 480,
      "raw": 250,
      "flaga": 48,
-     "typ": 16
+     "typ": 16,
+     "rmin": 0,
+     "rmax": 480,
+     "dec": 0
     },
     {
      "pid": 612,
@@ -3070,7 +3097,10 @@
      "max": 30.0,
      "raw": 0,
      "flaga": 49,
-     "typ": 1
+     "typ": 1,
+     "rmin": -100,
+     "rmax": 300,
+     "dec": 1
     },
     {
      "pid": 613,
@@ -3082,6 +3112,9 @@
      "raw": 0,
      "flaga": 60,
      "typ": 41,
+     "rmin": 0,
+     "rmax": 4,
+     "dec": 0,
      "opcje": [
       "Nie używany",
       "EKO PID",
@@ -3101,6 +3134,9 @@
      "raw": 0,
      "flaga": 56,
      "typ": 37,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "4P8B",
       "4P4B"
@@ -3116,6 +3152,9 @@
      "raw": 0,
      "flaga": 56,
      "typ": 38,
+     "rmin": 0,
+     "rmax": 6,
+     "dec": 0,
      "opcje": [
       "31PPS",
       "62PPS",
@@ -3135,7 +3174,10 @@
      "max": 9000,
      "raw": 480,
      "flaga": 56,
-     "typ": 16
+     "typ": 16,
+     "rmin": 20,
+     "rmax": 9000,
+     "dec": 0
     },
     {
      "pid": 617,
@@ -3146,7 +3188,10 @@
      "max": 20.0,
      "raw": 60,
      "flaga": 49,
-     "typ": 6
+     "typ": 6,
+     "rmin": 0,
+     "rmax": 200,
+     "dec": 1
     },
     {
      "pid": 618,
@@ -3157,7 +3202,10 @@
      "max": 100,
      "raw": 100,
      "flaga": 48,
-     "typ": 6
+     "typ": 6,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 619,
@@ -3168,7 +3216,10 @@
      "max": 100.0,
      "raw": 120,
      "flaga": 49,
-     "typ": 6
+     "typ": 6,
+     "rmin": 0,
+     "rmax": 1000,
+     "dec": 1
     },
     {
      "pid": 620,
@@ -3180,6 +3231,9 @@
      "raw": 0,
      "flaga": 48,
      "typ": 33,
+     "rmin": 0,
+     "rmax": 1,
+     "dec": 0,
      "opcje": [
       "WYŁ.",
       "WŁ."
@@ -3194,7 +3248,10 @@
      "max": 480,
      "raw": 250,
      "flaga": 48,
-     "typ": 16
+     "typ": 16,
+     "rmin": 0,
+     "rmax": 480,
+     "dec": 0
     },
     {
      "pid": 622,
@@ -3205,7 +3262,10 @@
      "max": 100,
      "raw": 42,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 623,
@@ -3216,7 +3276,10 @@
      "max": 100,
      "raw": -18,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -100,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 624,
@@ -3227,7 +3290,10 @@
      "max": 500,
      "raw": 350,
      "flaga": 48,
-     "typ": 16
+     "typ": 16,
+     "rmin": 0,
+     "rmax": 500,
+     "dec": 0
     },
     {
      "pid": 625,
@@ -3238,7 +3304,10 @@
      "max": 500,
      "raw": 0,
      "flaga": 48,
-     "typ": 16
+     "typ": 16,
+     "rmin": 0,
+     "rmax": 500,
+     "dec": 0
     },
     {
      "pid": 626,
@@ -3249,7 +3318,10 @@
      "max": 20,
      "raw": 5,
      "flaga": 48,
-     "typ": 0
+     "typ": 0,
+     "rmin": 1,
+     "rmax": 20,
+     "dec": 0
     },
     {
      "pid": 627,
@@ -3260,7 +3332,10 @@
      "max": 100,
      "raw": 20,
      "flaga": 48,
-     "typ": 1
+     "typ": 1,
+     "rmin": -30,
+     "rmax": 100,
+     "dec": 0
     },
     {
      "pid": 628,
@@ -3271,7 +3346,10 @@
      "max": 80.0,
      "raw": 40,
      "flaga": 49,
-     "typ": 1
+     "typ": 1,
+     "rmin": -30,
+     "rmax": 800,
+     "dec": 1
     },
     {
      "pid": 629,
@@ -3282,7 +3360,10 @@
      "max": 80.0,
      "raw": 40,
      "flaga": 49,
-     "typ": 1
+     "typ": 1,
+     "rmin": -30,
+     "rmax": 800,
+     "dec": 1
     },
     {
      "pid": 630,
@@ -3293,7 +3374,10 @@
      "max": 80.0,
      "raw": 40,
      "flaga": 49,
-     "typ": 1
+     "typ": 1,
+     "rmin": -30,
+     "rmax": 800,
+     "dec": 1
     },
     {
      "pid": 631,
@@ -3304,7 +3388,10 @@
      "max": 30,
      "raw": 4,
      "flaga": 48,
-     "typ": 8
+     "typ": 8,
+     "rmin": 0,
+     "rmax": 30,
+     "dec": 0
     },
     {
      "pid": 632,
@@ -3315,7 +3402,10 @@
      "max": 10.0,
      "raw": 0,
      "flaga": 49,
-     "typ": 0
+     "typ": 0,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 1
     },
     {
      "pid": 633,
@@ -3326,7 +3416,10 @@
      "max": 10.0,
      "raw": 0,
      "flaga": 49,
-     "typ": 0
+     "typ": 0,
+     "rmin": 0,
+     "rmax": 100,
+     "dec": 1
     },
     {
      "pid": 634,
@@ -3338,6 +3431,9 @@
      "raw": 0,
      "flaga": 52,
      "typ": 1,
+     "rmin": -100,
+     "rmax": 100,
+     "dec": 0,
      "niedostepny": true
     }
    ]
@@ -8413,12 +8509,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797903070998,
-  "grupa": "03",
-  "sesja": "62b3ca",
-  "wyslano": "01 62 b3 ca 03 00 00 03",
+  "t": 1797903974079,
+  "grupa": "04",
+  "sesja": "e299db",
+  "wyslano": "01 e2 99 db 03 00 00 04",
   "send_ok": true,
-  "blokow": 7
+  "blokow": 5
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
