@@ -2732,14 +2732,25 @@ jobs:
       const ageMin = dtMs ? Math.round((Date.now() - dtMs) / 60000) : null;
       const old = latestJson.fresh === false || (ageMin !== null && ageMin > 45);
       const mod = latestJson.groups && latestJson.groups.module;
+      // sprężarka, wentylator, zasilanie, powrót i przepływ to dane modułu: gdy są starsze
+      // niż status, nie wolno ich podpisać jako „na żywo” ani liczyć z nich stanu pracy
+      const modMs = mod && mod.time ? new Date(mod.time).getTime() : 0;
+      const modOld = !!mod && !mod.fresh && (!modMs || dtMs - modMs > 2 * 60000);
+      const modHM = modMs ? new Date(modMs).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
       const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
       const head = src === 'live' ? 'Na żywo z pompy: ' : src === 'cloud' ? 'Ostatni zapis z chmury: ' : 'Zapamiętane z ostatniego otwarcia: ';
       const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : '';
       statusEl.textContent = head + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt + tail;
-      statusEl.className = old ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
-      setBadge(src === 'live' ? 'NA ŻYWO' : src === 'cloud' ? 'CHMURA 24/7' : 'ZAPAMIĘTANE', old ? 'orange' : src === 'saved' ? 'sky' : 'emerald');
+      statusEl.className = old || modOld ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
+      setBadge(src === 'live' ? 'NA ŻYWO' : src === 'cloud' ? 'CHMURA 24/7' : 'ZAPAMIĘTANE', old || modOld ? 'orange' : src === 'saved' ? 'sky' : 'emerald');
       const lbl = document.getElementById('liveLabel');
       if (lbl && dtMs) lbl.textContent = `${src === 'live' ? 'NA ŻYWO' : 'POMPA'} ${new Date(dtMs).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}${state === 'pending' ? ' ⟳' : ''}`;
+      if (modOld) {
+        if (lbl) lbl.textContent = (modHM ? `SPRĘŻARKA Z ${modHM}` : 'BRAK DANYCH SPRĘŻARKI') + (state === 'pending' ? ' ⟳' : '');
+        const st = document.getElementById('kpiStatus');
+        st.textContent = 'NIEZNANY'; st.className = 'text-xl font-bold text-orange-400';
+        document.getElementById('kpiStatusSub').textContent = modHM ? `dane sprężarki z ${modHM}` : 'brak danych sprężarki';
+      }
     }
 
     function showLatest(latestJson, src, state) {
