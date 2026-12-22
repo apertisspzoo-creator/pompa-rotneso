@@ -17,9 +17,12 @@ wysyłamy.
 
 To zapytanie tylko czyta dane. Niczego w pompie nie zmienia.
 
-Bezpiecznik: jeżeli po naszym zapytaniu pompa przestanie odpowiadać na zwykłe
-zapytanie o status albo 3 razy z rzędu nie odeśle wartości modułu, zapytania
-o moduł są wstrzymywane na 6 godzin.
+Bezpiecznik:
+- bez odpowiedzi na zwykłe zapytanie o status nie pytamy o moduł. Gdy status
+  wróci, pytamy znowu od razu (pojedynczy brak odpowiedzi zdarza się i nic nie
+  znaczy, a 6 h przerwy z 22.12.2026 zostawiło panel ze starymi danymi);
+- jeżeli status zniknie po naszym zapytaniu 3 razy w ciągu doby, przerwa 6 h;
+- jeżeli pompa 3 razy z rzędu nie odeśle wartości modułu, przerwa 1 h.
 """
 import os
 import json
@@ -30,7 +33,9 @@ from datetime import datetime, timezone
 
 DP = "mod_stat_data_00"
 PLIK = "data/modul.json"
-PAUZA_S = 6 * 3600            # wstrzymanie po kłopotach
+PAUZA_S = 6 * 3600            # wstrzymanie, gdy status znika po zapytaniach o moduł
+PAUZA_BRAKI_S = 3600          # wstrzymanie, gdy pompa nie odsyła wartości modułu
+MAX_BEZ_STATUSU = 3           # tyle razy w ciągu doby status może zniknąć po zapytaniu
 MAX_BRAKOW = 3                # tyle braków odpowiedzi z rzędu wstrzymuje zapytania
 CZEKAJ_S = 26                 # ile czekać na wartości modułu
 ODSTEP_STATUS_S = 20 * 60     # "poprzedni przebieg" przy ocenie braku statusu
@@ -133,17 +138,27 @@ def labels_complete(blocks, sess):
     return total is not None and got == set(range(total))
 
 
+POWOD_STARY = "brak odpowiedzi na status po zapytaniu o moduł"
+
+
 def gate(stan, status_ok, now=None):
     """Decyzja, czy wolno teraz wysłać zapytanie o moduł. Zwraca (tak/nie, powód)."""
     now = now or time.time()
+    if stan.get("powod") == POWOD_STARY:             # przerwa założona starą, za ostrą regułą
+        stan.pop("wstrzymane_do", None)
+        stan.pop("powod", None)
     if stan.get("wstrzymane_do", 0) > now:
         return False, "wstrzymane: " + str(stan.get("powod", ""))
     if not status_ok:
         last = stan.get("ostatnie_t", 0) / 1000
         if last and now - last < ODSTEP_STATUS_S:
-            stan["wstrzymane_do"] = int(now + PAUZA_S)
-            stan["powod"] = "brak odpowiedzi na status po zapytaniu o moduł"
-            return False, "wstrzymuję na 6 h: " + stan["powod"]
+            razy = [t for t in stan.get("bez_statusu", []) if now - t < 86400] + [int(now)]
+            stan["bez_statusu"] = razy
+            if len(razy) >= MAX_BEZ_STATUSU:
+                stan["wstrzymane_do"] = int(now + PAUZA_S)
+                stan["powod"] = f"{len(razy)} razy w ciągu doby brak statusu po zapytaniu o moduł"
+                stan["bez_statusu"] = []
+                return False, "wstrzymuję na 6 h: " + stan["powod"]
         return False, "pompa nie odpowiedziała na zapytanie o status"
     return True, ""
 
@@ -207,7 +222,7 @@ def run(cloud, device_id, status_ok, poll, log=print):
         else:
             stan["braki"] = int(stan.get("braki", 0)) + 1
             if stan["braki"] >= MAX_BRAKOW:
-                stan["wstrzymane_do"] = int(time.time() + PAUZA_S)
+                stan["wstrzymane_do"] = int(time.time() + PAUZA_BRAKI_S)
                 stan["powod"] = f"{stan['braki']} razy z rzędu brak wartości modułu"
                 stan["braki"] = 0
         log(f"moduł: sesja {sess.hex()} wysłano={sent} wartości={got} opisy={info['opisy']}")
