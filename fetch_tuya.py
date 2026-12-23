@@ -30,7 +30,7 @@ QUERY_DP = "sys_sta_cmd"          # "System status transmission command"
 QUERIES = [(0x08, 0x00, 0x00)]     # status systemu - to samo zapytanie co aplikacja
 # Dane modułu (TWW1, TD, sprężarka, falownik...) pompa wysyła po zapytaniu, które
 # aplikacja wysyła przy otwarciu zakładki "00#moduł". Od 21.12.2026 logger wysyła
-# to samo zapytanie sam (modul.py), więc dane modułu są świeże co 15 minut.
+# to samo zapytanie sam (modul.py), więc dane modułu są świeże przy każdym zapisie (co 10-15 minut).
 RAW_LEN = 244                     # długość bloków raw tej pompy
 WAIT_S = 30                       # ile czekać na odpowiedź pompy (s)
 
@@ -257,7 +257,8 @@ for (code, v), t in seen_blocks.items():
     collected.append((t, code, b64(v)))
 
 try:
-    start = int((time.time() - 3 * 3600) * 1000)
+    # okno 2 h: przy zapisie co 10 minut 3 h dawałyby ok. 550 wpisów, tuż pod limitem 600
+    start = int((time.time() - 2 * 3600) * 1000)
     codes = ",".join(f"mod_stat_data_{i:02d}" for i in range(16))
     logs = cloud.getdevicelog(DEVICE_ID, start=start, evtype=7, size=600,
                               params={"codes": codes})
@@ -577,7 +578,7 @@ history = [h for h in history if "ts" in h]
 if params:
     history.append({"ts": data_time or now_iso, "fresh": entry["fresh"],
                     **{k: vals[k] for k in KEYS}})
-history = history[-2880:]
+history = history[-4320:]   # 30 dni przy zapisie co 10 minut
 with open(hist_path, "w", encoding="utf-8") as f:
     json.dump(history, f, ensure_ascii=False, indent=1)
 
