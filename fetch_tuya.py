@@ -42,6 +42,43 @@ debug = {"timestamp": now_iso, "query": [], "errors": []}
 cloud = tinytuya.Cloud(apiRegion=REGION, apiKey=ACCESS_ID,
                        apiSecret=ACCESS_SECRET, apiDeviceID=DEVICE_ID)
 
+# Licznik wywołań API Tuya w tym przebiegu (plan próbny ma miesięczny limit).
+api_calls = {"n": 0}
+try:
+    _tuya_orig = cloud._tuyaplatform
+
+    def _tuya_counted(*a, **kw):
+        api_calls["n"] += 1
+        return _tuya_orig(*a, **kw)
+
+    cloud._tuyaplatform = _tuya_counted
+except Exception:  # noqa - licznik jest tylko pomocniczy
+    pass
+
+# Diagnostyka (historie poleceń i raportów z dziennika Tuya) nie zmienia odczytów pompy,
+# a kosztuje ok. 20 wywołań API. Dlatego czytamy ją najwyżej raz na godzinę; w pozostałych
+# przebiegach zostaje poprzednia. Wymuszenie: zmienna LOGGER_DIAG=1.
+DIAG_ODSTEP_S = 55 * 60
+DIAG_KEYS = ("publish_3h", "func_hist", "zone1_info_hist", "other_24h", "param_cmd_hist")
+prev_debug = {}
+try:
+    with open("data/raw_debug.json", "r", encoding="utf-8") as f:
+        prev_debug = json.load(f)
+except Exception:
+    prev_debug = {}
+_diag_t = prev_debug.get("diag_t") or 0
+DIAG = (os.environ.get("LOGGER_DIAG") == "1"
+        or not all(k in prev_debug for k in DIAG_KEYS)
+        or time.time() - _diag_t >= DIAG_ODSTEP_S)
+debug["diag"] = DIAG
+debug["diag_t"] = int(time.time()) if DIAG else _diag_t
+
+
+def diag_log(*a, **kw):
+    """getdevicelog tylko w przebiegu z diagnostyką; inaczej nic nie pobiera."""
+    return cloud.getdevicelog(*a, **kw) if DIAG else None
+
+
 
 # ---------------------------------------------------------------- dekodowanie
 def b64(v):
@@ -278,7 +315,7 @@ except Exception as e:  # noqa
 
 # historia poleceń (tylko publish) z 3 godzin - diagnostyka formatu zapytań aplikacji
 try:
-    pub = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 3 * 3600) * 1000), evtype=5, size=100)
+    pub = diag_log(DEVICE_ID, start=int((time.time() - 3 * 3600) * 1000), evtype=5, size=100)
     pl = ((pub or {}).get("result") or {}).get("logs") or []
     debug["publish_3h"] = sorted([{"t": e.get("event_time", 0), "code": e.get("code"),
                                    "from": e.get("event_from"),
@@ -306,7 +343,7 @@ for code in ("dhw_func_cmd", "zone1_func_cmd"):
 func_hist = []   # wszystkie wpisy z logów - do rozpoznania bajtu trybu obszaru 1
 try:
     for ev in (7, 5):
-        fl = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 7 * 86400) * 1000),
+        fl = diag_log(DEVICE_ID, start=int((time.time() - 7 * 86400) * 1000),
                                 evtype=ev, size=100,
                                 params={"codes": "dhw_func_cmd,zone1_func_cmd"})
         for e in ((fl or {}).get("result") or {}).get("logs") or []:
@@ -318,6 +355,14 @@ try:
                     func_dp[code] = (t, b, f"log{ev}")
 except Exception as e:  # noqa
     debug["errors"].append(f"func log: {e}")
+if not DIAG:
+    # bez diagnostyki: ostatnie znane polecenia z poprzedniego przebiegu (stan z chmury ma pierwszeństwo)
+    for code, v in (prev_debug.get("func_dp") or {}).items():
+        try:
+            if code not in func_dp and v.get("src") != "status":
+                func_dp[code] = (v["t"], bytes.fromhex(v["hex"].replace(" ", "")), v["src"])
+        except Exception:  # noqa
+            pass
 debug["func_dp"] = {k: {"t": t, "hex": b.hex(" "), "src": src} for k, (t, b, src) in func_dp.items()}
 debug["func_hist"] = sorted(func_hist, key=lambda x: x["t"])[-60:]
 
@@ -354,7 +399,7 @@ try:
     variants = {}
     for day in range(7):
         end = int((time.time() - day * 86400) * 1000)
-        hl = cloud.getdevicelog(DEVICE_ID, start=end - 86400 * 1000, end=end, evtype=7, size=100,
+        hl = diag_log(DEVICE_ID, start=end - 86400 * 1000, end=end, evtype=7, size=100,
                                 max_fetches=1, params={"codes": "zone1_func_info"})
         for e in ((hl or {}).get("result") or {}).get("logs") or []:
             if e.get("code") != "zone1_func_info":
@@ -388,7 +433,7 @@ debug["all_dp"] = {k: dp_short(v) for k, v in dp.items() if not k.startswith("mo
 try:
     other = []
     for ev in (7, 5):
-        ol = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - 24 * 3600) * 1000),
+        ol = diag_log(DEVICE_ID, start=int((time.time() - 24 * 3600) * 1000),
                                 evtype=ev, size=500)
         for e in ((ol or {}).get("result") or {}).get("logs") or []:
             code = e.get("code") or ""
@@ -408,7 +453,7 @@ try:
     # dwa okna: 7 dni (chmura oddaje wtedy najstarsze 100 wpisów) i ostatnie 6 godzin,
     # żeby nie zgubić świeżych zapytań z aplikacji
     for hours in (7 * 24, 6):
-        ph = cloud.getdevicelog(DEVICE_ID, start=int((time.time() - hours * 3600) * 1000),
+        ph = diag_log(DEVICE_ID, start=int((time.time() - hours * 3600) * 1000),
                                 evtype=5, size=300, params={"codes": "param_cmd"})
         for e in ((ph or {}).get("result") or {}).get("logs") or []:
             key = (e.get("event_time"), e.get("value"))
@@ -606,6 +651,10 @@ for s, d in by_session.items():
             for kk in ("tag", "val"):
                 if isinstance(e.get(kk), bytes):
                     e[kk] = e[kk].hex()
+if not DIAG:
+    for _k in DIAG_KEYS:
+        debug[_k] = prev_debug.get(_k)
+debug["api_calls"] = api_calls["n"]
 with open("data/raw_debug.json", "w", encoding="utf-8") as f:
     json.dump(debug, f, ensure_ascii=False, indent=1, default=str)
 
