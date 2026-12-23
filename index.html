@@ -772,6 +772,16 @@
         <p id="splitNote" class="text-[11px] text-slate-500">To szacunek z odczytów, a nie pomiar licznika.</p>
       </div>
 
+      <!-- Zestawienie: koszt dzień po dniu i sumy miesięcy (z data/dzienne.json) -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-100">Koszt dzień po dniu i za miesiąc</h2>
+          <p id="dailyInfo" class="text-[11px] text-slate-400">Ciepła woda i podłogówka osobno, za każdy dzień i każdy miesiąc.</p>
+        </div>
+        <div id="dailyCostsBody" class="space-y-4 text-xs text-slate-400">Wczytuję zestawienie…</div>
+        <p class="text-[11px] text-slate-500">Szacunek jak w karcie wyżej, bez grzałek. Dzień oznaczony „niepełny” ma ponad godzinę bez pewnych danych sprężarki albo przerwę w zapisie, więc jego kwoty są zaniżone.</p>
+      </div>
+
       <!-- 2 duże interaktywne wykresy SVG z tooltipem -->
       <div class="grid grid-cols-1 gap-4">
         <!-- Wykres A: Temperatury -->
@@ -2306,6 +2316,71 @@ jobs:
       document.getElementById('splitNote').textContent = `To szacunek z odczytów, a nie pomiar licznika: moc sprężarki z falownika plus stały dodatek 0,18 kW na osprzęt, bez grzałek. Odszranianie liczy się tam, gdzie akurat stoi zawór. Stawka ${fmt(tariff, 2)} zł/kWh, zmienisz ją w zakładce „Krzywa & Koszty”.`;
     }
 
+    // Zestawienie dzienne i miesięczne z pliku data/dzienne.json (zapisuje go logger).
+    let dailyCosts = null, dailyCostsAt = 0, dailyCostsBusy = false;
+    async function loadDailyCosts(force) {
+      if (dailyCostsBusy) return;
+      if (!force && dailyCosts && Date.now() - dailyCostsAt < 5 * 60000) { renderDailyCosts(); return; }
+      dailyCostsBusy = true;
+      try {
+        const res = await fetch('./data/dzienne.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const j = await res.json();
+          if (j && j.dni && typeof j.dni === 'object') { dailyCosts = j; dailyCostsAt = Date.now(); }
+        }
+      } catch (_) {}
+      dailyCostsBusy = false;
+      renderDailyCosts();
+    }
+    function renderDailyCosts() {
+      const body = document.getElementById('dailyCostsBody');
+      if (!body) return;
+      if (!dailyCosts) { body.textContent = 'Zestawienie pojawi się po najbliższym zapisie danych z pompy.'; return; }
+      const tariff = getTariff();
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
+      const zl = (kwh) => fmt(kwh * tariff, 2);
+      const months = {};
+      Object.keys(dailyCosts.dni).sort().reverse().forEach(day => {
+        const d = dailyCosts.dni[day];
+        const m = months[day.slice(0, 7)] || (months[day.slice(0, 7)] = { cwu: 0, co: 0, days: [], partial: 0 });
+        const hours = (d.cwu_h || 0) + (d.co_h || 0) + (d.postoj_h || 0) + (d.brak_h || 0);
+        const isToday = day === today;
+        const partial = !isToday && ((d.brak_h || 0) > 1 || hours < 22);
+        m.cwu += d.cwu_kwh || 0; m.co += d.co_kwh || 0;
+        if (partial) m.partial++;
+        m.days.push({ day, d, isToday, partial });
+      });
+      const monthName = (ym) => new Date(ym + '-15T12:00:00').toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
+      const dayName = (day) => new Date(day + 'T12:00:00').toLocaleDateString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      body.innerHTML = Object.keys(months).sort().reverse().map(ym => {
+        const m = months[ym];
+        const rows = m.days.map(x => `
+              <tr class="border-t border-[#1b2b3c]">
+                <td class="py-1.5 pr-2 text-slate-300 whitespace-nowrap">${dayName(x.day)}${x.isToday ? ' <span class="text-sky-300">(dziś, w toku)</span>' : ''}${x.partial ? ' <span class="text-amber-300">(niepełny)</span>' : ''}</td>
+                <td class="py-1.5 px-2 text-right text-red-300 whitespace-nowrap">${zl(x.d.cwu_kwh || 0)} zł<div class="text-[10px] text-slate-500">${fmt(x.d.cwu_kwh || 0, 1)} kWh</div></td>
+                <td class="py-1.5 px-2 text-right text-orange-300 whitespace-nowrap">${zl(x.d.co_kwh || 0)} zł<div class="text-[10px] text-slate-500">${fmt(x.d.co_kwh || 0, 1)} kWh</div></td>
+                <td class="py-1.5 pl-2 text-right text-slate-100 whitespace-nowrap">${zl((x.d.cwu_kwh || 0) + (x.d.co_kwh || 0))} zł</td>
+              </tr>`).join('');
+        return `
+          <div class="rounded-xl bg-[#070c12] border border-[#1b2b3c] p-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div class="text-sm font-bold text-slate-100 capitalize">${monthName(ym)}</div>
+              <div class="text-[11px] text-slate-400">${m.days.length} dni z danymi${m.partial ? `, w tym ${m.partial} niepełnych` : ''}</div>
+            </div>
+            <div class="mt-2 grid grid-cols-3 gap-2 font-mono-num">
+              <div><div class="text-[10px] uppercase text-red-300">Ciepła woda</div><div class="text-base font-bold text-red-400">${zl(m.cwu)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.cwu, 1)} kWh</div></div>
+              <div><div class="text-[10px] uppercase text-orange-300">Podłogówka</div><div class="text-base font-bold text-orange-400">${zl(m.co)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.co, 1)} kWh</div></div>
+              <div><div class="text-[10px] uppercase text-slate-300">Razem</div><div class="text-base font-bold text-slate-100">${zl(m.cwu + m.co)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.cwu + m.co, 1)} kWh</div></div>
+            </div>
+            <table class="mt-3 w-full text-[11px] font-mono-num">
+              <thead><tr class="text-[10px] uppercase text-slate-500"><th class="text-left font-semibold pb-1">Dzień</th><th class="text-right font-semibold pb-1 px-2">Woda</th><th class="text-right font-semibold pb-1 px-2">Podłoga</th><th class="text-right font-semibold pb-1 pl-2">Razem</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }).join('') || 'Brak zapisanych dni.';
+      document.getElementById('dailyInfo').textContent = `Ciepła woda i podłogówka osobno, za każdy dzień i każdy miesiąc. Stawka ${fmt(tariff, 2)} zł/kWh.`;
+    }
+
     function renderHistoryTab() {
       const data = getFilteredHistory();
       if (!data.length) return;
@@ -2363,6 +2438,7 @@ jobs:
       document.getElementById('histCwuCycles').textContent = cwuCycles;
       document.getElementById('histStandbyHrs').textContent = fmt(standbyHours, 1);
       try { renderHeatingSplit(data); } catch (e) { console.warn(e); }
+      try { loadDailyCosts(false); } catch (e) { console.warn(e); }
 
       // Render Dziennika Zdarzeń
       document.getElementById('eventsCountBadge').textContent = `${events.length} zdarzeń`;
