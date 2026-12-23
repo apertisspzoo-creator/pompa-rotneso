@@ -862,6 +862,58 @@
           </div>
         </div>
       </div>
+
+      <!-- Doradca zadanej CO: prognoza pogody + temperatura w salonie. Tylko podpowiada, nic nie wysyła do pompy. -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-100">Doradca zadanej CO (48 h)</h2>
+            <p class="text-[11px] text-slate-400">Prognoza pogody i temperatura w salonie. Tylko podpowiada, niczego nie wysyła do pompy.</p>
+          </div>
+          <span id="advBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-num font-semibold bg-slate-500/15 text-slate-300 border border-slate-500/30">brak prognozy</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] flex flex-col gap-2">
+            <div class="text-[11px] text-slate-400">Miejsce prognozy (zaokrąglane do 0,1°)</div>
+            <div class="flex items-center gap-2">
+              <input id="advLat" type="text" inputmode="decimal" autocomplete="off" placeholder="szer." oninput="onAdvisorInput()" class="w-16 px-2 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <input id="advLon" type="text" inputmode="decimal" autocomplete="off" placeholder="dł." oninput="onAdvisorInput()" class="w-16 px-2 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <button onclick="advisorLocate()" class="px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">Moja lokalizacja</button>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] flex flex-col gap-2">
+            <div class="text-[11px] text-slate-400">Chcę mieć w salonie</div>
+            <div class="flex items-center gap-2">
+              <input id="advTarget" type="text" inputmode="decimal" autocomplete="off" value="21,5" oninput="onAdvisorInput()" class="w-16 px-2 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <span class="text-slate-400">°C</span>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] flex flex-col gap-2">
+            <div class="text-[11px] text-slate-400">Termometr w salonie pokazuje</div>
+            <div class="flex items-center gap-2">
+              <input id="advRoom" type="text" inputmode="decimal" autocomplete="off" placeholder="np. 21,5" class="w-16 px-2 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <span class="text-slate-400">°C</span>
+              <button onclick="advisorSaveRoom()" class="px-2 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">Zapisz odczyt</button>
+            </div>
+            <div id="advRoomInfo" class="text-[11px] text-slate-500">Brak odczytu z salonu.</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[#070c12] border border-orange-500/30 flex flex-col gap-1">
+            <div class="text-[11px] text-orange-300">Podpowiedź zadanej CO</div>
+            <div id="advValue" class="text-xl font-bold font-mono-num text-orange-400">–</div>
+            <div id="advDiff" class="text-[11px] text-slate-400">–</div>
+          </div>
+        </div>
+
+        <div class="w-full overflow-hidden rounded-lg bg-[#070c12] border border-[#1b2b3c] p-2">
+          <svg id="chartAdvisor" viewBox="0 0 640 200" class="w-full h-auto block"></svg>
+        </div>
+        <div id="advText" class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-xs text-slate-300 leading-relaxed">Podaj miejsce prognozy albo kliknij „Moja lokalizacja”.</div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span id="advSource">Prognoza: Open-Meteo.</span>
+          <button onclick="advisorRefresh(true)" class="px-2 py-1 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-slate-300 font-semibold">Odśwież prognozę</button>
+        </div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
@@ -1432,7 +1484,7 @@ jobs:
 
       if (tabId === 'scada') fitScada();
       if (tabId === 'history') renderHistoryTab();
-      if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); }
+      if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); }
       if (tabId === 'params') loadParamGroups(false);
     }
@@ -2107,6 +2159,7 @@ jobs:
       document.getElementById('kpiStatusSub').textContent = `INVT.INFO: ${d.INVT_INFO}`;
 
       renderCurveChart();
+      renderAdvisor();
       updateCostCalculator(thermalPower, totalElec, cop);
       renderDiagnostics();
       evaluateBufferBalance();
@@ -2411,6 +2464,233 @@ jobs:
       html += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="#f97316" stroke="#070c12" stroke-width="2"/>`;
       svgC.innerHTML = html;
       document.getElementById('curvePointBadge').textContent = `TA: ${fmt(currentData.TA)}°C → ${fmt(currentData.SET_CO)}°C`;
+    }
+
+    // =========================================================================
+    // DORADCA ZADANEJ CO: prognoza Open-Meteo na 48 h + temperatura w salonie.
+    // Tylko liczy i pokazuje podpowiedź. Nie wysyła niczego do pompy.
+    // Ustawienia i odczyty z salonu są w localStorage tej przeglądarki.
+    // =========================================================================
+    const ADV_KEY = 'rotenso_doradca';
+    const ADV_ROOM_KEY = 'rotenso_doradca_salon';
+    const ADV_FC_KEY = 'rotenso_doradca_prognoza';
+    const ADV_FC_MAX_AGE_MS = 60 * 60 * 1000;      // prognozę pobieramy najwyżej raz na godzinę
+    const ADV_ROOM_MAX_AGE_MS = 12 * 60 * 60 * 1000; // starszy odczyt z salonu nie wpływa na podpowiedź
+    const ADV_ROOM_GAIN = 2;   // °C wody na 1 °C różnicy w salonie (przyjęte na start, do sprawdzenia w praktyce)
+    const ADV_ROOM_MAX = 3;    // największa poprawka z salonu, °C wody
+    let advForecast = null;    // { time: [ms], temp: [°C], fetched: ms, lat, lon }
+    let advBusy = false;
+
+    function advNum(raw, min, max) {
+      const txt = String(raw === null || raw === undefined ? '' : raw).trim().replace(',', '.');
+      if (txt === '') return null;
+      const v = Number(txt);
+      return (Number.isFinite(v) && v >= min && v <= max) ? v : null;
+    }
+    function advSettings() {
+      return {
+        lat: advNum(document.getElementById('advLat').value, -90, 90),
+        lon: advNum(document.getElementById('advLon').value, -180, 180),
+        target: advNum(document.getElementById('advTarget').value, 15, 28)
+      };
+    }
+    function advRoomLog() {
+      try { const a = JSON.parse(localStorage.getItem(ADV_ROOM_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function advLastRoom() {
+      const log = advRoomLog();
+      return log.length ? log[log.length - 1] : null;
+    }
+    function onAdvisorInput() {
+      const st = advSettings();
+      [['advLat', st.lat], ['advLon', st.lon], ['advTarget', st.target]].forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        el.classList.toggle('border-red-500', el.value.trim() !== '' && v === null);
+      });
+      try {
+        localStorage.setItem(ADV_KEY, JSON.stringify({
+          lat: st.lat !== null ? document.getElementById('advLat').value.trim() : null,
+          lon: st.lon !== null ? document.getElementById('advLon').value.trim() : null,
+          target: st.target !== null ? document.getElementById('advTarget').value.trim() : null
+        }));
+      } catch (e) {}
+      renderAdvisor();
+      if (st.lat !== null && st.lon !== null) advisorRefresh(false);
+    }
+    function loadAdvisor() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ADV_KEY) || 'null');
+        if (saved) {
+          if (advNum(saved.lat, -90, 90) !== null) document.getElementById('advLat').value = saved.lat;
+          if (advNum(saved.lon, -180, 180) !== null) document.getElementById('advLon').value = saved.lon;
+          if (advNum(saved.target, 15, 28) !== null) document.getElementById('advTarget').value = saved.target;
+        }
+        const fc = JSON.parse(localStorage.getItem(ADV_FC_KEY) || 'null');
+        if (fc && Array.isArray(fc.time) && Array.isArray(fc.temp) && fc.time.length === fc.temp.length) advForecast = fc;
+      } catch (e) {}
+    }
+    function advisorLocate() {
+      if (!navigator.geolocation) { showToast('Ta przeglądarka nie podaje lokalizacji. Wpisz szerokość i długość ręcznie.'); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('advLat').value = pos.coords.latitude.toFixed(1).replace('.', ',');
+        document.getElementById('advLon').value = pos.coords.longitude.toFixed(1).replace('.', ',');
+        onAdvisorInput();
+      }, () => showToast('Nie udało się pobrać lokalizacji. Wpisz szerokość i długość ręcznie.'), { maximumAge: 3600000, timeout: 15000 });
+    }
+    function advisorSaveRoom() {
+      const el = document.getElementById('advRoom');
+      const v = advNum(el.value, 5, 35);
+      el.classList.toggle('border-red-500', v === null);
+      if (v === null) { showToast('Wpisz temperaturę z salonu, na przykład 21,5.'); return; }
+      const d = currentData || {};
+      const ta = typeof d.TA_SYS === 'number' ? d.TA_SYS : (typeof d.TA === 'number' ? d.TA : null);
+      const log = advRoomLog();
+      log.push({ ts: Date.now(), room: v, ta: ta, set: typeof d.SET_CO === 'number' ? d.SET_CO : null });
+      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log.slice(-300))); } catch (e) {}
+      el.value = '';
+      renderAdvisor();
+      showToast('Zapisano odczyt z salonu.');
+    }
+    async function advisorRefresh(force) {
+      const st = advSettings();
+      if (st.lat === null || st.lon === null) { if (force) showToast('Najpierw podaj miejsce prognozy.'); return; }
+      const lat = Math.round(st.lat * 10) / 10, lon = Math.round(st.lon * 10) / 10;
+      const same = advForecast && advForecast.lat === lat && advForecast.lon === lon;
+      if (!force && same && Date.now() - advForecast.fetched < ADV_FC_MAX_AGE_MS) return;
+      if (advBusy) return;
+      advBusy = true;
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&forecast_days=3&timeformat=unixtime&timezone=UTC`;
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const j = await resp.json();
+        const t = j && j.hourly && j.hourly.time, v = j && j.hourly && j.hourly.temperature_2m;
+        if (!Array.isArray(t) || !Array.isArray(v) || t.length !== v.length || !t.length) throw new Error('zła odpowiedź');
+        advForecast = { time: t.map(x => x * 1000), temp: v, fetched: Date.now(), lat, lon };
+        try { localStorage.setItem(ADV_FC_KEY, JSON.stringify(advForecast)); } catch (e) {}
+        if (force) showToast('Pobrano prognozę pogody.');
+      } catch (err) {
+        if (force || !advForecast) showToast('Nie udało się pobrać prognozy: ' + err.message);
+      } finally {
+        advBusy = false;
+        renderAdvisor();
+      }
+    }
+    // najbliższe 48 godzin prognozy, licząc od bieżącej godziny
+    function advHours() {
+      if (!advForecast) return [];
+      const from = Date.now() - 60 * 60 * 1000;
+      const out = [];
+      for (let i = 0; i < advForecast.time.length && out.length < 48; i++) {
+        if (advForecast.time[i] >= from && typeof advForecast.temp[i] === 'number') out.push({ t: advForecast.time[i], ta: advForecast.temp[i] });
+      }
+      return out;
+    }
+    function advCompute() {
+      const hours = advHours();
+      if (hours.length < 12) return null;
+      const day = hours.slice(0, 24);
+      const mean = day.reduce((a, h) => a + h.ta, 0) / day.length;
+      let coldest = hours[0];
+      hours.forEach(h => { if (h.ta < coldest.ta) coldest = h; });
+      const st = advSettings();
+      const room = advLastRoom();
+      const roomFresh = room && (Date.now() - room.ts) < ADV_ROOM_MAX_AGE_MS;
+      let corr = 0;
+      if (roomFresh && st.target !== null) corr = Math.max(-ADV_ROOM_MAX, Math.min(ADV_ROOM_MAX, (st.target - room.room) * ADV_ROOM_GAIN));
+      const base = curve9(mean);
+      const advice = Math.round(base + corr);
+      return { hours, mean, coldest, base, corr, advice, room, roomFresh, target: st.target };
+    }
+    function advClock(ms) {
+      return new Date(ms).toLocaleString('pl-PL', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    function renderAdvisorChart(res) {
+      const svgA = document.getElementById('chartAdvisor');
+      if (!svgA) return;
+      if (!res) { svgA.innerHTML = `<text x="320" y="104" text-anchor="middle" fill="#64748b" font-size="12">Brak prognozy do pokazania</text>`; return; }
+      const W = 640, H = 200, pL = 36, pR = 36, pT = 14, pB = 28;
+      const hs = res.hours;
+      const tas = hs.map(h => h.ta), sets = hs.map(h => curve9(h.ta) + res.corr);
+      const minA = Math.floor(Math.min(...tas) - 1), maxA = Math.ceil(Math.max(...tas) + 1);
+      const minS = Math.floor(Math.min(...sets, res.advice) - 1), maxS = Math.ceil(Math.max(...sets, res.advice) + 1);
+      const mapX = i => pL + (i / Math.max(1, hs.length - 1)) * (W - pL - pR);
+      const mapA = y => pT + (H - pT - pB) * (1 - (y - minA) / Math.max(1, maxA - minA));
+      const mapS = y => pT + (H - pT - pB) * (1 - (y - minS) / Math.max(1, maxS - minS));
+      let html = '';
+      for (let k = 0; k <= 4; k++) {
+        const py = pT + (H - pT - pB) * k / 4;
+        const a = maxA - (maxA - minA) * k / 4, sv = maxS - (maxS - minS) * k / 4;
+        html += `<line x1="${pL}" y1="${py}" x2="${W - pR}" y2="${py}" stroke="#1b2b3c" stroke-dasharray="3 3"/>`;
+        html += `<text x="${pL - 5}" y="${py + 3}" text-anchor="end" fill="#38bdf8" font-size="9.5" class="font-mono-num">${fmt(a, 0)}°</text>`;
+        html += `<text x="${W - pR + 5}" y="${py + 3}" text-anchor="start" fill="#f97316" font-size="9.5" class="font-mono-num">${fmt(sv, 0)}°</text>`;
+      }
+      hs.forEach((h, i) => {
+        if (i % 6 !== 0) return;
+        const d = new Date(h.t);
+        html += `<text x="${mapX(i)}" y="${H - 9}" text-anchor="middle" fill="#64748b" font-size="9.5" class="font-mono-num">${String(d.getHours()).padStart(2, '0')}:00</text>`;
+      });
+      html += `<polyline points="${hs.map((h, i) => `${mapX(i).toFixed(1)},${mapA(h.ta).toFixed(1)}`).join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>`;
+      html += `<polyline points="${sets.map((v, i) => `${mapX(i).toFixed(1)},${mapS(v).toFixed(1)}`).join(' ')}" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+      const ay = mapS(res.advice);
+      html += `<line x1="${pL}" y1="${ay}" x2="${mapX(Math.min(23, hs.length - 1))}" y2="${ay}" stroke="#34d399" stroke-width="2"/>`;
+      html += `<text x="${pL + 4}" y="${pT + 9}" fill="#38bdf8" font-size="9.5">na zewnątrz</text>`;
+      html += `<text x="${pL + 74}" y="${pT + 9}" fill="#f97316" font-size="9.5">woda wg krzywej</text>`;
+      html += `<text x="${pL + 168}" y="${pT + 9}" fill="#34d399" font-size="9.5">podpowiedź na 24 h</text>`;
+      svgA.innerHTML = html;
+    }
+    function renderAdvisor() {
+      const badge = document.getElementById('advBadge');
+      if (!badge) return;
+      const room = advLastRoom();
+      const info = document.getElementById('advRoomInfo');
+      if (room) {
+        const old = (Date.now() - room.ts) >= ADV_ROOM_MAX_AGE_MS;
+        info.textContent = `Ostatni odczyt: ${fmt(room.room, 1)} °C, ${advClock(room.ts)}${old ? ' (za stary, nie liczę go)' : ''}.`;
+        info.className = old ? 'text-[11px] text-amber-400' : 'text-[11px] text-slate-400';
+      } else {
+        info.textContent = 'Brak odczytu z salonu.';
+        info.className = 'text-[11px] text-slate-500';
+      }
+      const res = advCompute();
+      renderAdvisorChart(res);
+      const val = document.getElementById('advValue'), diff = document.getElementById('advDiff'), text = document.getElementById('advText'), src = document.getElementById('advSource');
+      if (!res) {
+        badge.textContent = 'brak prognozy';
+        val.textContent = '–'; diff.textContent = '–';
+        const st = advSettings();
+        text.textContent = (st.lat === null || st.lon === null)
+          ? 'Podaj miejsce prognozy albo kliknij „Moja lokalizacja”.'
+          : 'Czekam na prognozę pogody. Kliknij „Odśwież prognozę”, jeśli nic się nie pojawia.';
+        src.textContent = 'Prognoza: Open-Meteo.';
+        return;
+      }
+      badge.textContent = `śr. 24 h: ${fmt(res.mean, 1)}°C → ${res.advice}°C`;
+      val.textContent = `${res.advice} °C`;
+      const cur = (currentData && typeof currentData.SET_CO === 'number') ? currentData.SET_CO : null;
+      const mode = getCoMode().mode;
+      if (cur === null) diff.textContent = 'Nie znam obecnej zadanej CO.';
+      else {
+        const dlt = res.advice - Math.round(cur);
+        diff.textContent = dlt === 0 ? `Tyle samo co teraz (${fmt(cur, 0)} °C).` : `Teraz ${fmt(cur, 0)} °C, czyli ${dlt > 0 ? '+' : '−'}${Math.abs(dlt)} °C.`;
+      }
+      const parts = [];
+      parts.push(`Średnia temperatura na zewnątrz w najbliższych 24 godzinach to ${fmt(res.mean, 1)} °C. Krzywa #9 daje dla niej ${fmt(res.base, 1)} °C wody.`);
+      if (res.roomFresh && res.target !== null) {
+        const dr = res.target - res.room.room;
+        if (Math.abs(res.corr) < 0.05) parts.push(`W salonie jest ${fmt(res.room.room, 1)} °C, czyli tyle, ile chcesz, więc nic nie poprawiam.`);
+        else parts.push(`W salonie jest ${fmt(res.room.room, 1)} °C, a chcesz ${fmt(res.target, 1)} °C, więc ${dr > 0 ? 'dodaję' : 'odejmuję'} ${fmt(Math.abs(res.corr), 1)} °C wody.`);
+      } else if (res.room) {
+        parts.push('Odczyt z salonu jest starszy niż 12 godzin, więc liczę samą pogodę. Zapisz nowy odczyt.');
+      } else {
+        parts.push('Nie mam odczytu z salonu, więc liczę samą pogodę. Zapisz odczyt z termometru.');
+      }
+      if (cur !== null && Math.abs(res.advice - Math.round(cur)) > 1) parts.push('Podłogówka reaguje wolno: zmieniaj najwyżej o 1 °C na dobę i sprawdź salon następnego dnia.');
+      if (mode === 'krzywa' && Math.abs(res.corr) >= 0.5) parts.push(`Pompa pracuje z krzywej, więc poprawka oznacza przesunięcie krzywej o około ${res.corr > 0 ? '+' : '−'}${fmt(Math.abs(res.corr), 0)} °C.`);
+      parts.push(`Najzimniej będzie ${advClock(res.coldest.t)}: ${fmt(res.coldest.ta, 1)} °C.`);
+      text.textContent = parts.join(' ');
+      const ageMin = Math.round((Date.now() - advForecast.fetched) / 60000);
+      src.textContent = `Prognoza: Open-Meteo dla ${fmt(advForecast.lat, 1)}°, ${fmt(advForecast.lon, 1)}°, pobrana ${ageMin} min temu.`;
     }
 
     // Stawka prądu: pole tekstowe (przyjmuje przecinek), zapis w localStorage
@@ -2887,6 +3167,7 @@ jobs:
       loadBufferInputs();
       loadTariff();
       loadCoMode();
+      loadAdvisor();
       cloudHistory = generateDemoHistory24h();
       switchTab('scada');
       applyPreset('co');
