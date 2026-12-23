@@ -6846,7 +6846,7 @@
   },
   "0c": {
    "tytul": "Kontrola energii",
-   "czas": "2026-12-23T06:16:36Z",
+   "czas": "2026-12-23T09:31:25Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798017374621,
-  "grupa": "0b",
-  "sesja": "73c044",
-  "wyslano": "01 73 c0 44 03 00 00 0b",
+  "t": 1798018278499,
+  "grupa": "0c",
+  "sesja": "51947c",
+  "wyslano": "01 51 94 7c 03 00 00 0c",
   "send_ok": true,
-  "blokow": 7
+  "blokow": 8
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
