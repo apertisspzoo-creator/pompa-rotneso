@@ -56,9 +56,9 @@ except Exception:  # noqa - licznik jest tylko pomocniczy
     pass
 
 # Diagnostyka (historie poleceń i raportów z dziennika Tuya) nie zmienia odczytów pompy,
-# a kosztuje ok. 20 wywołań API. Dlatego czytamy ją najwyżej raz na godzinę; w pozostałych
+# a kosztuje ok. 20 wywołań API. Dlatego czytamy ją najwyżej raz na 6 godzin; w pozostałych
 # przebiegach zostaje poprzednia. Wymuszenie: zmienna LOGGER_DIAG=1.
-DIAG_ODSTEP_S = 55 * 60
+DIAG_ODSTEP_S = 6 * 3600 - 300
 DIAG_KEYS = ("publish_3h", "func_hist", "zone1_info_hist", "other_24h", "param_cmd_hist")
 prev_debug = {}
 try:
@@ -294,8 +294,9 @@ for (code, v), t in seen_blocks.items():
     collected.append((t, code, b64(v)))
 
 try:
-    # okno 2 h: przy zapisie co 10 minut 3 h dawałyby ok. 550 wpisów, tuż pod limitem 600
-    start = int((time.time() - 2 * 3600) * 1000)
+    # okno 45 min: chmura oddaje 100 wpisów na jedno wywołanie API, a przebieg daje ok. 30 wpisów.
+    # Dłuższe okno (było 2 h) kosztowało 3 wywołania zamiast 1 i nie zmieniało odczytów.
+    start = int((time.time() - 45 * 60) * 1000)
     codes = ",".join(f"mod_stat_data_{i:02d}" for i in range(16))
     logs = cloud.getdevicelog(DEVICE_ID, start=start, evtype=7, size=600,
                               params={"codes": codes})
