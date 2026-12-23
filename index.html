@@ -912,7 +912,7 @@
         <div class="rounded-lg bg-[#070c12] border border-[#1b2b3c] p-3 flex flex-col gap-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-bold text-slate-100">Historia odczytów z salonu <span id="advHistCount" class="font-normal text-slate-400"></span></div>
-            <div class="text-[11px] text-slate-500">Zapisana tylko w tej przeglądarce, osobno na telefonie i na komputerze.</div>
+            <div id="advHistSync" class="text-[11px] text-slate-500">Zapisana w tej przeglądarce.</div>
           </div>
           <div id="advHistEmpty" class="text-[11px] text-slate-500">Brak zapisanych odczytów.</div>
           <div id="advHistWrap" class="hidden overflow-auto" style="max-height: 260px;">
@@ -1505,7 +1505,7 @@ jobs:
 
       if (tabId === 'scada') fitScada();
       if (tabId === 'history') renderHistoryTab();
-      if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); }
+      if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); advisorSync(); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); }
       if (tabId === 'params') loadParamGroups(false);
     }
@@ -2582,11 +2582,61 @@ jobs:
       const ta = typeof d.TA_SYS === 'number' ? d.TA_SYS : (typeof d.TA === 'number' ? d.TA : null);
       const log = advRoomLog();
       log.push({ ts: Date.now(), room: v, ta: ta, set: typeof d.SET_CO === 'number' ? d.SET_CO : null });
-      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log.slice(-300))); } catch (e) {}
+      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log.slice(-500))); } catch (e) {}
       el.value = '';
       renderAdvisor();
       showToast('Zapisano odczyt z salonu.');
+      advisorSync();
     }
+    // Wspólna historia: serwer (GET/POST /salon) trzyma jedną listę dla telefonu i komputera.
+    // Wpis z polem s jest już na serwerze. Wpis bez s czeka na wysłanie (np. brak sieci).
+    // Gdy serwer nie zna /salon (starsza wersja), historia zostaje tylko w tej przeglądarce.
+    let advSyncState = 'local';   // 'local' | 'ok' | 'error'
+    let advSyncBusy = false;
+    function advApplyServerLog(serverLog) {
+      const server = serverLog.filter(r => r && typeof r.ts === 'number' && typeof r.room === 'number').map(r => ({ ts: r.ts, room: r.room, ta: r.ta, set: r.set, s: 1 }));
+      const known = new Set(server.map(r => r.ts));
+      const pending = advRoomLog().filter(r => r && !r.s && !known.has(r.ts));
+      const merged = server.concat(pending).sort((a, b) => a.ts - b.ts);
+      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(merged.slice(-500))); } catch (e) {}
+      return pending;
+    }
+    async function advSalonFetch(body) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 15000);
+      try {
+        const opt = body
+          ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal }
+          : { cache: 'no-store', signal: ctl.signal };
+        const r = await fetch(LIVE_URL + 'salon', opt);
+        const j = await r.json().catch(() => null);
+        if (r.ok && j && Array.isArray(j.log)) return { log: j.log };
+        if (r.ok) return { old: true };                       // starszy serwer odpowiada odczytem pompy
+        return { error: (j && j.error) || ('HTTP ' + r.status) };
+      } catch (e) {
+        return { error: 'brak połączenia z serwerem' };
+      } finally { clearTimeout(timer); }
+    }
+    async function advisorSync() {
+      if (advSyncBusy) return;
+      advSyncBusy = true;
+      try {
+        let res = await advSalonFetch(null);
+        if (res.log) {
+          const pending = advApplyServerLog(res.log);
+          if (pending.length) {
+            res = await advSalonFetch({ dodaj: pending.map(r => ({ ts: r.ts, room: r.room, ta: r.ta, set: r.set })) });
+            if (res.log) advApplyServerLog(res.log);
+          }
+        }
+        advSyncState = res.log ? 'ok' : (res.old ? 'local' : 'error');
+        advSyncError = res.error || '';
+      } finally {
+        advSyncBusy = false;
+        renderAdvisor();
+      }
+    }
+    let advSyncError = '';
     async function advisorRefresh(force) {
       const st = advSettings();
       if (st.lat === null || st.lon === null) { if (force) showToast('Najpierw podaj miejsce prognozy.'); return; }
@@ -2684,6 +2734,18 @@ jobs:
       if (!body) return;
       const log = advRoomLog().filter(r => r && typeof r.ts === 'number' && typeof r.room === 'number');
       document.getElementById('advHistCount').textContent = log.length ? `(${log.length})` : '';
+      const sync = document.getElementById('advHistSync');
+      const waiting = log.filter(r => !r.s).length;
+      if (advSyncState === 'ok') {
+        sync.textContent = waiting ? `Wspólna dla telefonu i komputera. Czeka na wysłanie: ${waiting}.` : 'Wspólna dla telefonu i komputera.';
+        sync.className = 'text-[11px] text-emerald-400';
+      } else if (advSyncState === 'error') {
+        sync.textContent = `Serwer nie odpowiada (${advSyncError}). Odczyty są w tej przeglądarce i wyślą się później.`;
+        sync.className = 'text-[11px] text-amber-400';
+      } else {
+        sync.textContent = 'Zapisana w tej przeglądarce.';
+        sync.className = 'text-[11px] text-slate-500';
+      }
       document.getElementById('advHistEmpty').classList.toggle('hidden', log.length > 0);
       document.getElementById('advHistWrap').classList.toggle('hidden', log.length === 0);
       const num = (v, d) => typeof v === 'number' ? `${fmt(v, d)} °C` : '—';
@@ -2695,13 +2757,20 @@ jobs:
         <td class="py-1.5 text-right"><button onclick="advisorDeleteRoom(${Number(r.ts)})" class="px-2 py-0.5 rounded bg-red-500/10 text-red-300 border border-red-500/30 font-sans font-semibold">Usuń</button></td>
       </tr>`).join('');
     }
-    function advisorDeleteRoom(ts) {
+    async function advisorDeleteRoom(ts) {
       const log = advRoomLog();
       const idx = log.findIndex(r => r && r.ts === ts);
       if (idx < 0) return;
       if (!confirm(`Usunąć odczyt ${fmt(log[idx].room, 1)} °C z ${advFullDate(ts)}?`)) return;
-      log.splice(idx, 1);
-      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log)); } catch (e) {}
+      if (log[idx].s) {
+        // wpis jest na serwerze: usuwamy go tam, żeby zniknął na wszystkich urządzeniach
+        const res = await advSalonFetch({ usun: ts });
+        if (!res.log) { showToast('Nie udało się usunąć odczytu: ' + (res.error || 'serwer nie obsługuje wspólnej historii') + '.'); return; }
+        advApplyServerLog(res.log);
+      } else {
+        log.splice(idx, 1);
+        try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log)); } catch (e) {}
+      }
       renderAdvisor();
     }
     function renderAdvisor() {

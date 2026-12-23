@@ -730,6 +730,59 @@ async function handleWrite(request, env) {
   }
 }
 
+// ------------------------------------------------- historia odczytów z salonu
+// Wspólna dla wszystkich przeglądarek panelu: jeden wpis "salon" w pamięci KV (PANEL_KV).
+// Odczyt wpisuje się ręcznie w doradcy zadanej CO. Do pompy nic stąd nie idzie.
+// Bez PIN-u (to tylko temperatury z pokoju), ale z dziennym limitem zapisów i kontrolą wartości.
+const SALON_MAX = 500;          // tyle odczytów trzymamy, starsze odpadają
+const SALON_DZIENNIE = 100;     // tyle zmian na dobę (limit KV w darmowym planie: 1000 zapisów na dobę)
+function salonEntry(e) {
+  if (!e || typeof e !== "object") return null;
+  const ts = Number(e.ts), room = Number(e.room);
+  const now = Date.now();
+  if (!Number.isFinite(ts) || ts < 1764547200000 || ts > now + 10 * 60 * 1000) return null;   // od 1.12.2025, nie z przyszłości
+  if (!Number.isFinite(room) || room < 5 || room > 35) return null;
+  const opt = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi) ? Math.round(v * 10) / 10 : null;
+  return { ts: Math.round(ts), room: Math.round(room * 10) / 10, ta: opt(e.ta, -50, 50), set: opt(e.set, 10, 70) };
+}
+async function salonRead(env) {
+  let rec = null;
+  try { rec = await env.PANEL_KV.get("salon", "json"); } catch { rec = null; }
+  if (!rec || !Array.isArray(rec.log)) rec = { log: [], dzien: "", n: 0 };
+  return rec;
+}
+async function handleSalon(request, env) {
+  if (!env.PANEL_KV)
+    return [503, { error: "Wspólna historia wymaga pamięci KV podpiętej do serwera (powiązanie PANEL_KV w Cloudflare)." }];
+  const rec = await salonRead(env);
+  if (request.method === "GET") return [200, { log: rec.log }];
+  let body;
+  try { body = await request.json(); } catch { return [400, { error: "Zły format żądania." }]; }
+  const dzien = new Date().toISOString().slice(0, 10);
+  if (rec.dzien !== dzien) { rec.dzien = dzien; rec.n = 0; }
+  if (rec.n >= SALON_DZIENNIE) return [429, { error: "Dzienny limit zmian historii wyczerpany. Spróbuj jutro." }];
+  const byTs = new Map(rec.log.map(e => [e.ts, e]));
+  let changed = false;
+  if (Array.isArray(body && body.dodaj)) {
+    if (body.dodaj.length > SALON_MAX) return [400, { error: "Za dużo odczytów naraz." }];
+    for (const raw of body.dodaj) {
+      const e = salonEntry(raw);
+      if (!e) return [400, { error: "Odczyt poza zakresem (salon 5-35 °C, poprawna data)." }];
+      if (!byTs.has(e.ts)) { byTs.set(e.ts, e); changed = true; }
+    }
+  } else if (body && Number.isFinite(Number(body.usun))) {
+    changed = byTs.delete(Number(body.usun));
+  } else {
+    return [400, { error: "Podaj dodaj (lista odczytów) albo usun (czas odczytu)." }];
+  }
+  if (changed) {
+    rec.log = [...byTs.values()].sort((a, b) => a.ts - b.ts).slice(-SALON_MAX);
+    rec.n += 1;
+    await env.PANEL_KV.put("salon", JSON.stringify(rec));
+  }
+  return [200, { log: rec.log }];
+}
+
 function cors(env, origin) {
   const allowed = env.ALLOWED_ORIGIN || "https://apertisspzoo-creator.github.io";
   return {
@@ -750,6 +803,16 @@ export default {
     const path = new URL(request.url).pathname;
     const json = (status, data) => new Response(JSON.stringify(data),
       { status, headers: { "content-type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(env, origin) } });
+
+    // wspólna historia odczytów z salonu (pamięć KV, do pompy nic nie idzie)
+    if (path === "/salon" && (request.method === "GET" || request.method === "POST")) {
+      try {
+        const [status, data] = await handleSalon(request, env);
+        return json(status, data);
+      } catch (e) {
+        return json(502, { error: String(e && e.message || e) });
+      }
+    }
 
     // zmiana parametru albo PIN-u (zawsze z PIN-em)
     if (request.method === "POST" && (path === "/zapis" || path === "/pin")) {
