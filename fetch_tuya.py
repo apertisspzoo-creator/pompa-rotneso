@@ -589,6 +589,14 @@ with open("data/history.csv", "w", newline="", encoding="utf-8") as f:
     for row in history:
         w.writerow(row)
 
+# ------------------------------------------- sumy dzienne (CWU i podłogówka osobno)
+# Tylko przeliczenie zapisanej historii do data/dzienne.json; błąd nie zatrzymuje loggera.
+try:
+    import koszty_dzienne
+    koszty_dzienne.aktualizuj(history, teraz_iso=now_iso)
+except Exception as e:
+    print(f"Sumy dzienne: nie udało się zapisać ({e})")
+
 # ------------------------------------------------------------------ diagnostyka
 debug["basic_dp"] = {k: dp.get(k) for k in ("switch", "temp_set", "temp_current", "mode")}
 debug["params"] = params

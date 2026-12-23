@@ -1,0 +1,76 @@
+{
+ "opis": "Szacunek: moc sprężarki z falownika + 0,18 kW osprzętu (postój 0,05 kW), bez grzałek. Dni według czasu polskiego. brak_* = odczyty bez pewnych danych sprężarki.",
+ "aktualizacja": "2026-12-23T16:21:12Z",
+ "dni": {
+  "2026-12-17": {
+   "cwu_kwh": 0.0,
+   "cwu_h": 0.0,
+   "co_kwh": 0.475,
+   "co_h": 0.5,
+   "postoj_kwh": 0.037,
+   "postoj_h": 0.745,
+   "brak_kwh": 0.022,
+   "brak_h": 0.434
+  },
+  "2026-12-18": {
+   "cwu_kwh": 0.885,
+   "cwu_h": 0.499,
+   "co_kwh": 4.406,
+   "co_h": 3.0,
+   "postoj_kwh": 0.025,
+   "postoj_h": 0.5,
+   "brak_kwh": 13.236,
+   "brak_h": 9.248
+  },
+  "2026-12-19": {
+   "cwu_kwh": 0.0,
+   "cwu_h": 0.0,
+   "co_kwh": 1.087,
+   "co_h": 1.062,
+   "postoj_kwh": 0.078,
+   "postoj_h": 1.564,
+   "brak_kwh": 7.214,
+   "brak_h": 21.375
+  },
+  "2026-12-20": {
+   "cwu_kwh": 0.862,
+   "cwu_h": 0.495,
+   "co_kwh": 0.76,
+   "co_h": 0.748,
+   "postoj_kwh": 0.049,
+   "postoj_h": 0.981,
+   "brak_kwh": 11.04,
+   "brak_h": 21.777
+  },
+  "2026-12-21": {
+   "cwu_kwh": 1.12,
+   "cwu_h": 0.505,
+   "co_kwh": 1.081,
+   "co_h": 0.75,
+   "postoj_kwh": 0.0,
+   "postoj_h": 0.0,
+   "brak_kwh": 21.574,
+   "brak_h": 22.744
+  },
+  "2026-12-22": {
+   "cwu_kwh": 6.508,
+   "cwu_h": 3.368,
+   "co_kwh": 9.034,
+   "co_h": 7.887,
+   "postoj_kwh": 0.563,
+   "postoj_h": 11.254,
+   "brak_kwh": 3.492,
+   "brak_h": 1.747
+  },
+  "2026-12-23": {
+   "cwu_kwh": 6.054,
+   "cwu_h": 3.029,
+   "co_kwh": 8.958,
+   "co_h": 6.969,
+   "postoj_kwh": 0.375,
+   "postoj_h": 7.5,
+   "brak_kwh": 0.0,
+   "brak_h": 0.0
+  }
+ }
+}
