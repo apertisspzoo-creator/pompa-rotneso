@@ -1,36 +1,36 @@
 {
-  "timestamp": "2026-12-23T20:15:22Z",
+  "timestamp": "2026-12-23T20:30:24Z",
   "groups": {
     "system": {
-      "time": "2026-12-23T20:15:30Z",
+      "time": "2026-12-23T20:30:31Z",
       "fresh": true
     },
     "module": {
-      "time": "2026-12-23T20:15:40Z",
+      "time": "2026-12-23T20:30:41Z",
       "fresh": true
     }
   },
-  "data_time": "2026-12-23T20:15:40Z",
+  "data_time": "2026-12-23T20:30:41Z",
   "fresh": true,
-  "TA": 3.5,
-  "TR": 25.9,
-  "T5": 48.2,
-  "TWwy1": 24.1,
-  "TWwy2": 24.1,
-  "TWW1": 24.2,
-  "FLOW": 1638,
-  "PUMP_RPM": 3187,
-  "PWM": 35.0,
+  "TA": 3.4,
+  "TR": 24.0,
+  "T5": 46.8,
+  "TWwy1": 22.4,
+  "TWwy2": 22.5,
+  "TWW1": 22.4,
+  "FLOW": 1632,
+  "PUMP_RPM": 3100,
+  "PWM": 37.0,
   "COMP": 0.0,
   "FAN": 0,
-  "TD": 68.7,
-  "TS": 10.1,
-  "TCS": 7.7,
-  "TF": 6.7,
-  "PRSd": 9.3,
+  "TD": 37.4,
+  "TS": 13.9,
+  "TCS": 4.2,
+  "TF": 4.5,
+  "PRSd": 8.3,
   "EEV": 336,
-  "SHPV": 3.4,
-  "TPRZECH": 15.5,
+  "SHPV": 9.4,
+  "TPRZECH": 14.8,
   "INVT_KW": 0.0,
   "INVT_I": 0.0,
   "INVT_V": 0.0,
@@ -40,8 +40,8 @@
   "S3V2": false,
   "S3V3": true,
   "TA_SYS": 3.4,
-  "TWOUT2": 24.2,
-  "PWM_IN": 25.7,
+  "TWOUT2": 22.5,
+  "PWM_IN": 25.6,
   "WSSW": 2.0,
   "TAFD": 4.5,
   "COMP_SET": 0.0,
@@ -49,7 +49,7 @@
   "FAN_SET": 0,
   "SET_CWU": 48,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-23T20:15:22Z",
+  "SET_CWU_TIME": "2026-12-23T20:30:24Z",
   "SET_CO": 29,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -63,7 +63,7 @@
   "params": [
     {
       "label": "TR temp. pokojowa",
-      "value": 25.9,
+      "value": 24.0,
       "unit": "",
       "module": false
     },
@@ -75,13 +75,13 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 48.2,
+      "value": 46.8,
       "unit": "",
       "module": false
     },
     {
       "label": "TWout2_ac temp. wody",
-      "value": 24.2,
+      "value": 22.5,
       "unit": "",
       "module": false
     },
@@ -111,31 +111,31 @@
     },
     {
       "label": "Temp. lameli TF",
-      "value": 6.7,
+      "value": 4.5,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TD temp. tłoczenia",
-      "value": 68.7,
+      "value": 37.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TS temp. ssania",
-      "value": 10.1,
+      "value": 13.9,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TCS temp.",
-      "value": 7.7,
+      "value": 4.2,
       "unit": "°C",
       "module": true
     },
     {
       "label": "Ciśnienie tłoczenia PRSd",
-      "value": 9.3,
+      "value": 8.3,
       "unit": "bar",
       "module": true
     },
@@ -147,7 +147,7 @@
     },
     {
       "label": "SHPV.EEVm temp.",
-      "value": 3.4,
+      "value": 9.4,
       "unit": "°C",
       "module": true
     },
@@ -183,7 +183,7 @@
     },
     {
       "label": "Temp.T.PRZECH.",
-      "value": 15.5,
+      "value": 14.8,
       "unit": "°C",
       "module": true
     },
@@ -219,49 +219,49 @@
     },
     {
       "label": "TWW1 temp. wody",
-      "value": 24.2,
+      "value": 22.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TWwy1 temp.",
-      "value": 24.1,
+      "value": 22.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TWwy2 temp.",
-      "value": 24.1,
+      "value": 22.5,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TA temp. otoczenia",
-      "value": 3.5,
+      "value": 3.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "PUMPf.SET pręd. docelowa",
-      "value": 3187,
+      "value": 3100,
       "unit": "rpm",
       "module": true
     },
     {
       "label": "PUMPf.CUR przepływ wody",
-      "value": 1638,
+      "value": 1632,
       "unit": "",
       "module": true
     },
     {
       "label": "PUMPf.PWM.OUT procent",
-      "value": 35.0,
+      "value": 37.0,
       "unit": "",
       "module": true
     },
     {
       "label": "PUMPf.PWM.IN procent",
-      "value": 25.7,
+      "value": 25.6,
       "unit": "",
       "module": true
     },
