@@ -2936,7 +2936,7 @@
   },
   "04": {
    "tytul": "Ustawienia EEV",
-   "czas": "2026-12-23T01:01:14Z",
+   "czas": "2026-12-23T04:31:11Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1797999375244,
-  "grupa": "03",
-  "sesja": "ba4dff",
-  "wyslano": "01 ba 4d ff 03 00 00 03",
+  "t": 1798000266577,
+  "grupa": "04",
+  "sesja": "de0289",
+  "wyslano": "01 de 02 89 03 00 00 04",
   "send_ok": true,
-  "blokow": 7
+  "blokow": 5
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
