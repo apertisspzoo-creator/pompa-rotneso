@@ -744,6 +744,34 @@
         </div>
       </div>
 
+      <!-- Koszt osobno: ciepła woda i podłogówka (szacunek z historii) -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-100">Koszt osobno: ciepła woda i podłogówka</h2>
+          <p id="splitRangeInfo" class="text-[11px] text-slate-400">Szacunek za wybrany zakres</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-red-500/30">
+            <div class="text-[11px] font-semibold uppercase text-red-300">Ciepła woda (CWU)</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="splitCwuCost" class="text-2xl font-bold font-mono-num text-red-400">0,00</span>
+              <span class="text-xs text-slate-400">zł</span>
+            </div>
+            <div id="splitCwuSub" class="text-[11px] text-slate-400 font-mono-num">0,0 kWh • 0,0 h pracy</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#070c12] border border-orange-500/30">
+            <div class="text-[11px] font-semibold uppercase text-orange-300">Podłogówka (CO)</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="splitCoCost" class="text-2xl font-bold font-mono-num text-orange-400">0,00</span>
+              <span class="text-xs text-slate-400">zł</span>
+            </div>
+            <div id="splitCoSub" class="text-[11px] text-slate-400 font-mono-num">0,0 kWh • 0,0 h pracy</div>
+          </div>
+        </div>
+        <div id="splitRest" class="text-[11px] text-slate-400 font-mono-num"></div>
+        <p id="splitNote" class="text-[11px] text-slate-500">To szacunek z odczytów, a nie pomiar licznika.</p>
+      </div>
+
       <!-- 2 duże interaktywne wykresy SVG z tooltipem -->
       <div class="grid grid-cols-1 gap-4">
         <!-- Wykres A: Temperatury -->
@@ -2225,6 +2253,59 @@ jobs:
       renderHistoryTab();
     }
 
+    // Rozbicie zużycia na ciepłą wodę i podłogówkę (szacunek).
+    // Zawór S3V1: false = ciepła woda, true = podłogówka. Liczy się tylko praca sprężarki.
+    // Wiersz z danymi sprężarki identycznymi jak w poprzednim odczycie to stary odczyt modułu,
+    // więc trafia do „bez pewnych danych”, a nie do wody ani podłogi.
+    const SPLIT_MODULE_KEYS = ['COMP', 'INVT_KW', 'INVT_I', 'INVT_V', 'TD', 'TS', 'EEV', 'FAN', 'TWwy1', 'TWW1'];
+    function isStaleModuleRow(data, i) {
+      if (i < 1) return false;
+      const a = data[i], b = data[i - 1];
+      let compared = 0;
+      for (const k of SPLIT_MODULE_KEYS) {
+        if (typeof a[k] !== 'number' || typeof b[k] !== 'number') continue;
+        if (a[k] !== b[k]) return false;
+        compared++;
+      }
+      return compared >= 5;
+    }
+    function computeHeatingSplit(data) {
+      const z = () => ({ kwh: 0, hours: 0 });
+      const out = { cwu: z(), co: z(), idle: z(), unknown: z() };
+      data.forEach((pt, i) => {
+        const stepH = historyStepHours(data, i);
+        const hasComp = typeof pt.COMP === 'number';
+        const elec = pt.ELEC_KW ?? ((pt.INVT_KW || 0) + (pt.COMP > 0.1 ? 0.18 : 0.05));
+        let b;
+        if (!hasComp || isStaleModuleRow(data, i)) b = out.unknown;
+        else if (pt.COMP <= 0.1) b = out.idle;
+        else if (pt.S3V1 === false) b = out.cwu;
+        else b = out.co;
+        b.kwh += elec * stepH;
+        b.hours += stepH;
+      });
+      return out;
+    }
+    function renderHeatingSplit(data) {
+      if (!document.getElementById('splitCwuCost')) return;
+      const sp = computeHeatingSplit(data);
+      const tariff = getTariff();
+      const sub = (x) => `${fmt(x.kwh, 1)} kWh • ${fmt(x.hours, 1)} h pracy`;
+      document.getElementById('splitCwuCost').textContent = fmt(sp.cwu.kwh * tariff, 2);
+      document.getElementById('splitCwuSub').textContent = sub(sp.cwu);
+      document.getElementById('splitCoCost').textContent = fmt(sp.co.kwh * tariff, 2);
+      document.getElementById('splitCoSub').textContent = sub(sp.co);
+      const rangeTxt = historyRange === '24h' ? 'ostatnie 24 godziny' : (historyRange === '7d' ? 'ostatnie 7 dni' : 'cała zapisana historia');
+      const d0 = new Date(data[0].ts), d1 = new Date(data[data.length - 1].ts);
+      const dOpt = { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
+      const span = (Number.isFinite(d0.getTime()) && Number.isFinite(d1.getTime())) ? ` (${d0.toLocaleString('pl-PL', dOpt)} – ${d1.toLocaleString('pl-PL', dOpt)})` : '';
+      document.getElementById('splitRangeInfo').textContent = `Szacunek za zakres: ${rangeTxt}${span}. Zakres zmienisz przyciskami u góry.`;
+      const rest = [`Postój i czuwanie: ${fmt(sp.idle.kwh, 1)} kWh, ok. ${fmt(sp.idle.kwh * tariff, 2)} zł`];
+      if (sp.unknown.hours > 0.01) rest.push(`Bez pewnych danych sprężarki: ${fmt(sp.unknown.hours, 1)} h (nie wliczone do wody ani podłogi)`);
+      document.getElementById('splitRest').textContent = rest.join(' • ');
+      document.getElementById('splitNote').textContent = `To szacunek z odczytów, a nie pomiar licznika: moc sprężarki z falownika plus stały dodatek 0,18 kW na osprzęt, bez grzałek. Odszranianie liczy się tam, gdzie akurat stoi zawór. Stawka ${fmt(tariff, 2)} zł/kWh, zmienisz ją w zakładce „Krzywa & Koszty”.`;
+    }
+
     function renderHistoryTab() {
       const data = getFilteredHistory();
       if (!data.length) return;
@@ -2281,6 +2362,7 @@ jobs:
       document.getElementById('histDefrosts').textContent = defrosts;
       document.getElementById('histCwuCycles').textContent = cwuCycles;
       document.getElementById('histStandbyHrs').textContent = fmt(standbyHours, 1);
+      try { renderHeatingSplit(data); } catch (e) { console.warn(e); }
 
       // Render Dziennika Zdarzeń
       document.getElementById('eventsCountBadge').textContent = `${events.length} zdarzeń`;
