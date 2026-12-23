@@ -867,7 +867,7 @@
             </div>
             <div class="flex items-center gap-2">
               <label for="tariffInput" class="text-xs text-slate-400">Stawka prądu:</label>
-              <input id="tariffInput" type="text" inputmode="decimal" autocomplete="off" value="1.15" oninput="onTariffInput()" onblur="normalizeTariffInput()" class="w-20 px-2.5 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
+              <input id="tariffInput" type="text" inputmode="decimal" autocomplete="off" value="1.00" oninput="onTariffInput()" onblur="normalizeTariffInput()" class="w-20 px-2.5 py-1.5 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-xs font-mono-num font-bold text-orange-300 text-right focus:outline-none focus:border-sky-500" />
               <span class="text-xs text-slate-400">zł/kWh</span>
             </div>
           </div>
@@ -886,7 +886,7 @@
           </div>
 
           <div class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-xs text-slate-300 leading-relaxed">
-            <strong class="text-sky-300">Koszt 1 kWh ciepła:</strong> obecnie płacisz ok. <span id="calcKwhHeat" class="font-mono-num font-bold text-white">0.21 zł</span> za 1 kWh energii cieplnej (zamiast <span id="calcKwhElec" class="font-mono-num font-bold text-slate-200">1.15 zł</span> na grzałce elektrycznej). Szacowana oszczędność w sezonie grzewczym (6 mies.): <span id="calcSaveYear" class="font-mono-num font-bold text-emerald-400">~9 700 zł</span>.
+            <strong class="text-sky-300">Koszt 1 kWh ciepła:</strong> obecnie płacisz ok. <span id="calcKwhHeat" class="font-mono-num font-bold text-white">0.21 zł</span> za 1 kWh energii cieplnej (zamiast <span id="calcKwhElec" class="font-mono-num font-bold text-slate-200">1.00 zł</span> na grzałce elektrycznej). Szacowana oszczędność w sezonie grzewczym (6 mies.): <span id="calcSaveYear" class="font-mono-num font-bold text-emerald-400">~9 700 zł</span>.
           </div>
         </div>
       </div>
@@ -2912,7 +2912,7 @@ jobs:
 
     // Stawka prądu: pole tekstowe (przyjmuje przecinek), zapis w localStorage
     const TARIFF_KEY = 'rotenso_stawka';
-    const TARIFF_DEFAULT = 1.15;
+    const TARIFF_DEFAULT = 1.00; // stawka brutto podana przez Przemka 23.12.2026
     function parseTariff(raw) {
       const v = Number(String(raw || '').trim().replace(',', '.'));
       return (Number.isFinite(v) && v >= 0.01 && v <= 20) ? v : null;
