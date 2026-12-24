@@ -7541,7 +7541,7 @@
   },
   "0d": {
    "tytul": "Ustawienia inż.",
-   "czas": "2026-12-24T08:30:51Z",
+   "czas": "2026-12-24T11:45:52Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798111844233,
-  "grupa": "0c",
-  "sesja": "174925",
-  "wyslano": "01 17 49 25 03 00 00 0c",
+  "t": 1798112743332,
+  "grupa": "0d",
+  "sesja": "2ddff9",
+  "wyslano": "01 2d df f9 03 00 00 0d",
   "send_ok": true,
-  "blokow": 8
+  "blokow": 10
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
