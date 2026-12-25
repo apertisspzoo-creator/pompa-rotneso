@@ -1,0 +1,10 @@
+{"ts":"2026-12-17T22:48:02Z","typ":"przerwa_danych","minuty":103}
+{"ts":"2026-12-18T01:53:43Z","typ":"przerwa_danych","minuty":186}
+{"ts":"2026-12-18T07:37:25Z","typ":"przerwa_danych","minuty":344}
+{"ts":"2026-12-18T11:00:32Z","typ":"przerwa_danych","minuty":203}
+{"ts":"2026-12-19T00:00:29Z","typ":"rozmrazanie","ta":9.7,"roznica_przed":null,"rh":null}
+{"ts":"2026-12-19T00:15:26Z","typ":"usterka","falownik":null,"pompa_obiegowa":5}
+{"ts":"2026-12-23T04:00:43Z","typ":"rozmrazanie","ta":2.8,"roznica_przed":8.6,"rh":null}
+{"ts":"2026-12-23T07:15:39Z","typ":"rozmrazanie","ta":4.5,"roznica_przed":10.5,"rh":null}
+{"ts":"2026-12-24T01:30:41Z","typ":"rozmrazanie","ta":2.3,"roznica_przed":6.8,"rh":null}
+{"ts":"2026-12-24T23:00:40Z","typ":"rozmrazanie","ta":4.8,"roznica_przed":7.3,"rh":null}
