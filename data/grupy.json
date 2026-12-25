@@ -5565,7 +5565,7 @@
   },
   "0a": {
    "tytul": "Wejście i czujniki",
-   "czas": "2026-12-25T13:01:03Z",
+   "czas": "2026-12-25T16:15:45Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798214452480,
-  "grupa": "09",
-  "sesja": "d4076f",
-  "wyslano": "01 d4 07 6f 03 00 00 09",
+  "t": 1798215339773,
+  "grupa": "0a",
+  "sesja": "0db798",
+  "wyslano": "01 0d b7 98 03 00 00 0a",
   "send_ok": true,
   "blokow": 6
  },
