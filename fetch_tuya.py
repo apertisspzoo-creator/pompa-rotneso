@@ -589,6 +589,9 @@ entry = {
     "groups": groups,              # czas i świeżość danych systemu i modułu
     "data_time": data_time,        # kiedy pompa wysłała dane
     "fresh": debug["fresh"],       # czy to odpowiedź na zapytanie z tego przebiegu
+    # ostatni odczyt, na który pompa naprawdę odpowiedziała; po nim strażnik poznaje przerwę
+    "fresh_time": data_time if debug["fresh"] else (
+        prev.get("fresh_time") or (prev.get("data_time") if prev.get("fresh") else None)),
     **vals,
     "SET_CWU": set_cwu,
     "SET_CWU_SRC": set_cwu_src,
@@ -611,26 +614,35 @@ with open("data/latest.json", "w", encoding="utf-8") as f:
     json.dump(entry, f, ensure_ascii=False, indent=2)
 
 # ------------------------------------------------------------------- historia
+# Porządek, znacznik rozmrażania i archiwum liczy historia.py (bez zapytań do pompy).
+import historia
+
 hist_path = "data/history.json"
 history = []
 if os.path.exists(hist_path):
     try:
         with open(hist_path, "r", encoding="utf-8") as f:
             history = json.load(f)
-    except Exception:
+    except Exception as e:
+        # nie nadpisujemy uszkodzonego pliku pustą historią: odkładamy go obok
+        print(f"Historia: plik nieczytelny ({e}), odkładam kopię")
+        os.replace(hist_path, "data/history_uszkodzona.json")
         history = []
-# stare wpisy (z małych liter, bez danych) odrzucamy
-history = [h for h in history if "ts" in h]
 if params:
-    history.append({"ts": data_time or now_iso, "fresh": entry["fresh"],
-                    **{k: vals[k] for k in KEYS}})
-history = history[-4320:]   # 30 dni przy zapisie co 10 minut
-with open(hist_path, "w", encoding="utf-8") as f:
-    json.dump(history, f, ensure_ascii=False, indent=1)
+    history.append(historia.nowy_wiersz(data_time or now_iso, entry, KEYS,
+                                        historia.pobierz_pogode()))
+# stare wpisy bez czasu odpadają, reszta rosnąco według czasu i bez powtórzeń
+history = historia.uzupelnij_znaczniki(historia.porzadkuj(history))
+pola_historii = ["ts", "fresh"] + KEYS + historia.POLA_DODATKOWE
+try:    # archiwum przed przycięciem historii, żeby żaden odczyt nie przepadł
+    historia.archiwizuj(history, pola_historii)
+except Exception as e:
+    print(f"Archiwum: nie udało się zapisać ({e})")
+history = history[-historia.MAX_WIERSZY:]
+historia.zapisz_historie(history, hist_path)
 
-csv_fields = ["ts", "fresh"] + KEYS
 with open("data/history.csv", "w", newline="", encoding="utf-8") as f:
-    w = csv.DictWriter(f, fieldnames=csv_fields, extrasaction="ignore")
+    w = csv.DictWriter(f, fieldnames=pola_historii, extrasaction="ignore")
     w.writeheader()
     for row in history:
         w.writerow(row)
@@ -642,6 +654,14 @@ try:
     koszty_dzienne.aktualizuj(history, teraz_iso=now_iso)
 except Exception as e:
     print(f"Sumy dzienne: nie udało się zapisać ({e})")
+
+# ---------------------------------------------- wnioski i zalecenia (bez modelu językowego)
+# Przeliczenie historii do data/wnioski.json, data/cechy.json i data/zdarzenia.jsonl.
+try:
+    import wnioski
+    wnioski.aktualizuj(history, teraz_iso=now_iso)
+except Exception as e:
+    print(f"Wnioski: nie udało się policzyć ({e!r})")
 
 # ------------------------------------------------------------------ diagnostyka
 debug["basic_dp"] = {k: dp.get(k) for k in ("switch", "temp_set", "temp_current", "mode")}

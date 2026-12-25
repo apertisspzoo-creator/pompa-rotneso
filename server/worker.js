@@ -32,13 +32,21 @@
 //   ZAPIS_GRUPY                         - opcjonalnie: lista grup odblokowanych do zapisu, np. 00,01,0c
 //   GH_TOKEN                            - sekret: token GitHub tylko do repo pompa-rotneso,
 //                                         uprawnienie Actions: Read and write (wpisuje właściciel)
+//   TELEGRAM_TOKEN, TELEGRAM_CHAT       - opcjonalnie: sekrety bota Telegram dla strażnika danych
+//                                         (wpisuje właściciel; bez nich strażnik milczy)
+//   LIMIT_NA_ZYWO                       - opcjonalnie: ile wywołań Tuya na dobę mogą zużyć odczyty
+//                                         na żywo z panelu (domyślnie 300)
 // Powiązania (Settings -> Bindings):
-//   PANEL_KV                            - opcjonalnie: pamięć KV na skrót PIN-u ustawionego w panelu
+//   PANEL_KV                            - pamięć KV: skrót PIN-u, dzienny licznik, stan strażnika
 //
 // Harmonogram (Settings -> Trigger Events -> Cron Triggers): */15 * * * *
 // Co 15 minut Worker uruchamia w GitHub workflow loggera (logger.yml), bo
 // harmonogram GitHub Actions bywa opóźniany i pomijany. Worker sam nie pyta
 // wtedy pompy o nic - tylko prosi GitHub o uruchomienie loggera.
+//
+// STRAŻNIK (ten sam harmonogram): sprawdza wiek ostatniego zapisu. Po 60 minutach bez
+// nowych danych wysyła jedną wiadomość na Telegram, przypomnienie co 24 godziny i
+// wiadomość, gdy dane wrócą. Niczego nie wysyła do pompy.
 
 const GH_REPO = "apertisspzoo-creator/pompa-rotneso";
 const GH_WORKFLOW = "logger.yml";
@@ -87,6 +95,7 @@ export async function signRequest({ id, secret, token, t, method, path, query, b
 }
 
 async function tuya(env, method, path, { token = null, query = null, body = null } = {}) {
+  if (env.licznikTuya) env.licznikTuya.n++;   // odczyt na żywo liczy swoje wywołania (dzienny limit)
   const { url, headers, bodyStr } = await signRequest({
     id: env.TUYA_ACCESS_ID, secret: env.TUYA_ACCESS_SECRET, token,
     t: Date.now().toString(), method, path, query, body,
@@ -783,6 +792,115 @@ async function handleSalon(request, env) {
   return [200, { log: rec.log }];
 }
 
+// ------------------------------------------------------------ limit odczytów na żywo
+// Limit jest przybliżony: pamięć KV nie liczy niepodzielnie, więc odczyty z kilku miejsc świata
+// naraz mogą go przekroczyć. Chroni pakiet Tuya przed zwykłym nadużyciem, nie jest zabezpieczeniem.
+const LIMIT_NA_ZYWO_DOMYSLNY = 300;   // wywołania Tuya na dobę; jeden odczyt zużywa od 5 do 33
+const REZERWA_ODCZYTU = 33;           // tyle rezerwujemy przed odczytem, potem poprawiamy na prawdziwą liczbę
+const ODCZYT_MAX_MS = 60000;
+let odczytOd = 0;                     // początek trwającego odczytu (0 = żaden nie trwa)
+let ostatniOdczyt = null;             // { t, body } ostatniego udanego odczytu w tej kopii serwera
+
+// Drugie zapytanie w trakcie odczytu czeka na jego wynik, zamiast pytać pompę jeszcze raz.
+async function poczekajNaOdczyt() {
+  const od = odczytOd;
+  while (odczytOd === od && Date.now() - od < ODCZYT_MAX_MS) await sleep(500);
+  return ostatniOdczyt && ostatniOdczyt.t >= od ? ostatniOdczyt.body : null;
+}
+const kluczDnia = () => "zywo-" + new Date().toISOString().slice(0, 10);
+export function limitNaZywo(env) {
+  const v = Number(env.LIMIT_NA_ZYWO);
+  return env.LIMIT_NA_ZYWO != null && String(env.LIMIT_NA_ZYWO).trim() !== "" && Number.isFinite(v) && v >= 0 ? v : LIMIT_NA_ZYWO_DOMYSLNY;
+}
+
+// ------------------------------------------------------------------ strażnik danych
+const STRAZNIK_MIN = 60;              // tyle minut bez danych uruchamia alarm
+const STRAZNIK_PRZYPOMNIJ_H = 24;
+const STRAZNIK_POWROT_H = 2;          // tyle dane muszą przychodzić bez przerwy, żeby odwołać alarm
+const LATEST_RAW = `https://raw.githubusercontent.com/${GH_REPO}/main/data/latest.json`;
+
+async function telegram(env, text) {
+  // Adres zawiera token, więc błąd połączenia opisujemy sami, żeby token nie trafił do logów.
+  let r;
+  try {
+    r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT, text }),
+    });
+  } catch { throw new Error("Telegram: brak połączenia"); }
+  if (!r.ok) throw new Error("Telegram: odpowiedź " + r.status);
+}
+
+export async function straznik(env, teraz = Date.now()) {
+  if (!env.TELEGRAM_TOKEN || !env.TELEGRAM_CHAT) return "brak sekretów Telegram";
+  if (!env.PANEL_KV) return "brak pamięci PANEL_KV";
+  const r = await fetch(LATEST_RAW + "?t=" + teraz, { headers: { "User-Agent": "pompa-rotenso-cron" } });
+  if (!r.ok) return "nie wiadomo: GitHub odpowiedział " + r.status;   // awaria GitHuba to nie awaria pompy
+  let d;
+  try { d = await r.json(); } catch { return "nie wiadomo: nieczytelny latest.json"; }
+  // Liczy się tylko odczyt, na który pompa odpowiedziała. Sam data_time nie wystarcza: chmura Tuya
+  // oddaje zapamiętane wartości także wtedy, gdy pompa jest wyłączona.
+  const pompa = Date.parse((d && (d.fresh_time || (d.fresh ? d.data_time : null))) || "");
+  const zapis = Date.parse((d && d.timestamp) || "");   // kiedy logger ostatnio pracował
+  const loggerStoi = Number.isFinite(zapis) && teraz - zapis > STRAZNIK_MIN * 60000;
+  const ost = Number.isFinite(pompa) ? pompa : loggerStoi ? zapis : NaN;
+  if (!Number.isFinite(ost)) return "nie wiadomo: brak potwierdzonego odczytu w latest.json";
+
+  const stan = (await env.PANEL_KV.get("straznik", "json")) || {};
+  const zapisz = (nowy) => env.PANEL_KV.put("straznik", JSON.stringify(nowy));
+  const min = Math.floor((teraz - ost) / 60000);
+  const godz = (ms) => new Date(ms).toLocaleString("pl-PL",
+    { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+  if (min > STRAZNIK_MIN) {
+    if (stan.alarm && teraz - stan.wyslano < STRAZNIK_PRZYPOMNIJ_H * 3600000) {
+      if (stan.dobreOd) await zapisz({ ...stan, dobreOd: undefined });   // dane znowu ustały
+      return "alarm już wysłany";
+    }
+    const powod = loggerStoi
+      ? "Zapis automatyczny nie działa. Sprawdź Actions w repozytorium na GitHubie."
+      : "Zapis automatyczny działa, ale pompa nie odpowiada. Sprawdź jej zasilanie i Wi-Fi oraz limit Tuya.";
+    await telegram(env, `Pompa Rotenso: brak nowych danych od ${godz(ost)} (${min} min). ${powod}`);
+    await zapisz({ alarm: true, od: stan.alarm ? stan.od : ost, wyslano: teraz });
+    return "alarm wysłany";
+  }
+  if (stan.alarm) {
+    // jeden odczyt to jeszcze nie powrót: inaczej przy rzadkich zapisach alarm i odwołanie szłyby na zmianę
+    if (!stan.dobreOd) await zapisz({ ...stan, dobreOd: teraz });
+    if (teraz - (stan.dobreOd || teraz) < STRAZNIK_POWROT_H * 3600000) return "dane wracają, czekam na potwierdzenie";
+    await telegram(env, `Pompa Rotenso: dane znowu przychodzą, ostatnie z ${godz(ost)}. Brakowało ich od ${godz(stan.od)}.`);
+    await zapisz({ alarm: false });
+    return "powrót danych";
+  }
+  if (stan.alarm === undefined) {
+    await telegram(env, `Pompa Rotenso: strażnik działa. Napiszę, gdy przez ${STRAZNIK_MIN} minut nie będzie nowych danych.`);
+    await zapisz({ alarm: false });
+    return "powitanie wysłane";
+  }
+  return "dane świeże";
+}
+
+async function uruchomLogger(env) {
+  if (!env.GH_TOKEN) { console.log("Brak sekretu GH_TOKEN - logger nie uruchomiony"); return; }
+  const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${env.GH_TOKEN}`,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "pompa-rotenso-cron",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ ref: "main" }),
+  });
+  if (r.status !== 204 && r.status !== 200) {
+    const txt = await r.text();
+    console.log(`GitHub odrzucił uruchomienie loggera: ${r.status} ${txt.slice(0, 300)}`);
+    throw new Error(`workflow_dispatch ${r.status}`);
+  }
+  console.log("Logger uruchomiony w GitHub Actions");
+}
+
 function cors(env, origin) {
   const allowed = env.ALLOWED_ORIGIN || "https://apertisspzoo-creator.github.io";
   return {
@@ -839,37 +957,47 @@ export default {
       for (const [k, v] of Object.entries(cors(env, origin))) r.headers.set(k, v);
       return r;
     }
+    const odpowiedz = (body) => new Response(body,
+      { headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
+    if (odczytOd && Date.now() - odczytOd < ODCZYT_MAX_MS) {
+      const body = await poczekajNaOdczyt();
+      return body ? odpowiedz(body) : json(502, { error: "Odczyt na żywo się nie udał." });
+    }
+    const start = odczytOd = Date.now();
+    const licznikTuya = { n: 0 };
+    let klucz = null;            // ustawiony, gdy rezerwa jest już zapisana
     try {
-      const data = await liveReading(env);
-      const body = JSON.stringify(data);
+      // dzienny limit wywołań Tuya z odczytów na żywo; logger ma własne wywołania i działa dalej
+      const k = kluczDnia();
+      try {
+        const zuzyte = await numGet(env, k);
+        if (zuzyte >= limitNaZywo(env))
+          return json(429, { error: "Dzienny limit odczytów na żywo wykorzystany.", limit: true });
+        await numPut(env, k, zuzyte + REZERWA_ODCZYTU, 2 * 86400);
+        klucz = k;
+      } catch (e) { console.log("licznik odczytów: " + (e && e.message)); }   // bez licznika nie blokujemy odczytu
+      const body = JSON.stringify(await liveReading({ ...env, licznikTuya }));
+      ostatniOdczyt = { t: Date.now(), body };
       ctx.waitUntil(cache.put(cacheKey, new Response(body, {
         headers: { "content-type": "application/json", "Cache-Control": `max-age=${CACHE_SECONDS}` },
       })));
-      return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
+      return odpowiedz(body);
     } catch (e) {
       return json(502, { error: String(e && e.message || e) });
+    } finally {
+      if (odczytOd === start) odczytOd = 0;
+      // rezerwę zamieniamy na prawdziwą liczbę; nieudane odczyty też zużywają pakiet
+      if (klucz) ctx.waitUntil((async () => {
+        await numPut(env, klucz, Math.max(0, (await numGet(env, klucz)) - REZERWA_ODCZYTU + licznikTuya.n), 2 * 86400);
+      })().catch((e) => console.log("licznik odczytów: " + (e && e.message))));
     }
   },
 
   // Wywoływane przez Cron Trigger co 15 minut: uruchamia logger w GitHub Actions.
   async scheduled(controller, env, ctx) {
-    if (!env.GH_TOKEN) { console.log("Brak sekretu GH_TOKEN - logger nie uruchomiony"); return; }
-    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.GH_TOKEN}`,
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "pompa-rotenso-cron",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ ref: "main" }),
-    });
-    if (r.status !== 204 && r.status !== 200) {
-      const txt = await r.text();
-      console.log(`GitHub odrzucił uruchomienie loggera: ${r.status} ${txt.slice(0, 300)}`);
-      throw new Error(`workflow_dispatch ${r.status}`);
-    }
-    console.log("Logger uruchomiony w GitHub Actions");
+    // Strażnik i logger są niezależne: błąd jednego nie zatrzymuje drugiego.
+    const [str, log] = await Promise.allSettled([straznik(env), uruchomLogger(env)]);
+    console.log("Strażnik: " + (str.status === "fulfilled" ? str.value : "błąd: " + (str.reason && str.reason.message)));
+    if (log.status === "rejected") throw log.reason;
   },
 };
