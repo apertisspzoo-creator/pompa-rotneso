@@ -29,6 +29,11 @@ class Porzadek(unittest.TestCase):
              {"ts": "2026-12-22T12:00:43Z", "TA": None}, {"bez": "czasu"}, {"ts": "zły"}]
         self.assertEqual([(w["ts"][-3:], w["TA"]) for w in historia.porzadkuj(h)], [("42Z", 2), ("43Z", 1)])
 
+    def test_przy_remisie_zostaje_pierwszy(self):
+        t = "2026-12-22T12:00:43Z"
+        self.assertEqual(historia.porzadkuj([{"ts": t, "TA": 1}, {"ts": t, "TA": 2}])[0]["TA"], 1)
+        self.assertEqual(historia.porzadkuj([{"ts": t, "TA": 1}, {"ts": t, "TA": 2, "TF": 3}])[0]["TA"], 2)
+
     def test_dzien_nie_ma_wiecej_niz_24_godziny(self):
         d = koszty_dzienne.policz_dni(probka())["2026-12-22"]
         self.assertLessEqual(koszty_dzienne._godziny(d), 24.01)
@@ -94,6 +99,20 @@ class Archiwum(unittest.TestCase):
             with open(os.path.join(k, "2026-12.csv"), encoding="utf-8") as f:
                 w = list(csv.DictReader(f))
         self.assertEqual([(r["ts"][11:16], r["TA"], r["RH_ZEW"]) for r in w], [("22:44", "0", "90"), ("22:59", "1", "")])
+
+    def test_uszkodzona_linia_i_plik_nie_blokuja(self):
+        with tempfile.TemporaryDirectory() as k:
+            plik = os.path.join(k, "2026-12.csv")
+            with open(plik, "w", encoding="utf-8") as f:
+                f.write("ts,TA\n2026-12-01T10:00:00Z,1\nurwane\n")
+            with open(os.path.join(k, "2026-11.csv"), "wb") as f:
+                f.write(b"\xff\xfe\x00")
+            h = [{"ts": "2026-11-05T10:00:00Z", "TA": 5}, {"ts": "2026-12-02T10:00:00Z", "TA": 2}]
+            with mock.patch("sys.stdout", new=io.StringIO()) as wyj:
+                self.assertEqual(historia.archiwizuj(h, ["ts", "TA"], k), 1)
+            self.assertIn("2026-11", wyj.getvalue())
+            with open(plik, encoding="utf-8") as f:
+                self.assertEqual([w["ts"][:10] for w in csv.DictReader(f)], ["2026-12-01", "2026-12-02", "urwane"])
 
     def test_zapis_historii_w_linii(self):
         with tempfile.TemporaryDirectory() as k:

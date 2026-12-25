@@ -2129,7 +2129,8 @@
     function isDefrostRow(pt) {
       if (typeof pt.ROZMRAZANIE === 'boolean') return pt.ROZMRAZANIE;
       if (typeof pt.DEFROST === 'boolean') return pt.DEFROST;   // dane przykładowe
-      return pt.COMP > 0.1 && typeof pt.FAN === 'number' && pt.FAN < 1 && pt.TWwy1 < pt.TWW1;
+      return ['COMP', 'FAN', 'TWwy1', 'TWW1'].every(k => typeof pt[k] === 'number')
+        && pt.COMP > 0.1 && pt.FAN < 1 && pt.TWwy1 < pt.TWW1;
     }
     // Grzałka: woda za nią cieplejsza o ponad 1 K. Przy rozmrażaniu czujniki się rozjeżdżają, więc nie liczymy.
     function isHeaterRow(pt) { return !isDefrostRow(pt) && (pt.TWwy2 - pt.TWwy1) > 1; }
@@ -2274,8 +2275,19 @@
       const events = [];
       let prevCwu = null, prevDef = false, standbyStart = null;
       const longRange = historyRange !== '24h';
+      const closeStandby = (end) => {
+        if (standbyStart && standbyStart.count >= 2) {
+          events.push({ type: 'POSTÓJ', color: 'purple', time: end ? `${standbyStart.time} → ${end}` : `od ${standbyStart.time}`, desc: `Postój sprężarki przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
+        }
+        standbyStart = null;
+      };
 
       data.forEach((pt, i) => {
+        // po przerwie w danych ponad 45 min nie wiadomo, co działo się w środku (tak samo liczy wnioski.py)
+        if (i > 0 && Date.parse(pt.ts) - Date.parse(data[i - 1].ts) > 45 * 60000) {
+          closeStandby(standbyStart && standbyStart.last);
+          prevCwu = null; prevDef = false;
+        }
         const stepH = historyStepHours(data, i);
         const timeStr = pt.label || (pt.ts ? new Date(pt.ts).toLocaleString('pl-PL', longRange
           ? { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' }) : `#${i}`);
@@ -2301,16 +2313,10 @@
           standbyHours += stepH;
           if (!standbyStart) standbyStart = { time: timeStr, ta: pt.TA, count: 1, hours: stepH };
           else { standbyStart.count++; standbyStart.hours += stepH; }
-        } else if (standbyStart) {
-          if (standbyStart.count >= 2) {
-            events.push({ type: 'POSTÓJ', color: 'purple', time: `${standbyStart.time} → ${timeStr}`, desc: `Postój sprężarki przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
-          }
-          standbyStart = null;
-        }
+          standbyStart.last = timeStr;
+        } else closeStandby(timeStr);
       });
-      if (standbyStart && standbyStart.count >= 2) {
-        events.push({ type: 'POSTÓJ', color: 'purple', time: `od ${standbyStart.time}`, desc: `Postój sprężarki przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
-      }
+      closeStandby('');
 
       const scop = tot.heatElec > 0.05 ? (kwhHeat / tot.heatElec) : null;
       const tariff = getTariff();
@@ -2956,7 +2962,7 @@
         cop = (isComp && totalElec > 0.1) ? (thermalPower / totalElec) : 0;
       }
       const set = (id, t) => { document.getElementById(id).textContent = t; };
-      set('calcHour', `${fmt(totalElec * price, 2)} zł/h`);
+      set('calcHour', moduleOld(currentData) ? '—' : `${fmt(totalElec * price, 2)} zł/h`);
       set('calcKwhElec', `${fmt(price, 2)} zł`);
       // Doba i miesiąc tylko z prawdziwej historii: chwilowa moc razy 24 h zawyżała koszt,
       // bo sprężarka pracuje średnio około połowy doby.
@@ -2980,7 +2986,9 @@
       const diffTaTf = d.TA - d.TF;
       const frost = wnioskiData && wnioskiData.nauka && wnioskiData.nauka.szron;
       const frostK = frost && typeof frost.prog === 'number' ? frost.prog : 6.5;   // próg uczony z rozmrażań
-      const cards = [
+      const cards = moduleOld(d) ? [
+        { title: 'Dane sprężarki', status: 'NIEZNANE', color: 'slate', desc: 'Ostatnie dane sprężarki są nieaktualne, więc nie oceniam stanu pompy. Pojawią się przy następnym udanym odczycie.' }
+      ] : [
         d.INVT_INFO === 0
           ? { title: 'Falownik (INVT.INFO = 0)', status: 'OK', color: 'emerald', desc: 'Praca normalna, brak aktywnych alarmów.' }
           : d.INVT_INFO === 7
@@ -3241,7 +3249,11 @@
       if (refreshBusy) { if (manualClick) showToast('Odświeżanie już trwa…'); return; }
       refreshBusy = true;
       lastRefreshAt = Date.now();
-      if (manualClick) demoMode = false;
+      if (manualClick) {   // koniec podglądu: zawsze wracają prawdziwe wartości, także gdy pompa nie odpowie
+        demoMode = false;
+        if (lastShown) showLatest(lastShown.json, lastShown.src, 'pending');
+        else if (simTimer) toggleSimulation();
+      }
       try { await refreshFromCloudRun(manualClick, live); }
       finally { refreshBusy = false; lastRefreshAt = Date.now(); }
     }
@@ -3291,6 +3303,21 @@
       const newer = latestJson && (!lastShown || dataTimeMs(latestJson) >= dataTimeMs(lastShown.json));
       if (latestJson && !liveShown && (newer || mode === 'custom')) showLatest(latestJson, 'cloud', useLive ? 'pending' : '');
 
+      // historia nie czeka na odpowiedź pompy, bo ta może trwać do 45 sekund
+      try {
+        const resH = await fetch(historyUrl + '?t=' + Date.now(), { cache: 'no-store' });
+        if (resH.ok) {
+          const histJson = await resH.json();
+          if (Array.isArray(histJson) && histJson.length > 0) {
+            cloudHistory = histJson;
+            isRealCloudHistory = true;
+            updateHistorySourceBadge(`Chmura GitHub (${histJson.length} próbek)`, true);
+            renderHistoryTab();
+            updateCostCalculator();
+          }
+        }
+      } catch (_) {}
+
       const liveOk = await livePromise;
       if (liveOk) {
         if (manualClick) showToast('Pobrano dane prosto z pompy.');
@@ -3305,20 +3332,6 @@
         statusEl.className = 'text-xs text-orange-400';
         showToast('Nie znaleziono ./data/latest.json (tryb podglądu lokalnego).');
       }
-
-      try {
-        const resH = await fetch(historyUrl + '?t=' + Date.now(), { cache: 'no-store' });
-        if (resH.ok) {
-          const histJson = await resH.json();
-          if (Array.isArray(histJson) && histJson.length > 0) {
-            cloudHistory = histJson;
-            isRealCloudHistory = true;
-            updateHistorySourceBadge(`Chmura GitHub (${histJson.length} próbek)`, true);
-            renderHistoryTab();
-            updateCostCalculator();
-          }
-        }
-      } catch (_) {}
       loadWnioski(true);
     }
 
@@ -3394,10 +3407,12 @@
       applyPreset(key);
     }
 
+    // podgląd nie dziedziczy czasu ani świeżości po prawdziwym odczycie
+    const BEZ_CZASU = { groups: null, data_time: null, timestamp: null };
     function applyPreset(key) {
       activePresetKey = key;
       setBadge('PRESET', 'sky');
-      renderDashboard(PRESETS[key]);
+      renderDashboard({ ...BEZ_CZASU, ...PRESETS[key] });
       ['co', 'defrost', 'cwu', 'standby'].forEach(k => {
         document.getElementById('btnPreset-' + k).className = k === key
           ? 'preset-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-all'
@@ -3421,7 +3436,7 @@
           const b = PRESETS[activePresetKey];
           const j = (v, a) => Number((v + (Math.random() - 0.5) * 2 * a).toFixed(2));
           renderDashboard({
-            ...b, TA: j(b.TA, 0.1), TWwy1: j(b.TWwy1, 0.2), TWwy2: j(b.TWwy2, 0.2), TWW1: j(b.TWW1, 0.15),
+            ...BEZ_CZASU, ...b, TA: j(b.TA, 0.1), TWwy1: j(b.TWwy1, 0.2), TWwy2: j(b.TWwy2, 0.2), TWW1: j(b.TWW1, 0.15),
             TD: b.COMP > 0 ? j(b.TD, 0.6) : b.TD, COMP: b.COMP > 0 ? j(b.COMP, 0.4) : 0,
             INVT_KW: b.INVT_KW > 0 ? Math.max(0.1, j(b.INVT_KW, 0.04)) : 0, FLOW: Math.round(j(b.FLOW, 12))
           });

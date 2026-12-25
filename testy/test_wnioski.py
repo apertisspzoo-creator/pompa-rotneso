@@ -99,6 +99,37 @@ class Zdarzenia(unittest.TestCase):
         self.assertEqual(self.typy(h), ["usterka", "zmiana_nastawy"])
         self.assertEqual(W.policz(h)[0]["poziom"], "alarm")
 
+    def test_trwajaca_usterka_nie_znika_i_nie_dostaje_nowego_poczatku(self):
+        h = ciag(500)                      # ponad 5 dób
+        for w in h[20:]:
+            w["PUMP_ERR"] = 5
+        w = W.policz(h)[0]["wnioski"][0]
+        self.assertEqual((w["id"], w["poziom"]), ("usterka", "alarm"))
+        self.assertIn("pompa obiegowa, kod 5", w["dowod"])
+        self.assertIn("Pierwszy raz: 01.12 06:00", w["dowod"])
+        self.assertEqual(self.typy(h[30:]), [])      # ucięta historia
+        self.assertEqual(W.policz(h[30:])[0]["wnioski"][0]["id"], "usterka")
+
+    def test_uciecie_w_trakcie_rozmrazania_i_grzalki(self):
+        h = ciag(6)
+        h[0].update(TWwy1=20.0, TWW1=24.0, FAN=0, ROZMRAZANIE=True)
+        self.assertEqual(self.typy(h), [])
+        h = ciag(6)
+        for w in h:
+            w["TWwy2"] = 32.0
+        self.assertEqual(self.typy(h), [])
+        self.assertIn("grzalka", [w["id"] for w in W.policz(h)[0]["wnioski"]])
+
+    def test_krzywa_nie_udaje_zmiany_nastawy(self):
+        h = ciag(12)
+        for i, w in enumerate(h):
+            if i >= 4:
+                w.update(TRYB_CO="krzywa", SET_CO=28.0 + i % 3)
+            if i >= 9:
+                w.update(TRYB_CO="reczny", SET_CO=33.0 if i < 11 else 34.0)
+        zd = [(z["pole"], z["na"]) for z in W.policz_zdarzenia(W._pewne(h))]
+        self.assertEqual(zd, [("TRYB_CO", "krzywa"), ("TRYB_CO", "reczny"), ("SET_CO", 34.0)])
+
     def test_przerwa(self):
         h = ciag(4) + [wiersz(datetime(2026, 12, 1, 4, tzinfo=timezone.utc))]
         self.assertEqual(self.typy(h), ["przerwa_danych"])
@@ -124,6 +155,26 @@ class Nauka(unittest.TestCase):
         n = {"skutki": {"wyniki": w}}
         tekst = W.zbuduj_wnioski([], {}, 72, 72, n, [], datetime(2026, 12, 16, tzinfo=timezone.utc))[0]
         self.assertIn("-2,0 kWh", tekst["dowod"])
+
+    def test_skutek_nie_moze_byc_skutkiem_pogody(self):
+        zd = [{"ts": "2026-12-10T10:00:00Z", "typ": "zmiana_nastawy", "pole": "SET_CO", "z": 31.0, "na": 29.0}]
+        zuzycie = lambda ta: 20 - 1.5 * ta          # sama pogoda, nastawa nic nie zmienia
+        c = {f"2026-12-{d:02d}": cecha(3, zuzycie(3)) for d in range(5, 10)}
+        c.update({f"2026-12-{d:02d}": cecha(4.8, zuzycie(4.8), set_co=29.0) for d in range(11, 16)})
+        bez = W.ucz_skutkow(c, zd, "2026-12-16")["wyniki"][0]
+        self.assertFalse(bez["zgodne"])
+        z = W.ucz_skutkow(c, zd, "2026-12-16", {"gotowe": True, "kwh_na_k": 1.5})["wyniki"][0]
+        self.assertAlmostEqual(z["kwh"], 0, places=1)
+
+    def test_brak_przeplywu_nie_obniza_sprawnosci(self):
+        h = ciag(200)
+        pelna = W.policz(h)[0]["energia"]["sprawnosc_co"]
+        for w in h[::2]:
+            w["FLOW"] = None
+        self.assertAlmostEqual(W.policz(h)[0]["energia"]["sprawnosc_co"], pelna, places=2)
+        for i, w in enumerate(h):                    # ciepła woda bez ciepła: bez słowa None w tekście
+            w.update(FLOW=None, S3V1=i % 4 != 0)
+        self.assertNotIn("None", json.dumps(W.policz(h)[0]["wnioski"]))
 
     def test_pasmo(self):
         h = ciag(200)

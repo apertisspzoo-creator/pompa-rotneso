@@ -16,7 +16,7 @@ import csv
 import json
 import os
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 STREFA = ZoneInfo("Europe/Warsaw")
@@ -46,14 +46,14 @@ def _pelnosc(w):
 
 
 def porzadkuj(history):
-    """Wiersze rosnąco według czasu, po jednym na chwilę (zostaje pełniejszy, przy remisie nowszy)."""
+    """Wiersze rosnąco według czasu, po jednym na chwilę (zostaje pełniejszy, przy remisie pierwszy, jak w archiwum)."""
     wg_czasu = {}
     for w in history:
         t = czas(w) if isinstance(w, dict) and "ts" in w else None
         if t is None:
             continue
         stary = wg_czasu.get(t)
-        if stary is None or _pelnosc(w) >= _pelnosc(stary):
+        if stary is None or _pelnosc(w) > _pelnosc(stary):
             wg_czasu[t] = w
     return [wg_czasu[t] for t in sorted(wg_czasu)]
 
@@ -162,32 +162,40 @@ def zapisz_historie(history, plik):
 def archiwizuj(history, pola, katalog=KATALOG_ARCHIWUM):
     """Dopisuje odczyty do data/archiwum/RRRR-MM.csv (miesiąc według czasu polskiego).
 
-    Zapisanych wierszy nigdy nie usuwa ani nie zmienia. Zwraca liczbę dopisanych."""
+    Zapisanych wierszy nigdy nie usuwa ani nie zmienia. Uszkodzony plik jednego miesiąca nie
+    zatrzymuje pozostałych. Zwraca liczbę dopisanych."""
     miesiace = {}
     for w in history:
         miesiace.setdefault(czas(w).astimezone(STREFA).strftime("%Y-%m"), []).append(w)
     dopisane = 0
     for miesiac, wiersze in miesiace.items():
-        plik = os.path.join(katalog, miesiac + ".csv")
-        stare, naglowek = [], []
-        if os.path.exists(plik):
-            with open(plik, "r", encoding="utf-8", newline="") as f:
-                czytnik = csv.DictReader(f)
-                stare, naglowek = list(czytnik), list(czytnik.fieldnames or [])
-        znane = {r.get("ts") for r in stare}
-        nowe = [w for w in wiersze if w["ts"] not in znane]
-        if not nowe:
-            continue
-        kolumny = naglowek + [p for p in pola if p not in naglowek]
-        razem = stare + [{k: ("" if w.get(k) is None else w.get(k)) for k in kolumny} for w in nowe]
-        razem.sort(key=lambda r: czas(r["ts"]))
-        os.makedirs(katalog, exist_ok=True)
-        tmp = plik + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="") as f:
-            pisarz = csv.DictWriter(f, fieldnames=kolumny, extrasaction="ignore", restval="",
-                                    lineterminator="\n")
-            pisarz.writeheader()
-            pisarz.writerows(razem)
-        os.replace(tmp, plik)
-        dopisane += len(nowe)
+        try:
+            dopisane += _archiwizuj_miesiac(wiersze, pola, katalog, os.path.join(katalog, miesiac + ".csv"))
+        except Exception as e:
+            print(f"archiwum {miesiac}: nie zapisano ({e!r})")
     return dopisane
+
+
+def _archiwizuj_miesiac(wiersze, pola, katalog, plik):
+    stare, naglowek = [], []
+    if os.path.exists(plik):
+        with open(plik, "r", encoding="utf-8", newline="") as f:
+            czytnik = csv.DictReader(f)
+            stare, naglowek = list(czytnik), list(czytnik.fieldnames or [])
+    znane = {r.get("ts") for r in stare}
+    nowe = [w for w in wiersze if w["ts"] not in znane]
+    if not nowe:
+        return 0
+    kolumny = naglowek + [p for p in pola if p not in naglowek]
+    razem = stare + [{k: ("" if w.get(k) is None else w.get(k)) for k in kolumny} for w in nowe]
+    # uszkodzona linia (bez czytelnego czasu) zostaje na końcu pliku
+    razem.sort(key=lambda r: (czas(r) is None, czas(r) or datetime.max.replace(tzinfo=timezone.utc)))
+    os.makedirs(katalog, exist_ok=True)
+    tmp = plik + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        pisarz = csv.DictWriter(f, fieldnames=kolumny, extrasaction="ignore", restval="",
+                                lineterminator="\n")
+        pisarz.writeheader()
+        pisarz.writerows(razem)
+    os.replace(tmp, plik)
+    return len(nowe)

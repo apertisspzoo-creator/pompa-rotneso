@@ -793,7 +793,20 @@ async function handleSalon(request, env) {
 }
 
 // ------------------------------------------------------------ limit odczytów na żywo
+// Limit jest przybliżony: pamięć KV nie liczy niepodzielnie, więc odczyty z kilku miejsc świata
+// naraz mogą go przekroczyć. Chroni pakiet Tuya przed zwykłym nadużyciem, nie jest zabezpieczeniem.
 const LIMIT_NA_ZYWO_DOMYSLNY = 300;   // wywołania Tuya na dobę; jeden odczyt zużywa od 5 do 33
+const REZERWA_ODCZYTU = 33;           // tyle rezerwujemy przed odczytem, potem poprawiamy na prawdziwą liczbę
+const ODCZYT_MAX_MS = 60000;
+let odczytOd = 0;                     // początek trwającego odczytu (0 = żaden nie trwa)
+let ostatniOdczyt = null;             // { t, body } ostatniego udanego odczytu w tej kopii serwera
+
+// Drugie zapytanie w trakcie odczytu czeka na jego wynik, zamiast pytać pompę jeszcze raz.
+async function poczekajNaOdczyt() {
+  const od = odczytOd;
+  while (odczytOd === od && Date.now() - od < ODCZYT_MAX_MS) await sleep(500);
+  return ostatniOdczyt && ostatniOdczyt.t >= od ? ostatniOdczyt.body : null;
+}
 const kluczDnia = () => "zywo-" + new Date().toISOString().slice(0, 10);
 export function limitNaZywo(env) {
   const v = Number(env.LIMIT_NA_ZYWO);
@@ -803,6 +816,7 @@ export function limitNaZywo(env) {
 // ------------------------------------------------------------------ strażnik danych
 const STRAZNIK_MIN = 60;              // tyle minut bez danych uruchamia alarm
 const STRAZNIK_PRZYPOMNIJ_H = 24;
+const STRAZNIK_POWROT_H = 2;          // tyle dane muszą przychodzić bez przerwy, żeby odwołać alarm
 const LATEST_RAW = `https://raw.githubusercontent.com/${GH_REPO}/main/data/latest.json`;
 
 async function telegram(env, text) {
@@ -824,10 +838,13 @@ export async function straznik(env, teraz = Date.now()) {
   if (!r.ok) return "nie wiadomo: GitHub odpowiedział " + r.status;   // awaria GitHuba to nie awaria pompy
   let d;
   try { d = await r.json(); } catch { return "nie wiadomo: nieczytelny latest.json"; }
-  const pompa = Date.parse(d && d.data_time);       // kiedy pompa ostatnio podała dane
-  const zapis = Date.parse(d && d.timestamp);       // kiedy logger ostatnio pracował
-  const ost = Number.isFinite(pompa) ? pompa : zapis;
-  if (!Number.isFinite(ost)) return "nie wiadomo: brak czasu w latest.json";
+  // Liczy się tylko odczyt, na który pompa odpowiedziała. Sam data_time nie wystarcza: chmura Tuya
+  // oddaje zapamiętane wartości także wtedy, gdy pompa jest wyłączona.
+  const pompa = Date.parse((d && (d.fresh_time || (d.fresh ? d.data_time : null))) || "");
+  const zapis = Date.parse((d && d.timestamp) || "");   // kiedy logger ostatnio pracował
+  const loggerStoi = Number.isFinite(zapis) && teraz - zapis > STRAZNIK_MIN * 60000;
+  const ost = Number.isFinite(pompa) ? pompa : loggerStoi ? zapis : NaN;
+  if (!Number.isFinite(ost)) return "nie wiadomo: brak potwierdzonego odczytu w latest.json";
 
   const stan = (await env.PANEL_KV.get("straznik", "json")) || {};
   const zapisz = (nowy) => env.PANEL_KV.put("straznik", JSON.stringify(nowy));
@@ -836,8 +853,10 @@ export async function straznik(env, teraz = Date.now()) {
     { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   if (min > STRAZNIK_MIN) {
-    if (stan.alarm && teraz - stan.wyslano < STRAZNIK_PRZYPOMNIJ_H * 3600000) return "alarm już wysłany";
-    const loggerStoi = Number.isFinite(zapis) && teraz - zapis > STRAZNIK_MIN * 60000;
+    if (stan.alarm && teraz - stan.wyslano < STRAZNIK_PRZYPOMNIJ_H * 3600000) {
+      if (stan.dobreOd) await zapisz({ ...stan, dobreOd: undefined });   // dane znowu ustały
+      return "alarm już wysłany";
+    }
     const powod = loggerStoi
       ? "Zapis automatyczny nie działa. Sprawdź Actions w repozytorium na GitHubie."
       : "Zapis automatyczny działa, ale pompa nie odpowiada. Sprawdź jej zasilanie i Wi-Fi oraz limit Tuya.";
@@ -846,6 +865,9 @@ export async function straznik(env, teraz = Date.now()) {
     return "alarm wysłany";
   }
   if (stan.alarm) {
+    // jeden odczyt to jeszcze nie powrót: inaczej przy rzadkich zapisach alarm i odwołanie szłyby na zmianę
+    if (!stan.dobreOd) await zapisz({ ...stan, dobreOd: teraz });
+    if (teraz - (stan.dobreOd || teraz) < STRAZNIK_POWROT_H * 3600000) return "dane wracają, czekam na potwierdzenie";
     await telegram(env, `Pompa Rotenso: dane znowu przychodzą, ostatnie z ${godz(ost)}. Brakowało ich od ${godz(stan.od)}.`);
     await zapisz({ alarm: false });
     return "powrót danych";
@@ -935,26 +957,38 @@ export default {
       for (const [k, v] of Object.entries(cors(env, origin))) r.headers.set(k, v);
       return r;
     }
-    // dzienny limit wywołań Tuya z odczytów na żywo; logger ma własne wywołania i działa dalej
-    const klucz = kluczDnia();
-    let zuzyte = 0;
-    try { zuzyte = await numGet(env, klucz); } catch { /* bez licznika nie blokujemy odczytu */ }
-    if (zuzyte >= limitNaZywo(env))
-      return json(429, { error: "Dzienny limit odczytów na żywo wykorzystany.", limit: true });
+    const odpowiedz = (body) => new Response(body,
+      { headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
+    if (odczytOd && Date.now() - odczytOd < ODCZYT_MAX_MS) {
+      const body = await poczekajNaOdczyt();
+      return body ? odpowiedz(body) : json(502, { error: "Odczyt na żywo się nie udał." });
+    }
+    const start = odczytOd = Date.now();
     const licznikTuya = { n: 0 };
+    let klucz = null;            // ustawiony, gdy rezerwa jest już zapisana
     try {
-      const data = await liveReading({ ...env, licznikTuya });
-      const body = JSON.stringify(data);
+      // dzienny limit wywołań Tuya z odczytów na żywo; logger ma własne wywołania i działa dalej
+      const k = kluczDnia();
+      try {
+        const zuzyte = await numGet(env, k);
+        if (zuzyte >= limitNaZywo(env))
+          return json(429, { error: "Dzienny limit odczytów na żywo wykorzystany.", limit: true });
+        await numPut(env, k, zuzyte + REZERWA_ODCZYTU, 2 * 86400);
+        klucz = k;
+      } catch (e) { console.log("licznik odczytów: " + (e && e.message)); }   // bez licznika nie blokujemy odczytu
+      const body = JSON.stringify(await liveReading({ ...env, licznikTuya }));
+      ostatniOdczyt = { t: Date.now(), body };
       ctx.waitUntil(cache.put(cacheKey, new Response(body, {
         headers: { "content-type": "application/json", "Cache-Control": `max-age=${CACHE_SECONDS}` },
       })));
-      return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", ...cors(env, origin) } });
+      return odpowiedz(body);
     } catch (e) {
       return json(502, { error: String(e && e.message || e) });
     } finally {
-      // zliczamy także nieudane odczyty, bo też zużywają pakiet
-      if (licznikTuya.n) ctx.waitUntil((async () => {
-        await numPut(env, klucz, (await numGet(env, klucz)) + licznikTuya.n, 2 * 86400);
+      if (odczytOd === start) odczytOd = 0;
+      // rezerwę zamieniamy na prawdziwą liczbę; nieudane odczyty też zużywają pakiet
+      if (klucz) ctx.waitUntil((async () => {
+        await numPut(env, klucz, Math.max(0, (await numGet(env, klucz)) - REZERWA_ODCZYTU + licznikTuya.n), 2 * 86400);
       })().catch((e) => console.log("licznik odczytów: " + (e && e.message))));
     }
   },

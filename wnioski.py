@@ -93,9 +93,12 @@ def _cieplo_kw(w):
 
 
 def _energia(wiersze):
-    """Prąd i ciepło (kWh) osobno dla podłogówki i ciepłej wody, tylko pewne odczyty."""
-    e = {k: 0.0 for k in ("co_kwh", "co_cieplo", "cwu_kwh", "cwu_cieplo", "postoj_kwh",
-                          "h_pewne", "h_pracy", "h_rozm")}
+    """Prąd i ciepło (kWh) osobno dla podłogówki i ciepłej wody, tylko pewne odczyty.
+
+    *_cieplo i *_spr_kwh (prąd do wskaźnika sprawności) liczymy razem, tylko z odczytów,
+    które mają i moc, i ciepło. Brak przepływu nie może udawać zerowego ciepła."""
+    e = {k: 0.0 for k in ("co_kwh", "co_cieplo", "co_spr_kwh", "cwu_kwh", "cwu_cieplo", "cwu_spr_kwh",
+                          "postoj_kwh", "h_pewne", "h_pracy", "h_rozm")}
     for r in wiersze:
         if not r["pewny"]:
             continue
@@ -110,7 +113,10 @@ def _energia(wiersze):
             e["h_rozm"] += k
         obieg = "cwu" if w.get("S3V1") is False else "co"
         e[obieg + "_kwh"] += (moc + 0.18) * k
-        e[obieg + "_cieplo"] += (_cieplo_kw(w) or 0) * k
+        cieplo = _cieplo_kw(w)
+        if cieplo is not None and liczba(w.get("INVT_KW")):
+            e[obieg + "_cieplo"] += cieplo * k
+            e[obieg + "_spr_kwh"] += (moc + 0.18) * k
     return e
 
 
@@ -216,7 +222,35 @@ def polacz_cechy(stare, nowe):
 
 
 # --------------------------------------------------------------------- zdarzenia
+def _kody_bledu(w):
+    """(kod falownika, kod pompy obiegowej) albo None, gdy pompa nie zgłasza błędu."""
+    info, err = w.get("INVT_INFO"), w.get("PUMP_ERR")
+    stan = (info if liczba(info) and info not in (0, 7) else None, err or None)
+    return stan if stan != (None, None) else None
+
+
+def _grzalka_k(r):
+    """O ile woda za grzałką jest cieplejsza, gdy wskazuje to na jej pracę; inaczej None."""
+    w = r["w"]
+    if r["rozm"] or not all(liczba(w.get(k)) for k in ("TWwy1", "TWwy2")):
+        return None
+    d = w["TWwy2"] - w["TWwy1"]
+    return round(d, 1) if d > GRZALKA_K else None
+
+
+def stan_teraz(wiersze):
+    """Usterka i grzałka, które trwają w ostatnich pewnych odczytach (niezależnie od dziennika)."""
+    pewne = [r for r in wiersze if r["pewny"]][-2:]
+    if not pewne:
+        return {}
+    grz = [_grzalka_k(r) for r in pewne]
+    return {"ts": pewne[-1]["w"]["ts"], "usterka": _kody_bledu(pewne[-1]["w"]),
+            "grzalka": grz[-1] if len(grz) == 2 and None not in grz else None}
+
+
 def policz_zdarzenia(wiersze):
+    """Zdarzenia z historii. Pierwszy pewny odczyt tylko ustala stan: historia jest przewijana,
+    więc trwająca usterka albo rozmrażanie nie może przy każdym ucięciu dostać nowego początku."""
     zd, poprz, nastawy, usterka, grz_poprz = [], None, {}, None, False
 
     def dodaj(r, typ, **pola):
@@ -228,14 +262,20 @@ def policz_zdarzenia(wiersze):
         w = r["w"]
         if poprz and r["odstep"] > LUKA_MIN / 60:
             dodaj(r, "przerwa_danych", minuty=round(r["odstep"] * 60))
+        # w trybie krzywej pompa sama przesuwa zadaną CO, więc to nie jest zmiana nastawy
+        krzywa = "krzywa" in (nastawy.get("TRYB_CO"), w.get("TRYB_CO"))
         for pole in ("SET_CO", "SET_CWU", "TRYB_CO"):
             v = w.get(pole)
             if v is None:
                 continue
-            if pole in nastawy and nastawy[pole] != v:
+            if pole in nastawy and nastawy[pole] != v and not (pole == "SET_CO" and krzywa):
                 dodaj(r, "zmiana_nastawy", pole=pole, z=nastawy[pole], na=v)
             nastawy[pole] = v
-        if r["pewny"]:
+        if r["pewny"] and poprz_pewny is None:
+            usterka, rozm_poprz = _kody_bledu(w), r["rozm"]
+            grz_poprz = "zapisana" if _grzalka_k(r) is not None else False
+            poprz_pewny = r
+        elif r["pewny"]:
             if r["rozm"] and not rozm_poprz:
                 roznica = None
                 p = poprz_pewny
@@ -244,15 +284,13 @@ def policz_zdarzenia(wiersze):
                     roznica = round(p["w"]["TA"] - p["w"]["TF"], 1)
                 dodaj(r, "rozmrazanie", ta=w.get("TA"), roznica_przed=roznica, rh=w.get("RH_ZEW"))
             rozm_poprz = r["rozm"]
-            info, err = w.get("INVT_INFO"), w.get("PUMP_ERR")
-            stan = (info if liczba(info) and info not in (0, 7) else None, err or None)
-            if stan != (None, None) and stan != usterka:
+            stan = _kody_bledu(w)
+            if stan and stan != usterka:
                 dodaj(r, "usterka", falownik=stan[0], pompa_obiegowa=stan[1])
-            usterka = stan if stan != (None, None) else None
-            grz = (not r["rozm"] and all(liczba(w.get(k)) for k in ("TWwy1", "TWwy2"))
-                   and w["TWwy2"] - w["TWwy1"] > GRZALKA_K)
+            usterka = stan
+            grz = _grzalka_k(r)
             if grz and grz_poprz == "pierwszy":
-                dodaj(r, "grzalka", roznica=round(w["TWwy2"] - w["TWwy1"], 1))
+                dodaj(r, "grzalka", roznica=grz)
                 grz_poprz = "zapisana"
             elif grz and not grz_poprz:
                 grz_poprz = "pierwszy"
@@ -325,9 +363,9 @@ def policz_wskazniki(okno):
     energia = {
         "prad_co": round(e["co_kwh"], 1), "prad_cwu": round(e["cwu_kwh"], 1),
         "udzial_cwu": round(e["cwu_kwh"] * 100 / prad) if prad > 0.05 else None,
-        "sprawnosc_co": _iloraz(e["co_cieplo"], e["co_kwh"]),
-        "sprawnosc_cwu": _iloraz(e["cwu_cieplo"], e["cwu_kwh"]),
-        "sprawnosc": _iloraz(e["co_cieplo"] + e["cwu_cieplo"], prad),
+        "sprawnosc_co": _iloraz(e["co_cieplo"], e["co_spr_kwh"]),
+        "sprawnosc_cwu": _iloraz(e["cwu_cieplo"], e["cwu_spr_kwh"]),
+        "sprawnosc": _iloraz(e["co_cieplo"] + e["cwu_cieplo"], e["co_spr_kwh"] + e["cwu_spr_kwh"]),
     }
     return wsk, energia, h
 
@@ -418,8 +456,12 @@ def ucz_wody(cechy, dzis):
 ETYKIETY = {"SET_CO": "nastawa wody podłogówki", "SET_CWU": "nastawa ciepłej wody", "TRYB_CO": "tryb podłogówki"}
 
 
-def ucz_skutkow(cechy, zdarzenia, dzis):
-    """Porównanie 3-7 dób przed i po zmianie nastawy, w parach o podobnej pogodzie (do 2 K)."""
+def ucz_skutkow(cechy, zdarzenia, dzis, sygnatura=None):
+    """Porównanie 3-7 dób przed i po zmianie nastawy, w parach o podobnej pogodzie (do 2 K).
+
+    Prąd podłogówki poprawiamy o resztę różnicy temperatur według sygnatury domu. Dopóki jej nie ma,
+    a doby po zmianie są średnio o ponad 0,5 K cieplejsze lub zimniejsze, wynik jest niejednoznaczny."""
+    na_k = sygnatura["kwh_na_k"] if (sygnatura or {}).get("gotowe") else None
     wyniki, czekaja = [], 0
     pola = {"SET_CO": "set_co", "SET_CWU": "set_cwu", "TRYB_CO": "tryb"}
     zmiany = [z for z in zdarzenia if z["typ"] == "zmiana_nastawy" and z.get("pole") in pola]
@@ -438,7 +480,9 @@ def ucz_skutkow(cechy, zdarzenia, dzis):
                     lista.append(c)
             return lista
         przed, po = dni(-1, z["z"]), dni(1, z["na"])
-        inne = [p for k, p in pola.items() if k != z["pole"]]
+        # zadana CO w trybie krzywej zmienia się sama, więc nie musi być równa
+        bez_co = z["pole"] == "TRYB_CO" or any(c.get("tryb") == "krzywa" for c in przed + po)
+        inne = [p for k, p in pola.items() if k != z["pole"] and not (p == "set_co" and bez_co)]
         pary, wolne = [], list(przed)
         for c in po:
             kand = [p for p in wolne if abs(p["ta_sr"] - c["ta_sr"]) <= 2
@@ -453,11 +497,19 @@ def ucz_skutkow(cechy, zdarzenia, dzis):
             continue
         pole = "cwu_kwh" if z["pole"] == "SET_CWU" else "co_kwh"
         licznik = "dogrzania" if z["pole"] == "SET_CWU" else "starty"
+        d_ta = [c["ta_sr"] - p["ta_sr"] for p, c in pary]
+        roznice = [c[pole] - p[pole] for p, c in pary]
+        zgodne = True
+        if pole == "co_kwh":
+            if na_k is not None:
+                roznice = [r + na_k * d for r, d in zip(roznice, d_ta)]
+            else:
+                zgodne = abs(st.mean(d_ta)) <= 0.5
         wyniki.append({
             "ts": z["ts"], "co": ETYKIETY[z["pole"]], "z": z["z"], "na": z["na"], "pary": len(pary),
-            "kwh": round(st.mean(c[pole] - p[pole] for p, c in pary), 1),
+            "kwh": round(st.mean(roznice), 1), "d_ta": round(st.mean(d_ta), 1),
             "licznik": licznik, "sztuk": round(st.mean(c[licznik] - p[licznik] for p, c in pary), 1),
-            "zgodne": len({(c[pole] > p[pole]) for p, c in pary}) == 1})
+            "zgodne": zgodne and len({r > 0 for r in roznice}) == 1})
     return {"wyniki": wyniki[-2:], "czekaja": czekaja}
 
 
@@ -516,7 +568,7 @@ KOLEJNOSC = ["usterka", "dane", "przeplyw", "grzalka", "bieg", "dogrzania", "sty
 POZIOMY = {"alarm": 0, "uwaga": 1, "info": 2, "ok": 3}
 
 
-def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz):
+def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz, stan=None):
     wn = []
 
     def dodaj(id_, poziom, tytul, dowod, zalecenie, pewnosc, zrodlo):
@@ -527,10 +579,19 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz)
     swieze = [z for z in zdarzenia if czas(z["ts"]) and czas(z["ts"]) >= od]
     typ = lambda t: [z for z in swieze if z["typ"] == t]
 
-    for z in typ("usterka")[-1:]:
-        kody = " i ".join(n + " " + str(z[k]) for n, k in (("falownik, kod", "falownik"),
-                          ("pompa obiegowa, kod", "pompa_obiegowa")) if z.get(k) is not None)
-        dodaj("usterka", "alarm", "Pompa zgłosiła kod błędu", f"{_dt(z['ts'])}: {kody}.",
+    stan = stan or {}
+    trwa = stan.get("usterka")
+    ost_ust = next((z for z in reversed(zdarzenia) if z["typ"] == "usterka"), None)
+    if trwa or typ("usterka"):
+        para = trwa or (ost_ust.get("falownik"), ost_ust.get("pompa_obiegowa"))
+        kody = " i ".join(f"{n} {k}" for n, k in zip(("falownik, kod", "pompa obiegowa, kod"), para) if k is not None)
+        if not trwa:
+            dowod = f"{_dt(ost_ust['ts'])}: {kody}. W ostatnim odczycie kodu już nie było."
+        else:
+            dowod = f"Kod widoczny w odczycie z {_dt(stan['ts'])}: {kody}."
+            if ost_ust and (ost_ust.get("falownik"), ost_ust.get("pompa_obiegowa")) == trwa:
+                dowod += f" Pierwszy raz: {_dt(ost_ust['ts'])}."
+        dodaj("usterka", "alarm", "Pompa zgłasza kod błędu" if trwa else "Pompa zgłosiła kod błędu", dowod,
               "Odczytaj błąd na wyświetlaczu hydroboxu HES80X13i i zadzwoń do serwisu.", "średnia",
               "kody INVT.INFO i PUMPf.ERR z pompy")
     przerwy = typ("przerwa_danych")
@@ -543,6 +604,8 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz)
         dodaj("dane", "uwaga", "Brakuje części danych", dowod,
               "Traktuj wskaźniki ostrożnie. Jeśli przerwy wracają, sprawdź logger i limit Tuya.", "wysoka", OCENA)
     grz = typ("grzalka")
+    if stan.get("grzalka"):
+        grz = [{"ts": stan["ts"], "roznica": stan["grzalka"]}]
     if grz:
         dodaj("grzalka", "uwaga", "Prawdopodobnie pracowała grzałka w hydroboksie",
               f"Woda za grzałką była cieplejsza o {_pl(grz[-1]['roznica'])} K w dwóch odczytach z rzędu, "
@@ -562,9 +625,11 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz)
             poziom = "info" if w["ocena"] == "srednio" else "alarm" if w["id"] == "przeplyw" else "uwaga"
             dowod = f"{w['nazwa']}: {_pl(w['wartosc'])} {w['jedn']}".strip() + f" (progi {w['progi']})."
             if w["id"] == "dogrzania" and energia["udzial_cwu"] is not None:
-                dowod += (f" Ciepła woda bierze {energia['udzial_cwu']} % prądu sprężarki, "
-                          f"wskaźnik sprawności {_pl(energia['sprawnosc_cwu'])} "
-                          f"wobec {_pl(energia['sprawnosc_co'])} podłogówki.")
+                dowod += f" Ciepła woda bierze {energia['udzial_cwu']} % prądu sprężarki"
+                if energia["sprawnosc_cwu"] is not None and energia["sprawnosc_co"] is not None:
+                    dowod += (f", wskaźnik sprawności {_pl(energia['sprawnosc_cwu'])} "
+                              f"wobec {_pl(energia['sprawnosc_co'])} podłogówki")
+                dowod += "."
             if w["id"] == "stygniecie":
                 dowod += " To górne oszacowanie: mały nocny pobór też obniża temperaturę."
             dodaj(w["id"], poziom, tytul, dowod, zal,
@@ -619,13 +684,13 @@ def policz(history, cechy_stare=None, plik_zdarzen=None):
     nauka, bledy = {}, []
     for nazwa, fn in (("sygnatura", lambda: ucz_sygnatury(cechy, dzis)), ("pasmo", lambda: ucz_pasma(wiersze)),
                       ("szron", lambda: ucz_szronu(zd, wiersze)), ("woda", lambda: ucz_wody(cechy, dzis)),
-                      ("skutki", lambda: ucz_skutkow(cechy, zd, dzis)), ("mapa", lambda: ucz_mapy(wiersze, cechy))):
+                      ("skutki", lambda: ucz_skutkow(cechy, zd, dzis, nauka.get("sygnatura"))), ("mapa", lambda: ucz_mapy(wiersze, cechy))):
         try:
             nauka[nazwa] = fn()
         except Exception as e:      # jeden zepsuty rachunek nie zabiera pozostałych
             bledy.append(f"{nazwa}: {type(e).__name__}")
             print(f"wnioski: {nazwa}: {e!r}")
-    lista = zbuduj_wnioski(wsk, energia, h_pewne, h_okna, nauka, zd, teraz)
+    lista = zbuduj_wnioski(wsk, energia, h_pewne, h_okna, nauka, zd, teraz, stan_teraz(wiersze))
     do_zrobienia = [w for w in lista if w["poziom"] in ("alarm", "uwaga")]
     ost = wiersze[-1]["w"]
     wynik = {

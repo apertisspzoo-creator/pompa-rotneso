@@ -589,6 +589,9 @@ entry = {
     "groups": groups,              # czas i świeżość danych systemu i modułu
     "data_time": data_time,        # kiedy pompa wysłała dane
     "fresh": debug["fresh"],       # czy to odpowiedź na zapytanie z tego przebiegu
+    # ostatni odczyt, na który pompa naprawdę odpowiedziała; po nim strażnik poznaje przerwę
+    "fresh_time": data_time if debug["fresh"] else (
+        prev.get("fresh_time") or (prev.get("data_time") if prev.get("fresh") else None)),
     **vals,
     "SET_CWU": set_cwu,
     "SET_CWU_SRC": set_cwu_src,
