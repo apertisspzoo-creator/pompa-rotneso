@@ -652,6 +652,14 @@ try:
 except Exception as e:
     print(f"Sumy dzienne: nie udało się zapisać ({e})")
 
+# ---------------------------------------------- wnioski i zalecenia (bez modelu językowego)
+# Przeliczenie historii do data/wnioski.json, data/cechy.json i data/zdarzenia.jsonl.
+try:
+    import wnioski
+    wnioski.aktualizuj(history, teraz_iso=now_iso)
+except Exception as e:
+    print(f"Wnioski: nie udało się policzyć ({e!r})")
+
 # ------------------------------------------------------------------ diagnostyka
 debug["basic_dp"] = {k: dp.get(k) for k in ("switch", "temp_set", "temp_current", "mode")}
 debug["params"] = params

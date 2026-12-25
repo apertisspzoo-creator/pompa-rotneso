@@ -249,7 +249,7 @@
               <div id="mobFlow" class="text-sm font-bold font-mono-num text-slate-100 mt-0.5">1619 L/H</div>
             </div>
             <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
-              <div class="text-[10px] text-slate-400">Pokój (TR)</div>
+              <div class="text-[10px] text-slate-400">Czujnik przy hydroboksie (TR)</div>
               <div id="mobTr" class="text-sm font-bold font-mono-num text-slate-100 mt-0.5">21.5 °C</div>
             </div>
             <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
@@ -586,7 +586,7 @@
           </g>
           <g transform="translate(1258, 250)">
             <rect width="146" height="58" rx="7" fill="#070c12" stroke="#1b2b3c" stroke-width="1.2" />
-            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">POKÓJ (TR)</text>
+            <text x="10" y="16" fill="#7d8590" font-size="9.5" font-weight="600">HYDROBOX (TR)</text>
             <text id="svgTr" x="136" y="42" text-anchor="end" fill="#e6edf3" font-size="17" font-weight="700" class="font-mono-num">21.5 °C</text>
           </g>
 
@@ -711,14 +711,14 @@
             <span id="histKwhHeat" class="text-xl font-bold font-mono-num text-orange-400">0.0</span>
             <span class="text-xs text-slate-400">kWh</span>
           </div>
-          <div class="text-[10px] text-slate-500">CO + CWU łącznie</div>
+          <div id="histHeatSub" class="text-[10px] text-slate-500">CO + CWU łącznie</div>
         </div>
         <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
-          <div class="text-[10px] font-semibold uppercase text-slate-400">Średnie SCOP</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Wskaźnik sprawności</div>
           <div class="mt-1 flex items-baseline gap-1">
             <span id="histScop" class="text-xl font-bold font-mono-num text-emerald-400">0.00</span>
           </div>
-          <div class="text-[10px] text-slate-500">sprawność okresu</div>
+          <div class="text-[10px] text-slate-500">ciepło / prąd, szacunek</div>
         </div>
         <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
           <div class="text-[10px] font-semibold uppercase text-slate-400">Liczba defrostów</div>
@@ -735,7 +735,7 @@
           <div class="text-[10px] text-slate-500">grzania zasobnika 300 L</div>
         </div>
         <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-3">
-          <div class="text-[10px] font-semibold uppercase text-slate-400">Postój CO (INFO=7)</div>
+          <div class="text-[10px] font-semibold uppercase text-slate-400">Postój sprężarki</div>
           <div class="mt-1 flex items-baseline gap-1">
             <span id="histStandbyHrs" class="text-xl font-bold font-mono-num text-purple-400">0.0</span>
             <span class="text-xs text-slate-400">h</span>
@@ -779,7 +779,7 @@
           <p id="dailyInfo" class="text-[11px] text-slate-400">Ciepła woda i podłogówka osobno, za każdy dzień i każdy miesiąc.</p>
         </div>
         <div id="dailyCostsBody" class="space-y-4 text-xs text-slate-400">Wczytuję zestawienie…</div>
-        <p class="text-[11px] text-slate-500">Szacunek jak w karcie wyżej, bez grzałek. Dzień oznaczony „niepełny” ma ponad godzinę bez pewnych danych sprężarki albo przerwę w zapisie, więc jego kwoty są zaniżone.</p>
+        <p class="text-[11px] text-slate-500">Szacunek jak w karcie wyżej, bez grzałek. „Razem” zawiera też postój i czuwanie. Godziny bez pewnych danych sprężarki nie są wliczone. Dzień oznaczony „niepełny” ma ponad godzinę bez pewnych danych sprężarki albo przerwę w zapisie, więc jego kwoty są zaniżone.</p>
       </div>
 
       <!-- 2 duże interaktywne wykresy SVG z tooltipem -->
@@ -830,7 +830,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-100">Automatyczny Dziennik Zdarzeń</h2>
-            <p class="text-[11px] text-slate-400">Wykryte defrosty, cykle grzania CWU oraz dłuższe postoje obiegu CO (INVT.INFO = 7)</p>
+            <p class="text-[11px] text-slate-400">Rozmrażania, grzania ciepłej wody i postoje sprężarki, najnowsze na górze (do 60)</p>
           </div>
           <span id="eventsCountBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-num bg-[#070c12] border border-[#1b2b3c] text-slate-300">0 zdarzeń</span>
         </div>
@@ -864,7 +864,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-sm font-bold text-slate-100">Kalkulator Kosztów i Oszczędności</h2>
-              <p class="text-[11px] text-slate-400">Przeliczane na bieżąco z aktualnej mocy, poboru i chwilowego COP</p>
+              <p class="text-[11px] text-slate-400">Teraz: z chwilowej mocy. Doba i miesiąc: z zapisanej historii, bez grzałek.</p>
             </div>
             <div class="flex items-center gap-2">
               <label for="coModeSelect" class="text-xs text-slate-400">Tryb CO:</label>
@@ -884,19 +884,19 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c]">
-              <div class="text-[11px] text-slate-400">Koszt godzinowy / dobowy</div>
-              <div id="calcHour" class="text-xl font-bold font-mono-num text-orange-400 mt-1">2.02 zł/h</div>
-              <div id="calcDay" class="text-xs text-slate-400 mt-0.5 font-mono-num">~48.58 zł / 24h</div>
+              <div class="text-[11px] text-slate-400">Koszt teraz / ostatnia doba</div>
+              <div id="calcHour" class="text-xl font-bold font-mono-num text-orange-400 mt-1">—</div>
+              <div id="calcDay" class="text-xs text-slate-400 mt-0.5 font-mono-num">—</div>
             </div>
             <div class="p-3.5 rounded-xl bg-[#070c12] border border-emerald-500/30">
-              <div class="text-[11px] text-emerald-300">Oszczędność vs Grzałka (COP 1.0)</div>
-              <div id="calcSave" class="text-xl font-bold font-mono-num text-emerald-400 mt-1">+9.02 zł/h</div>
-              <div id="calcSaveMonth" class="text-xs text-emerald-400/80 mt-0.5 font-mono-num">~1 620 zł / mies. (6h/d)</div>
+              <div class="text-[11px] text-emerald-300">Taniej niż grzałką elektryczną, ostatnia doba</div>
+              <div id="calcSave" class="text-xl font-bold font-mono-num text-emerald-400 mt-1">—</div>
+              <div id="calcSaveMonth" class="text-xs text-emerald-400/80 mt-0.5 font-mono-num">—</div>
             </div>
           </div>
 
           <div class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-xs text-slate-300 leading-relaxed">
-            <strong class="text-sky-300">Koszt 1 kWh ciepła:</strong> obecnie płacisz ok. <span id="calcKwhHeat" class="font-mono-num font-bold text-white">0.21 zł</span> za 1 kWh energii cieplnej (zamiast <span id="calcKwhElec" class="font-mono-num font-bold text-slate-200">1.00 zł</span> na grzałce elektrycznej). Szacowana oszczędność w sezonie grzewczym (6 mies.): <span id="calcSaveYear" class="font-mono-num font-bold text-emerald-400">~9 700 zł</span>.
+            <strong class="text-sky-300">Koszt 1 kWh ciepła:</strong> w ostatniej dobie ok. <span id="calcKwhHeat" class="font-mono-num font-bold text-white">—</span>, a z grzałki elektrycznej <span id="calcKwhElec" class="font-mono-num font-bold text-slate-200">1.00 zł</span>. <span id="calcBasis" class="text-slate-400"></span>
           </div>
         </div>
       </div>
@@ -979,6 +979,21 @@
     <!-- ZAKŁADKA 4: DIAGNOSTYKA & BUFOR                                     -->
     <!-- =================================================================== -->
     <section id="tab-diag" class="tab-panel hidden flex-col gap-4">
+      <!-- Wnioski liczone w loggerze (wnioski.py), plik data/wnioski.json -->
+      <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-100">Wnioski i zalecenia</h2>
+          <p id="wnInfo" class="text-[11px] text-slate-400">Wczytuję wnioski…</p>
+        </div>
+        <div id="wnList" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+        <div id="wnWsk" class="grid grid-cols-2 md:grid-cols-4 gap-2"></div>
+        <details class="rounded-xl bg-[#070c12] border border-[#1b2b3c] p-3">
+          <summary class="cursor-pointer text-xs font-bold text-slate-200">Czego system już się nauczył</summary>
+          <div id="wnNauka" class="mt-2 text-xs text-slate-300 leading-relaxed space-y-1"></div>
+        </details>
+        <p id="wnUwagi" class="text-[11px] text-slate-500">Panel niczego sam nie zmienia w pompie. Każdą zmianę robisz Ty.</p>
+      </div>
+
       <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
         <div>
           <h2 class="text-sm font-bold text-slate-100">Automatyczna Diagnostyka na Żywo</h2>
@@ -1051,28 +1066,23 @@
     <!-- ZAKŁADKA 5: CHMURA 24/7 (BEZ SPRZĘTU — TUYA CLOUD + GITHUB ACTIONS) -->
     <!-- =================================================================== -->
     <section id="tab-cloud" class="tab-panel hidden flex-col gap-4">
-      <!-- Instrukcja 4 kroki -->
       <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-3">
         <div>
-          <h2 class="text-sm font-bold text-sky-400">☁️ Jak uruchomić monitoring 24/7 w chmurze za 0 zł (bez żadnego dodatkowego sprzętu)</h2>
-          <p class="text-[11px] text-slate-400">GitHub Actions co 10–15 minut pobiera dane z Tuya Cloud API i zapisuje historię, a GitHub Pages wyświetla ten dashboard na iPhonie i laptopie Win11.</p>
+          <h2 class="text-sm font-bold text-sky-400">Skąd biorą się dane</h2>
+          <p class="text-[11px] text-slate-400">Wszystko działa samo. Nic nie trzeba tu wgrywać ani kopiować.</p>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
-            <div class="font-bold text-orange-400">Krok 1: Konto iot.tuya.com</div>
-            <p class="text-slate-300 leading-relaxed">Załóż darmowe konto na <strong>iot.tuya.com</strong> (region <em>Central Europe</em>), podepnij swoją aplikację Tuya Smart i skopiuj 3 wartości: <code class="text-sky-300">TUYA_ACCESS_ID</code>, <code class="text-sky-300">TUYA_ACCESS_SECRET</code> oraz <code class="text-sky-300">TUYA_DEVICE_ID</code>.</p>
+            <div class="font-bold text-orange-400">Zapis automatyczny</div>
+            <p class="text-slate-300 leading-relaxed">Logger regularnie czyta pompę i zapisuje historię, sumy dzienne i miesięczne archiwum. Działa też przy zamkniętym panelu.</p>
           </div>
           <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
-            <div class="font-bold text-sky-400">Krok 2: Repozytorium GitHub</div>
-            <p class="text-slate-300 leading-relaxed">Załóż darmowe repozytorium na <strong>github.com</strong> (np. <code class="text-amber-300">rotenso-scada</code>). W <em>Settings → Secrets and variables → Actions</em> dodaj 3 sekrety z Kroku 1.</p>
+            <div class="font-bold text-sky-400">Odczyt na żywo</div>
+            <p class="text-slate-300 leading-relaxed">Pompa jest pytana po otwarciu panelu i po kliknięciu odświeżania. Otwarty panel co 5 minut sprawdza tylko ostatni zapis. Dzienny limit odczytów na żywo chroni pakiet Tuya.</p>
           </div>
           <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
-            <div class="font-bold text-emerald-400">Krok 3: Wgraj 3 pliki</div>
-            <p class="text-slate-300 leading-relaxed">Wrzuć do repozytorium: ten plik jako <code class="text-amber-300">index.html</code>, pobrany poniżej <code class="text-amber-300">fetch_tuya.py</code> oraz <code class="text-amber-300">.github/workflows/logger.yml</code>. W <em>Settings → Actions → General</em> włącz <em>Read and write permissions</em>.</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-[#070c12] border border-[#1b2b3c] space-y-1.5">
-            <div class="font-bold text-purple-400">Krok 4: GitHub Pages & iPhone</div>
-            <p class="text-slate-300 leading-relaxed">W <em>Settings → Pages</em> wybierz gałąź <code class="text-amber-300">main</code>. Otwórz wygenerowany link na <strong>Win11</strong> i w <strong>Safari na iPhonie</strong> → <em>Udostępnij → Do ekranu początkowego</em>.</p>
+            <div class="font-bold text-emerald-400">Wnioski</div>
+            <p class="text-slate-300 leading-relaxed">Po każdym zapisie program liczy wskaźniki i zalecenia. Zobaczysz je w zakładce „Diagnostyka &amp; Bufor”.</p>
           </div>
         </div>
       </div>
@@ -1124,173 +1134,6 @@
         </div>
       </div>
 
-      <!-- Gotowe pliki do pobrania: fetch_tuya.py i logger.yml -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- fetch_tuya.py -->
-        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400">1. fetch_tuya.py (Tuya Cloud API → JSON + CSV)</h3>
-            <div class="flex items-center gap-2">
-              <button onclick="copyTextById('codeFetchTuya', 'Skopiowano fetch_tuya.py')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Kopiuj</button>
-              <button onclick="downloadTextById('codeFetchTuya', 'fetch_tuya.py')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40">Pobierz plik</button>
-            </div>
-          </div>
-          <pre id="codeFetchTuya" class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-[11px] font-mono-num text-slate-300 overflow-x-auto max-h-80 leading-relaxed">import os, json, csv
-from datetime import datetime, timezone
-import tinytuya
-
-os.makedirs("data", exist_ok=True)
-
-# Pobieranie danych logowania z GitHub Secrets
-c = tinytuya.Cloud(
-    apiRegion="eu",
-    apiKey=os.environ["TUYA_ACCESS_ID"],
-    apiSecret=os.environ["TUYA_ACCESS_SECRET"],
-)
-device_id = os.environ["TUYA_DEVICE_ID"]
-
-# 1. Pobierz surowy status z Tuya Cloud i zapisz do podglądu (dopasowanie kodów DP)
-raw = c.getstatus(device_id)
-with open("data/raw_debug.json", "w", encoding="utf-8") as f:
-    json.dump(raw, f, indent=2, ensure_ascii=False)
-
-# Mapa {code: value} z odpowiedzi Tuya
-status_list = raw.get("result", [])
-dp = {item["code"]: item["value"] for item in status_list if "code" in item}
-
-def get_num(keys, div=1.0, default=0.0):
-    for k in keys:
-        if k in dp and dp[k] is not None:
-            return round(float(dp[k]) / div, 2)
-    return default
-
-# 2. Mapowanie parametrów Rotenso Heatmi Split 8 kW (sprawdź nazwy w data/raw_debug.json)
-now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-twwy1 = get_num(["TWwy1", "temp_outlet", "outlet_temp", "114"], 10.0, 30.0)
-tww1  = get_num(["TWW1", "temp_inlet", "inlet_temp", "116"], 10.0, 25.0)
-flow  = get_num(["FLOW", "water_flow", "117"], 1.0, 1600.0)
-comp  = get_num(["COMP", "comp_freq", "108"], 10.0, 0.0)
-invt_kw = get_num(["INVT_KW", "power_kw", "110"], 100.0, 0.0)
-td    = get_num(["TD", "discharge_temp", "103"], 10.0, 45.0)
-eev   = get_num(["EEV", "eev_step", "107"], 1.0, 120.0)
-
-delta_t = max(0.0, round(twwy1 - tww1, 2))
-power_kw = round((flow * 1.163 * delta_t) / 1000.0, 2) if comp > 0.1 else 0.0
-total_elec = round(invt_kw + (0.18 if comp > 0.1 else 0.05), 2)
-cop = round(power_kw / total_elec, 2) if (comp > 0.1 and total_elec > 0.1) else 0.0
-is_defrost = bool(comp > 40 and td < 46 and eev > 220)
-
-record = {
-    "ts": now_iso,
-    "TA": get_num(["TA", "ambient_temp", "101"], 10.0, 2.0),
-    "TF": get_num(["TF", "coil_temp", "102"], 10.0, -2.0),
-    "TD": td,
-    "TS": get_num(["TS", "suction_temp", "104"], 10.0, -3.0),
-    "TCS": get_num(["TCS", "cond_temp", "105"], 10.0, 30.0),
-    "PRSd": get_num(["PRSd", "high_press", "106"], 10.0, 18.0),
-    "EEV": eev,
-    "COMP": comp,
-    "FAN": get_num(["FAN", "fan_rpm", "109"], 1.0, 0.0),
-    "INVT_KW": invt_kw,
-    "INVT_I": get_num(["INVT_I", "current", "111"], 10.0, 0.0),
-    "INVT_V": get_num(["INVT_V", "voltage", "112"], 10.0, 0.0),
-    "INVT_INFO": int(get_num(["INVT_INFO", "invt_info", "113"], 1.0, 0 if comp > 0 else 7)),
-    "TWwy1": twwy1,
-    "TWwy2": get_num(["TWwy2", "outlet_temp_2", "115"], 10.0, twwy1),
-    "TWW1": tww1,
-    "FLOW": flow,
-    "PUMP_RPM": get_num(["PUMP_RPM", "pump_rpm", "118"], 1.0, 3000.0),
-    "PWM": get_num(["PWM", "pump_pwm", "119"], 1.0, 38.0),
-    "S3V1": bool(dp.get("S3V1", dp.get("valve_3way", True))),
-    "TR": get_num(["TR", "room_temp", "121"], 10.0, 21.0),
-    "SET_CO": get_num(["SET_CO", "temp_set", "122"], 1.0, 30.0),
-    "T5": get_num(["T5", "dhw_temp", "123"], 10.0, 44.0),
-    "SET_CWU": get_num(["SET_CWU", "dhw_set", "124"], 1.0, 46.0),
-    "POWER_KW": power_kw,
-    "ELEC_KW": total_elec,
-    "COP": cop,
-    "DEFROST": is_defrost
-}
-
-# 3. Zapisz najnowszy odczyt (latest.json)
-with open("data/latest.json", "w", encoding="utf-8") as f:
-    json.dump(record, f, indent=2)
-
-# 4. Dopisz do historii 30 dni (max 2880 rekordów co 15 min)
-hist_path = "data/history.json"
-history = []
-if os.path.exists(hist_path):
-    with open(hist_path, "r", encoding="utf-8") as f:
-        try:
-            history = json.load(f)
-        except Exception:
-            history = []
-
-history.append(record)
-history = history[-2880:]
-with open(hist_path, "w", encoding="utf-8") as f:
-    json.dump(history, f)
-
-# 5. Eksport do CSV (Excel)
-csv_path = "data/history.csv"
-with open(csv_path, "w", newline="", encoding="utf-8") as f:
-    writer = csv.DictWriter(f, fieldnames=list(record.keys()), delimiter=";")
-    writer.writeheader()
-    writer.writerows(history)
-
-print(f"Zapisano rekord {now_iso} | TWwy1={twwy1}C | COMP={comp} rps | COP={cop}")</pre>
-        </div>
-
-        <!-- logger.yml -->
-        <div class="rounded-xl bg-[#0d151f] border border-[#1b2b3c] p-4 space-y-2.5 flex flex-col">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">2. logger.yml (.github/workflows/logger.yml)</h3>
-            <div class="flex items-center gap-2">
-              <button onclick="copyTextById('codeLoggerYml', 'Skopiowano logger.yml')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Kopiuj</button>
-              <button onclick="downloadTextById('codeLoggerYml', 'logger.yml')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40">Pobierz plik</button>
-            </div>
-          </div>
-          <pre id="codeLoggerYml" class="p-3 rounded-lg bg-[#070c12] border border-[#1b2b3c] text-[11px] font-mono-num text-slate-300 overflow-x-auto flex-1 leading-relaxed">name: Rotenso Tuya Cloud Logger 24/7
-
-on:
-  schedule:
-    - cron: '*/15 * * * *' # Uruchamia się automatycznie co 15 minut 24/7
-  workflow_dispatch:       # Pozwala na ręczne uruchomienie w dowolnej chwili
-
-permissions:
-  contents: write
-
-jobs:
-  log-heatpump:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Pobierz repozytorium
-        uses: actions/checkout@v4
-
-      - name: Konfiguracja Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Instalacja TinyTuya
-        run: pip install tinytuya
-
-      - name: Pobierz status pompy z chmury Tuya
-        env:
-          TUYA_ACCESS_ID: ${{ secrets.TUYA_ACCESS_ID }}
-          TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
-          TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
-        run: python fetch_tuya.py
-
-      - name: Zapisz dane w repozytorium (data/)
-        run: |
-          git config user.name "Rotenso Cloud Bot"
-          git config user.email "bot@rotenso-scada.local"
-          git add data/
-          git diff --staged --quiet || git commit -m "Log pompy $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push</pre>
-        </div>
-      </div>
     </section>
 
     <!-- =================================================================== -->
@@ -1390,8 +1233,8 @@ jobs:
         INVT_INFO: 0, PUMP_ERR: 0, S3V1: true, SET_CO: 31.0, SET_CWU: 46.0
       },
       defrost: {
-        TA: 3.3, TR: 21.2, T5: 43.5, TWwy1: 29.2, TWwy2: 29.0, TWW1: 24.0,
-        FLOW: 1619, PUMP_RPM: 3056, PWM: 38, COMP: 73.3, FAN: 685,
+        TA: 3.3, TR: 21.2, T5: 43.5, TWwy1: 21.8, TWwy2: 23.0, TWW1: 24.0,
+        FLOW: 1619, PUMP_RPM: 3056, PWM: 38, COMP: 73.3, FAN: 0,
         TD: 42.0, TS: -3.3, TCS: 29.7, TF: -2.3, PRSd: 18.1, EEV: 254,
         SHPV: -1.0, TPRZECH: 15.1, INVT_KW: 1.74, INVT_I: 8.0, INVT_V: 192.9,
         INVT_INFO: 0, PUMP_ERR: 0, S3V1: true, SET_CO: 31.0, SET_CWU: 46.0
@@ -1544,7 +1387,7 @@ jobs:
       if (tabId === 'scada') fitScada();
       if (tabId === 'history') renderHistoryTab();
       if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); advisorSync(); }
-      if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); }
+      if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); loadWnioski(false); }
       if (tabId === 'params') loadParamGroups(false);
     }
 
@@ -2062,7 +1905,8 @@ jobs:
       const isPumpRunning = d.PUMP_RPM > 0 && d.FLOW > 0;
       const isCO = Boolean(d.S3V1);
       const isCWU = !isCO;
-      const isIbhOn = (d.TWwy2 - d.TWwy1) > 0.5;
+      const isDefrost = isDefrostRow(d);
+      const isIbhOn = isHeaterRow(d);
 
       const deltaT = Math.max(0, d.TWwy1 - d.TWW1);
       const thermalPower = isCompRunning ? (d.FLOW * 1.163 * deltaT / 1000) : 0;
@@ -2212,7 +2056,7 @@ jobs:
       } else if (!isCompRunning) {
         statusEl.textContent = 'STANDBY'; statusEl.className = 'text-xl font-bold text-purple-400';
       } else {
-        statusEl.textContent = isCWU ? 'GRZANIE CWU' : 'GRZANIE CO';
+        statusEl.textContent = isDefrost ? 'ROZMRAŻANIE' : isCWU ? 'GRZANIE CWU' : 'GRZANIE CO';
         statusEl.className = 'text-xl font-bold text-emerald-400';
       }
       document.getElementById('kpiStatusSub').textContent = `INVT.INFO: ${d.INVT_INFO}`;
@@ -2269,6 +2113,7 @@ jobs:
     // więc trafia do „bez pewnych danych”, a nie do wody ani podłogi.
     const SPLIT_MODULE_KEYS = ['COMP', 'INVT_KW', 'INVT_I', 'INVT_V', 'TD', 'TS', 'EEV', 'FAN', 'TWwy1', 'TWW1'];
     function isStaleModuleRow(data, i) {
+      if (typeof data[i].MOD_OK === 'boolean') return !data[i].MOD_OK;   // znacznik z loggera
       if (i < 1) return false;
       const a = data[i], b = data[i - 1];
       let compared = 0;
@@ -2278,6 +2123,42 @@ jobs:
         compared++;
       }
       return compared >= 5;
+    }
+    // Rozmrażanie: sprężarka pracuje, wentylator stoi, a woda wychodzi chłodniejsza, niż weszła.
+    // Ta sama reguła co w historia.py.
+    function isDefrostRow(pt) {
+      if (typeof pt.ROZMRAZANIE === 'boolean') return pt.ROZMRAZANIE;
+      if (typeof pt.DEFROST === 'boolean') return pt.DEFROST;   // dane przykładowe
+      return pt.COMP > 0.1 && typeof pt.FAN === 'number' && pt.FAN < 1 && pt.TWwy1 < pt.TWW1;
+    }
+    // Grzałka: woda za nią cieplejsza o ponad 1 K. Przy rozmrażaniu czujniki się rozjeżdżają, więc nie liczymy.
+    function isHeaterRow(pt) { return !isDefrostRow(pt) && (pt.TWwy2 - pt.TWwy1) > 1; }
+    function rowPower(pt) {
+      const on = pt.COMP > 0.1;
+      const elec = pt.ELEC_KW ?? ((pt.INVT_KW || 0) + (on ? 0.18 : 0.05));
+      let heat = pt.POWER_KW ?? null;
+      if (heat === null) {
+        if (!on) heat = 0;
+        else if ([pt.FLOW, pt.TWwy1, pt.TWW1].every(v => typeof v === 'number')) heat = pt.FLOW * 1.163 * Math.max(0, pt.TWwy1 - pt.TWW1) / 1000;
+      }
+      return { elec, heat, cop: on && heat !== null && elec > 0.1 ? heat / elec : null };
+    }
+    function lastHours(data, hours) {
+      if (!data.length) return [];
+      const last = Date.parse(data[data.length - 1].ts);
+      return data.filter(pt => Date.parse(pt.ts) > last - hours * 3600000);
+    }
+    // Sumy tylko z pewnych odczytów; stare kopie danych sprężarki dają osobno „godziny bez danych”.
+    function periodTotals(data) {
+      const o = { elec: 0, heat: 0, heatElec: 0, sureH: 0, unknownH: 0 };
+      data.forEach((pt, i) => {
+        const h = historyStepHours(data, i);
+        if (typeof pt.COMP !== 'number' || isStaleModuleRow(data, i)) { o.unknownH += h; return; }
+        const p = rowPower(pt);
+        o.sureH += h; o.elec += p.elec * h;
+        if (p.heat !== null) { o.heat += p.heat * h; o.heatElec += p.elec * h; }
+      });
+      return o;
     }
     function computeHeatingSplit(data) {
       const z = () => ({ kwh: 0, hours: 0 });
@@ -2342,11 +2223,11 @@ jobs:
       const months = {};
       Object.keys(dailyCosts.dni).sort().reverse().forEach(day => {
         const d = dailyCosts.dni[day];
-        const m = months[day.slice(0, 7)] || (months[day.slice(0, 7)] = { cwu: 0, co: 0, days: [], partial: 0 });
+        const m = months[day.slice(0, 7)] || (months[day.slice(0, 7)] = { cwu: 0, co: 0, idle: 0, unknown: 0, days: [], partial: 0 });
         const hours = (d.cwu_h || 0) + (d.co_h || 0) + (d.postoj_h || 0) + (d.brak_h || 0);
         const isToday = day === today;
         const partial = !isToday && ((d.brak_h || 0) > 1 || hours < 22);
-        m.cwu += d.cwu_kwh || 0; m.co += d.co_kwh || 0;
+        m.cwu += d.cwu_kwh || 0; m.co += d.co_kwh || 0; m.idle += d.postoj_kwh || 0; m.unknown += d.brak_h || 0;
         if (partial) m.partial++;
         m.days.push({ day, d, isToday, partial });
       });
@@ -2356,10 +2237,10 @@ jobs:
         const m = months[ym];
         const rows = m.days.map(x => `
               <tr class="border-t border-[#1b2b3c]">
-                <td class="py-1.5 pr-2 text-slate-300 whitespace-nowrap">${dayName(x.day)}${x.isToday ? ' <span class="text-sky-300">(dziś, w toku)</span>' : ''}${x.partial ? ' <span class="text-amber-300">(niepełny)</span>' : ''}</td>
+                <td class="py-1.5 pr-2 text-slate-300 whitespace-nowrap">${dayName(x.day)}${x.isToday ? '<div class="text-[10px] text-sky-300">dziś, w toku</div>' : ''}${x.partial ? '<div class="text-[10px] text-amber-300">niepełny</div>' : ''}</td>
                 <td class="py-1.5 px-2 text-right text-red-300 whitespace-nowrap">${zl(x.d.cwu_kwh || 0)} zł<div class="text-[10px] text-slate-500">${fmt(x.d.cwu_kwh || 0, 1)} kWh</div></td>
                 <td class="py-1.5 px-2 text-right text-orange-300 whitespace-nowrap">${zl(x.d.co_kwh || 0)} zł<div class="text-[10px] text-slate-500">${fmt(x.d.co_kwh || 0, 1)} kWh</div></td>
-                <td class="py-1.5 pl-2 text-right text-slate-100 whitespace-nowrap">${zl((x.d.cwu_kwh || 0) + (x.d.co_kwh || 0))} zł</td>
+                <td class="py-1.5 pl-2 text-right text-slate-100 whitespace-nowrap">${zl((x.d.cwu_kwh || 0) + (x.d.co_kwh || 0) + (x.d.postoj_kwh || 0))} zł${(x.d.brak_h || 0) >= 0.1 ? `<div class="text-[10px] text-slate-500">bez ${fmt(x.d.brak_h, 1)} h</div>` : ''}</td>
               </tr>`).join('');
         return `
           <div class="rounded-xl bg-[#070c12] border border-[#1b2b3c] p-3">
@@ -2370,8 +2251,9 @@ jobs:
             <div class="mt-2 grid grid-cols-3 gap-2 font-mono-num">
               <div><div class="text-[10px] uppercase text-red-300">Ciepła woda</div><div class="text-base font-bold text-red-400">${zl(m.cwu)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.cwu, 1)} kWh</div></div>
               <div><div class="text-[10px] uppercase text-orange-300">Podłogówka</div><div class="text-base font-bold text-orange-400">${zl(m.co)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.co, 1)} kWh</div></div>
-              <div><div class="text-[10px] uppercase text-slate-300">Razem</div><div class="text-base font-bold text-slate-100">${zl(m.cwu + m.co)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.cwu + m.co, 1)} kWh</div></div>
+              <div><div class="text-[10px] uppercase text-slate-300">Razem</div><div class="text-base font-bold text-slate-100">${zl(m.cwu + m.co + m.idle)} zł</div><div class="text-[10px] text-slate-500">${fmt(m.cwu + m.co + m.idle, 1)} kWh, w tym postój ${fmt(m.idle, 1)}</div></div>
             </div>
+            ${m.unknown >= 0.1 ? `<p class="mt-2 text-[11px] text-amber-300">Bez pewnych danych sprężarki: ${fmt(m.unknown, 1)} h. Prawdziwy koszt miesiąca jest wyższy.</p>` : ''}
             <table class="mt-3 w-full text-[11px] font-mono-num">
               <thead><tr class="text-[10px] uppercase text-slate-500"><th class="text-left font-semibold pb-1">Dzień</th><th class="text-right font-semibold pb-1 px-2">Woda</th><th class="text-right font-semibold pb-1 px-2">Podłoga</th><th class="text-right font-semibold pb-1 pl-2">Razem</th></tr></thead>
               <tbody>${rows}</tbody>
@@ -2386,54 +2268,58 @@ jobs:
       if (!data.length) return;
 
       // Obliczenia podsumowania: każdy odczyt liczony z prawdziwym odstępem czasu (historyStepHours)
-      let kwhElec = 0, kwhHeat = 0, defrosts = 0, cwuCycles = 0, standbyHours = 0;
+      const tot = periodTotals(data);
+      const kwhElec = tot.elec, kwhHeat = tot.heat;
+      let defrosts = 0, cwuCycles = 0, standbyHours = 0;
       const events = [];
-      let prevCwu = false, prevDef = false, standbyStart = null;
+      let prevCwu = null, prevDef = false, standbyStart = null;
+      const longRange = historyRange !== '24h';
 
       data.forEach((pt, i) => {
         const stepH = historyStepHours(data, i);
-        const elec = pt.ELEC_KW ?? (pt.INVT_KW + (pt.COMP > 0.1 ? 0.18 : 0.05));
-        const power = pt.POWER_KW ?? (pt.COMP > 0.1 ? (1600 * 1.163 * Math.max(0, pt.TWwy1 - pt.TWW1) / 1000) : 0);
-        kwhElec += elec * stepH;
-        kwhHeat += power * stepH;
+        const timeStr = pt.label || (pt.ts ? new Date(pt.ts).toLocaleString('pl-PL', longRange
+          ? { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' }) : `#${i}`);
+        // stary odczyt sprężarki: nie wiadomo, co robiła, więc nie liczymy z niego zdarzeń
+        if (typeof pt.COMP !== 'number' || isStaleModuleRow(data, i)) { prevCwu = null; prevDef = false; standbyStart = null; return; }
 
-        const timeStr = pt.label || (pt.ts ? new Date(pt.ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : `#${i}`);
-
-        if (pt.DEFROST && !prevDef) {
+        const def = isDefrostRow(pt);
+        if (def && !prevDef) {
           defrosts++;
-          events.push({ type: 'DEFROST', color: 'cyan', time: timeStr, desc: `Odszranianie parownika przy TA = ${fmt(pt.TA)} °C (spadek TWwy1 do ${fmt(pt.TWwy1)} °C)` });
+          events.push({ type: 'ROZMRAŻANIE', color: 'cyan', time: timeStr, desc: `Odszranianie parownika przy TA = ${fmt(pt.TA)} °C (woda ${fmt(pt.TWwy1)} °C)` });
         }
-        prevDef = Boolean(pt.DEFROST);
+        prevDef = def;
+        if (def) return;   // rozmrażanie nie zaczyna ani nie kończy grzania wody
 
         const isCwuNow = pt.S3V1 === false && pt.COMP > 0.1;
-        if (isCwuNow && !prevCwu) {
+        if (isCwuNow && prevCwu === false) {
           cwuCycles++;
-          events.push({ type: 'CWU', color: 'red', time: timeStr, desc: `Cykl grzania zasobnika 300 L (T5 start: ${fmt(pt.T5)} °C, TA: ${fmt(pt.TA)} °C)` });
+          events.push({ type: 'CWU', color: 'red', time: timeStr, desc: `Grzanie zasobnika 300 L (T5 na początku: ${fmt(pt.T5)} °C, TA: ${fmt(pt.TA)} °C)` });
         }
         prevCwu = isCwuNow;
 
-        if (pt.INVT_INFO === 7 || pt.COMP <= 0.1) {
+        if (pt.COMP <= 0.1) {
           standbyHours += stepH;
           if (!standbyStart) standbyStart = { time: timeStr, ta: pt.TA, count: 1, hours: stepH };
           else { standbyStart.count++; standbyStart.hours += stepH; }
         } else if (standbyStart) {
           if (standbyStart.count >= 2) {
-            events.push({ type: 'POSTÓJ CO', color: 'purple', time: `${standbyStart.time} → ${timeStr}`, desc: `Postój sprężarki (INVT.INFO=7) przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
+            events.push({ type: 'POSTÓJ', color: 'purple', time: `${standbyStart.time} → ${timeStr}`, desc: `Postój sprężarki przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
           }
           standbyStart = null;
         }
       });
       if (standbyStart && standbyStart.count >= 2) {
-        events.push({ type: 'POSTÓJ CO', color: 'purple', time: `od ${standbyStart.time}`, desc: `Postój sprężarki (INVT.INFO=7) przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
+        events.push({ type: 'POSTÓJ', color: 'purple', time: `od ${standbyStart.time}`, desc: `Postój sprężarki przez ${fmt(standbyStart.hours)} h przy TA ≈ ${fmt(standbyStart.ta)} °C` });
       }
 
-      const scop = kwhElec > 0.05 ? (kwhHeat / kwhElec) : 0;
+      const scop = tot.heatElec > 0.05 ? (kwhHeat / tot.heatElec) : null;
       const tariff = getTariff();
 
       document.getElementById('histKwhElec').textContent = fmt(kwhElec, 1);
       document.getElementById('histCostPeriod').textContent = `~${fmt(kwhElec * tariff, 2)} zł`;
       document.getElementById('histKwhHeat').textContent = fmt(kwhHeat, 1);
       document.getElementById('histScop').textContent = fmt(scop, 2);
+      document.getElementById('histHeatSub').textContent = tot.unknownH >= 0.1 ? `bez ${fmt(tot.unknownH, 1)} h niepewnych danych` : 'CO + CWU łącznie';
       document.getElementById('histDefrosts').textContent = defrosts;
       document.getElementById('histCwuCycles').textContent = cwuCycles;
       document.getElementById('histStandbyHrs').textContent = fmt(standbyHours, 1);
@@ -2442,13 +2328,14 @@ jobs:
 
       // Render Dziennika Zdarzeń
       document.getElementById('eventsCountBadge').textContent = `${events.length} zdarzeń`;
+      events.reverse();   // najnowsze na górze
       const evColors = {
         cyan: 'border-cyan-500/35 bg-cyan-500/10 text-cyan-300',
         red: 'border-red-500/35 bg-red-500/10 text-red-300',
         purple: 'border-purple-500/35 bg-purple-500/10 text-purple-300'
       };
       document.getElementById('eventsList').innerHTML = events.length
-        ? events.map(e => `
+        ? events.slice(0, 60).map(e => `
             <div class="p-3 rounded-xl border ${evColors[e.color]} flex flex-col gap-1">
               <div class="flex items-center justify-between text-xs font-bold">
                 <span>${e.type}</span>
@@ -2463,12 +2350,49 @@ jobs:
       renderInteractivePowerChart(data);
     }
 
+    // Oś czasu wykresów: położenie z prawdziwej godziny odczytu, więc przerwa w danych jest widoczna.
+    function chartScale(data, pL, plotW) {
+      const t = data.map(pt => Date.parse(pt.ts));
+      const t0 = t[0], span = t[t.length - 1] - t0;
+      const byTime = data.length > 1 && t.every(Number.isFinite) && span > 0;
+      const x = i => byTime ? pL + (t[i] - t0) / span * plotW : pL + (data.length <= 1 ? plotW / 2 : i / (data.length - 1) * plotW);
+      const ticks = [];
+      if (byTime) {
+        let prevDay = '';
+        for (let k = 0; k <= 7; k++) {
+          const d = new Date(t0 + span * k / 7);
+          const day = d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+          const hm = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+          ticks.push({ x: pL + plotW * k / 7, label: day !== prevDay ? `${day} ${hm}` : hm });
+          prevDay = day;
+        }
+      }
+      const gap = i => i > 0 && byTime && t[i] - t[i - 1] > 45 * 60000;
+      // linia przerywa się tam, gdzie brakuje wartości albo był dłuższy brak zapisu
+      const line = (val, mapY, color, width) => {
+        const segs = [[]];
+        data.forEach((pt, i) => {
+          const v = val(pt, i);
+          if (v === null || v === undefined || gap(i)) segs.push([]);
+          if (v !== null && v !== undefined) segs[segs.length - 1].push(`${x(i).toFixed(1)},${mapY(v).toFixed(1)}`);
+        });
+        return segs.filter(s => s.length).map(s => `<polyline points="${s.join(' ')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+      };
+      const axis = y => ticks.map((k, n) => `<text x="${k.x}" y="${y}" text-anchor="${n === 0 ? 'start' : n === 7 ? 'end' : 'middle'}" fill="#64748b" font-size="10" class="font-mono-num">${k.label}</text>`).join('');
+      return { x, line, axis };
+    }
+    function chartTime(pt) {
+      return pt.label || new Date(pt.ts).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
     function renderInteractiveTempChart(data) {
       const svg = document.getElementById('histChartTemp');
       const W = 1100, H = 260, pL = 44, pR = 20, pT = 18, pB = 28;
       const plotW = W - pL - pR, plotH = H - pT - pB;
-      const minV = -5, maxV = 60;
-      const mapX = i => pL + (data.length <= 1 ? plotW / 2 : (i / (data.length - 1)) * plotW);
+      const lows = data.map(pt => pt.TA).filter(v => typeof v === 'number');
+      const minV = Math.min(-5, Math.floor(Math.min(0, ...lows) / 5) * 5), maxV = 60;
+      const scale = chartScale(data, pL, plotW);
+      const mapX = scale.x;
       const mapY = v => pT + plotH * (1 - (v - minV) / (maxV - minV));
 
       let html = '';
@@ -2479,24 +2403,18 @@ jobs:
       });
 
       // Znaczniki pionowe zdarzeń + etykiety osi X
-      const stepLbl = Math.max(1, Math.floor(data.length / 8));
       data.forEach((pt, i) => {
         const x = mapX(i);
-        if (pt.DEFROST) {
+        if (isStaleModuleRow(data, i)) return;
+        if (isDefrostRow(pt)) {
           html += `<line x1="${x}" y1="${pT}" x2="${x}" y2="${H - pB}" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>`;
         } else if (pt.S3V1 === false && pt.COMP > 0.1) {
           html += `<line x1="${x}" y1="${pT}" x2="${x}" y2="${H - pB}" stroke="#ef4444" stroke-width="1" opacity="0.25"/>`;
         }
-        if (i % stepLbl === 0) {
-          const lbl = pt.label || new Date(pt.ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-          html += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="10" class="font-mono-num">${lbl}</text>`;
-        }
       });
+      html += scale.axis(H - 8);
 
-      const line = (key, color) => {
-        const pts = data.map((pt, i) => (pt[key] == null ? null : `${mapX(i).toFixed(1)},${mapY(pt[key]).toFixed(1)}`)).filter(Boolean).join(' ');
-        return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      };
+      const line = (key, color) => scale.line(pt => typeof pt[key] === 'number' ? pt[key] : null, mapY, color, 2.2);
       html += line('T5', '#ef4444');
       html += line('TWwy1', '#f97316');
       html += line('TWW1', '#38bdf8');
@@ -2505,12 +2423,14 @@ jobs:
       svg.innerHTML = html;
 
       bindChartTooltip(svg, 'tooltipTemp', 'cursorTemp', data, pL, plotW, (pt) => {
-        const t = pt.label || new Date(pt.ts).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        return `<div class="font-bold text-sky-300 mb-1">${t} ${pt.DEFROST ? '❄️ DEFROST' : (!pt.S3V1 ? '🔥 CWU' : '')}</div>
+        const t = chartTime(pt);
+        return `<div class="font-bold text-sky-300 mb-1">${t} ${isDefrostRow(pt) ? '❄️ ROZMRAŻANIE' : (pt.S3V1 === false ? '🔥 CWU' : '')}</div>
           <div>TWwy1: <span class="text-orange-400 font-bold">${fmt(pt.TWwy1)} °C</span></div>
           <div>TWW1:  <span class="text-sky-400 font-bold">${fmt(pt.TWW1)} °C</span></div>
           <div>T5 CWU:<span class="text-red-400 font-bold"> ${fmt(pt.T5)} °C</span></div>
-          <div>TA:    <span class="text-cyan-300 font-bold">${fmt(pt.TA)} °C</span></div>`;
+          <div>TA:    <span class="text-cyan-300 font-bold">${fmt(pt.TA)} °C</span></div>
+          ${typeof pt.SET_CO === 'number' ? `<div>Nastawa: podłoga ${fmt(pt.SET_CO)}, woda ${fmt(pt.SET_CWU)} °C</div>` : ''}
+          ${typeof pt.RH_ZEW === 'number' ? `<div>Wilgotność: ${fr(pt.RH_ZEW)} %, punkt rosy ${fmt(pt.ROSA_ZEW)} °C</div>` : ''}`;
       });
     }
 
@@ -2518,7 +2438,8 @@ jobs:
       const svg = document.getElementById('histChartPower');
       const W = 1100, H = 250, pL = 44, pR = 44, pT = 18, pB = 28;
       const plotW = W - pL - pR, plotH = H - pT - pB;
-      const mapX = i => pL + (data.length <= 1 ? plotW / 2 : (i / (data.length - 1)) * plotW);
+      const scale = chartScale(data, pL, plotW);
+      const mapX = scale.x;
       const mapYLeft = v => pT + plotH * (1 - Math.min(12, Math.max(0, v)) / 12);
       const mapYRight = v => pT + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
 
@@ -2533,44 +2454,40 @@ jobs:
         html += `<text x="${W - pR + 6}" y="${y + 3}" text-anchor="start" fill="#a855f7" font-size="10" class="font-mono-num">${v}</text>`;
       });
 
-      const stepLbl = Math.max(1, Math.floor(data.length / 8));
-      data.forEach((pt, i) => {
-        if (i % stepLbl === 0) {
-          const lbl = pt.label || new Date(pt.ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-          html += `<text x="${mapX(i)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="10" class="font-mono-num">${lbl}</text>`;
-        }
-      });
-
-      const ptsComp = data.map((pt, i) => (pt.COMP == null ? null : `${mapX(i).toFixed(1)},${mapYRight(pt.COMP).toFixed(1)}`)).filter(Boolean).join(' ');
-      const ptsPow = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYLeft(pt.POWER_KW ?? 0).toFixed(1)}`).join(' ');
-      const ptsCop = data.map((pt, i) => `${mapX(i).toFixed(1)},${mapYLeft(pt.COP ?? 0).toFixed(1)}`).join(' ');
-
-      html += `<polyline points="${ptsComp}" fill="none" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>`;
-      html += `<polyline points="${ptsPow}" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linejoin="round"/>`;
-      html += `<polyline points="${ptsCop}" fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linejoin="round"/>`;
+      html += scale.axis(H - 8);
+      // stare kopie danych sprężarki nie są rysowane
+      const sure = data.map((pt, i) => typeof pt.COMP === 'number' && !isStaleModuleRow(data, i));
+      html += scale.line((pt, i) => sure[i] ? pt.COMP : null, mapYRight, '#a855f7', 2);
+      html += scale.line((pt, i) => sure[i] ? rowPower(pt).heat : null, mapYLeft, '#f97316', 2.2);
+      html += scale.line((pt, i) => sure[i] ? rowPower(pt).cop : null, mapYLeft, '#22c55e', 2.2);
       html += `<line id="cursorPower" x1="0" y1="${pT}" x2="0" y2="${H - pB}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
       svg.innerHTML = html;
 
-      bindChartTooltip(svg, 'tooltipPower', 'cursorPower', data, pL, plotW, (pt) => {
-        const t = pt.label || new Date(pt.ts).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      bindChartTooltip(svg, 'tooltipPower', 'cursorPower', data, pL, plotW, (pt, i) => {
+        const t = chartTime(pt);
+        if (!sure[i]) return `<div class="font-bold text-purple-300 mb-1">${t}</div><div>Brak pewnych danych sprężarki</div>`;
+        const p = rowPower(pt);
         return `<div class="font-bold text-purple-300 mb-1">${t}</div>
           <div>Sprężarka: <span class="text-purple-400 font-bold">${fmt(pt.COMP)} rps</span></div>
-          <div>Moc ciepl.:<span class="text-orange-400 font-bold"> ${fmt(pt.POWER_KW ?? 0, 2)} kW</span></div>
-          <div>COP:       <span class="text-emerald-400 font-bold">${fmt(pt.COP ?? 0, 2)}</span></div>`;
+          <div>Moc ciepl.:<span class="text-orange-400 font-bold"> ${fmt(p.heat, 2)} kW</span></div>
+          <div>COP:       <span class="text-emerald-400 font-bold">${fmt(p.cop, 2)}</span></div>`;
       });
     }
 
     function bindChartTooltip(svg, tipId, cursorId, data, pL, plotW, formatFn) {
       const tip = document.getElementById(tipId);
+      const scale = chartScale(data, pL, plotW);
+      const xs = data.map((_, i) => scale.x(i));
       const handleMove = (clientX) => {
         const rect = svg.getBoundingClientRect();
         const relX = ((clientX - rect.left) / rect.width) * 1100;
-        const idx = Math.max(0, Math.min(data.length - 1, Math.round(((relX - pL) / plotW) * (data.length - 1))));
+        let idx = 0;
+        for (let i = 1; i < data.length; i++) if (Math.abs(xs[i] - relX) < Math.abs(xs[idx] - relX)) idx = i;
         const pt = data[idx];
         const cursor = document.getElementById(cursorId);
-        const cx = pL + (data.length <= 1 ? plotW / 2 : (idx / (data.length - 1)) * plotW);
+        const cx = xs[idx];
         if (cursor) { cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.setAttribute('opacity', '0.8'); }
-        tip.innerHTML = formatFn(pt);
+        tip.innerHTML = formatFn(pt, idx);
         tip.classList.remove('hidden');
         const leftPx = Math.min(rect.width - 185, Math.max(8, (clientX - rect.left) + 12));
         tip.style.left = `${leftPx}px`;
@@ -2588,10 +2505,17 @@ jobs:
     function exportHistoryCsv() {
       const data = getFilteredHistory();
       if (!data.length) return;
-      const keys = ['ts', 'TA', 'TWwy1', 'TWW1', 'T5', 'COMP', 'POWER_KW', 'ELEC_KW', 'COP', 'S3V1', 'INVT_INFO', 'DEFROST'];
-      const lines = [keys.join(';')];
-      data.forEach(row => lines.push(keys.map(k => row[k] ?? '').join(';')));
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const raw = ['TA', 'TF', 'TWwy1', 'TWwy2', 'TWW1', 'T5', 'COMP', 'FAN', 'FLOW', 'INVT_KW', 'INVT_INFO', 'SET_CO', 'SET_CWU', 'TRYB_CO', 'RH_ZEW', 'ROSA_ZEW'];
+      const cell = v => v === null || v === undefined ? '' : typeof v === 'number' ? String(v).replace('.', ',') : typeof v === 'boolean' ? (v ? 'tak' : 'nie') : String(v);
+      const lines = [['czas_utc', 'czas_lokalny', ...raw, 'obieg', 'rozmrazanie', 'dane_sprezarki_pewne', 'moc_cieplna_kW', 'prad_kW', 'sprawnosc'].join(';')];
+      data.forEach((row, i) => {
+        const sure = typeof row.COMP === 'number' && !isStaleModuleRow(data, i);
+        const p = sure ? rowPower(row) : { heat: null, elec: null, cop: null };
+        const r2 = v => v === null ? null : Math.round(v * 100) / 100;
+        lines.push([row.ts, new Date(row.ts).toLocaleString('sv-SE'), ...raw.map(k => row[k]), row.S3V1 === false ? 'CWU' : row.S3V1 === true ? 'CO' : null,
+          sure ? isDefrostRow(row) : null, sure, r2(p.heat), r2(p.elec), r2(p.cop)].map(cell).join(';'));
+      });
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });   // BOM i przecinki: polski Excel
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = `rotenso_historia_${historyRange}.csv`;
@@ -3031,39 +2955,48 @@ jobs:
         totalElec = d.INVT_KW + (isComp ? 0.18 : 0.05);
         cop = (isComp && totalElec > 0.1) ? (thermalPower / totalElec) : 0;
       }
-      const costH = totalElec * price;
-      const saveH = Math.max(0, thermalPower * price - costH);
-      const saveMonth = saveH * 6 * 30;
-      document.getElementById('calcHour').textContent = `${fmt(costH, 2)} zł/h`;
-      document.getElementById('calcDay').textContent = `~${fmt(costH * 24, 2)} zł / 24h`;
-      document.getElementById('calcSave').textContent = `+${fmt(saveH, 2)} zł/h`;
-      document.getElementById('calcSaveMonth').textContent = `~${Math.round(saveMonth).toLocaleString('pl-PL')} zł / mies. (6h/d)`;
-      document.getElementById('calcSaveYear').textContent = `~${Math.round(saveMonth * 6).toLocaleString('pl-PL')} zł`;
-      document.getElementById('calcKwhHeat').textContent = `${fmt(cop > 0 ? price / cop : price, 2)} zł`;
-      document.getElementById('calcKwhElec').textContent = `${fmt(price, 2)} zł`;
+      const set = (id, t) => { document.getElementById(id).textContent = t; };
+      set('calcHour', `${fmt(totalElec * price, 2)} zł/h`);
+      set('calcKwhElec', `${fmt(price, 2)} zł`);
+      // Doba i miesiąc tylko z prawdziwej historii: chwilowa moc razy 24 h zawyżała koszt,
+      // bo sprężarka pracuje średnio około połowy doby.
+      const day = isRealCloudHistory ? periodTotals(lastHours(cloudHistory, 24)) : null;
+      const week = isRealCloudHistory ? periodTotals(lastHours(cloudHistory, 168)) : null;
+      if (!day || day.sureH < 12) {
+        ['calcDay', 'calcSave', 'calcSaveMonth', 'calcKwhHeat'].forEach(id => set(id, '—'));
+        set('calcBasis', 'Czekam na co najmniej 12 godzin pewnych danych.');
+        return;
+      }
+      set('calcDay', `${fmt(day.elec * price, 2)} zł za ostatnią dobę`);
+      set('calcSave', `${fmt((day.heat - day.elec) * price, 2)} zł`);
+      set('calcKwhHeat', day.heat > 0.5 ? `${fmt(day.elec * price / day.heat, 2)} zł` : '—');
+      set('calcSaveMonth', week && week.sureH >= 48
+        ? `koszt przy tej pogodzie: ok. ${Math.round(week.elec / week.sureH * 720 * price)} zł / 30 dni` : '');
+      set('calcBasis', `Policzone z ${fmt(day.sureH, 1)} h pewnych danych${week ? `; miesiąc ze średniej z ostatnich ${Math.round(week.sureH)} h pewnych danych` : ''}.`);
     }
 
     function renderDiagnostics() {
       const d = currentData;
       const diffTaTf = d.TA - d.TF;
+      const frost = wnioskiData && wnioskiData.nauka && wnioskiData.nauka.szron;
+      const frostK = frost && typeof frost.prog === 'number' ? frost.prog : 6.5;   // próg uczony z rozmrażań
       const cards = [
         d.INVT_INFO === 0
           ? { title: 'Falownik (INVT.INFO = 0)', status: 'OK', color: 'emerald', desc: 'Praca normalna, brak aktywnych alarmów.' }
           : d.INVT_INFO === 7
             ? { title: 'Falownik (INVT.INFO = 7)', status: 'STANDBY', color: 'purple', desc: 'Normalny stan postojowy falownika (brak żądania grzania). To nie jest usterka.' }
             : { title: `Falownik (INVT.INFO = ${d.INVT_INFO})`, status: 'ALARM', color: 'red', desc: 'Sprawdź rejestr błędów na panelu hydroboksu.' },
-        d.COMP <= 0.1
+        isDefrostRow(d)
+          ? { title: 'Parownik (TA vs TF)', status: 'ROZMRAŻANIE', color: 'sky', desc: 'Pompa właśnie topi szron na lamelach.' }
+          : d.COMP <= 0.1
           ? { title: 'Parownik (TA vs TF)', status: 'POSTÓJ', color: 'slate', desc: `Sprężarka zatrzymana (TA=${fmt(d.TA)}°C, TF=${fmt(d.TF)}°C).` }
-          : (d.TF < 0 && diffTaTf > 7.5)
-            ? { title: 'Ryzyko szronienia', status: 'WYSOKIE', color: 'orange', desc: `TA - TF = ${fmt(diffTaTf)} K przy TF=${fmt(d.TF)}°C. Możliwy zbliżający się defrost.` }
+          : (d.TF < 0 && diffTaTf >= frostK)
+            ? { title: 'Parownik się szroni', status: 'SZRON', color: 'orange', desc: `TA - TF = ${fmt(diffTaTf)} K, próg ${fmt(frostK)} K. Może zbliżać się rozmrażanie, to normalne zimą.` }
             : { title: 'Parownik (TA vs TF)', status: 'CZYSTY', color: 'emerald', desc: `Różnica TA - TF = ${fmt(diffTaTf)} K. Wymiana na lamelach prawidłowa.` },
-        (d.COMP > 0.1 && d.COMP < 42 && d.PRSd < 20)
-          ? { title: 'Pion 8 m — „flash gas”', status: 'INFO', color: 'orange', desc: `Niska modulacja (${fmt(d.COMP)} rps) i niskie ciśnienie (${fmt(d.PRSd)} bar). Możliwe okresowe bulgotanie w 8 m pionie.` }
-          : { title: 'Pion 8 m — przepływ R32', status: 'STABILNY', color: 'emerald', desc: `Ciśnienie ${fmt(d.PRSd)} bar i ${fmt(d.COMP)} rps zapewniają stabilny przepływ.` },
-        { title: 'Przegrzanie i dochłodzenie R32', status: 'NORMA', color: 'sky', desc: `SHPV = ${fmt(d.SHPV)}°C, T.PRZECH = ${fmt(d.TPRZECH)}°C. Napełnienie fabryczne 1,65 kg wystarcza do 15 m (masz 10 m).` },
-        (d.TWwy2 - d.TWwy1) > 0.5
-          ? { title: 'Grzałka IBH (9 kW)', status: 'AKTYWNA', color: 'red', desc: `Wykryto wspomaganie grzałką (+${fmt(d.TWwy2 - d.TWwy1)} K).` }
-          : { title: 'Grzałka IBH (9 kW)', status: 'WYŁĄCZONA', color: 'emerald', desc: `Praca wyłącznie na sprężarce (TWwy1=${fmt(d.TWwy1)}°C vs TWwy2=${fmt(d.TWwy2)}°C).` }
+        { title: 'Obieg chłodniczy R32', status: 'PODGLĄD', color: 'slate', desc: `Ciśnienie ${fmt(d.PRSd)} bar, sprężarka ${fmt(d.COMP)} rps, przegrzanie SHPV ${fmt(d.SHPV)} °C, ciecz ${fmt(d.TPRZECH)} °C. Same wartości: bez danych producenta panel ich nie ocenia.` },
+        isHeaterRow(d)
+          ? { title: 'Grzałka IBH (9 kW)', status: 'AKTYWNA', color: 'red', desc: `Prawdopodobnie grzeje grzałka (+${fmt(d.TWwy2 - d.TWwy1)} K).` }
+          : { title: 'Grzałka IBH (9 kW)', status: 'WYŁĄCZONA', color: 'emerald', desc: `Brak śladu grzania grzałką (TWwy1=${fmt(d.TWwy1)}°C vs TWwy2=${fmt(d.TWwy2)}°C).` }
       ];
       const map = {
         emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-400',
@@ -3081,6 +3014,86 @@ jobs:
           </div>
           <p class="text-[11px] text-slate-300 leading-relaxed">${c.desc}</p>
         </div>`).join('');
+    }
+
+    // Wnioski z data/wnioski.json (liczy je logger, plik do 8 kB)
+    let wnioskiData = null, wnioskiAt = 0, wnioskiBusy = false;
+    async function loadWnioski(force) {
+      if (wnioskiBusy) return;
+      if (force || !wnioskiData || Date.now() - wnioskiAt > 5 * 60000) {
+        wnioskiBusy = true;
+        try {
+          const res = await fetch('./data/wnioski.json?t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const j = await res.json();
+            if (j && Array.isArray(j.wnioski) && Array.isArray(j.wskazniki)) { wnioskiData = j; wnioskiAt = Date.now(); }
+          }
+        } catch (_) {}
+        wnioskiBusy = false;
+      }
+      renderWnioski();
+      renderDiagnostics();
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const plNum = v => String(v).replace('.', ',');
+    function drawHours() {   // godziny poboru wody liczone tylko w tej przeglądarce
+      if (!isRealCloudHistory) return null;
+      const data = lastHours(cloudHistory, 168), sum = {};
+      if (periodTotals(data).sureH < 72) return null;
+      for (let i = 1; i < data.length; i++) {
+        const a = data[i - 1], b = data[i], h = (Date.parse(b.ts) - Date.parse(a.ts)) / 3600000;
+        if (!(h > 0.05 && h <= 0.75) || a.S3V1 !== true || b.S3V1 !== true || typeof a.T5 !== 'number' || typeof b.T5 !== 'number') continue;
+        if ((a.T5 - b.T5) / h >= 2.4) { const g = new Date(b.ts).getHours(); sum[g] = (sum[g] || 0) + a.T5 - b.T5; }
+      }
+      const top = Object.keys(sum).sort((x, y) => sum[y] - sum[x]).slice(0, 4).map(Number).sort((x, y) => x - y);
+      return top.length ? top.map(g => `${g}:00`).join(', ') : null;
+    }
+    function renderWnioski() {
+      const w = wnioskiData, info = document.getElementById('wnInfo');
+      if (!w) { info.textContent = 'Wnioski pojawią się po najbliższym zapisie danych z pompy.'; return; }
+      const when = new Date(w.dane_do), ageH = (Date.now() - when) / 3600000;
+      const n = w.nastawy || {}, p = w.pogoda || {};
+      const bits = [`Z ostatnich ${w.okno_h} h, dane do ${when.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${ageH > 1 ? ` (${Math.round(ageH)} h temu)` : ''}`];
+      if (typeof n.co === 'number') bits.push(`nastawa podłogi ${plNum(n.co)} °C${n.tryb ? `, ${n.tryb === 'reczny' ? 'ręcznie' : n.tryb}` : ''}`);
+      if (typeof n.cwu === 'number') bits.push(`wody ${plNum(n.cwu)} °C`);
+      if (typeof p.rh === 'number') bits.push(`wilgotność ${Math.round(p.rh)} %, punkt rosy ${plNum(p.rosa)} °C`);
+      info.textContent = bits.join(' • ');
+      info.className = ageH > 1 ? 'text-[11px] text-orange-400' : 'text-[11px] text-slate-400';
+
+      const lvl = {
+        alarm: ['ALARM', 'border-red-500/40 bg-red-500/10', 'text-red-300'],
+        uwaga: ['UWAGA', 'border-orange-500/35 bg-orange-500/10', 'text-orange-300'],
+        info: ['INFORMACJA', 'border-sky-500/30 bg-sky-500/5', 'text-sky-300']
+      };
+      document.getElementById('wnList').innerHTML = w.wnioski.map(x => {
+        const [name, box, txt] = lvl[x.poziom] || lvl.info;
+        return `<div class="p-3.5 rounded-xl border ${box} space-y-1.5">
+          <div class="flex items-start justify-between gap-2"><span class="text-sm font-bold text-slate-100">${esc(x.tytul)}</span><span class="shrink-0 text-[10px] font-bold ${txt}">${name}${x.id === w.propozycja ? ' • ZACZNIJ OD TEGO' : ''}</span></div>
+          <p class="text-xs text-slate-300 leading-relaxed">${esc(x.dowod)}</p>
+          <p class="text-xs text-slate-100 leading-relaxed"><strong>Co zrobić:</strong> ${esc(x.zalecenie)}</p>
+          <p class="text-[10px] text-slate-500">Pewność: ${esc(x.pewnosc)} • Próg: ${esc(x.zrodlo)}</p>
+        </div>`;
+      }).join('') || '<div class="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 text-xs text-emerald-300">Wszystkie wskaźniki są w dobrym zakresie. Nic nie trzeba zmieniać.</div>';
+
+      const oc = { dobrze: ['dobrze', 'text-emerald-400'], srednio: ['do przyjęcia', 'text-amber-300'], zle: ['źle', 'text-red-400'], brak: ['brak danych', 'text-slate-500'] };
+      document.getElementById('wnWsk').innerHTML = w.wskazniki.map(x => {
+        const [name, col] = oc[x.ocena] || oc.brak;
+        return `<div class="p-2.5 rounded-lg bg-[#070c12] border border-[#1b2b3c]"><div class="text-[10px] text-slate-400">${esc(x.nazwa)}</div>
+          <div class="text-base font-bold font-mono-num ${col}">${x.wartosc === null ? '—' : plNum(x.wartosc) + ' ' + esc(x.jedn)}</div>
+          <div class="text-[10px] text-slate-500">${name}; ${esc(x.progi)}</div></div>`;
+      }).join('');
+
+      const k = w.nauka || {}, li = [];
+      const step = (o, a) => `zebrane ${o[a]} z ${o.potrzeba}${o.powod ? `, ${esc(o.powod)}` : ''}`;
+      if (k.sygnatura) li.push(`<strong>Zużycie podłogówki a pogoda:</strong> ${k.sygnatura.gotowe ? `każdy stopień mniej na dworze to ok. ${plNum(k.sygnatura.kwh_na_k)} kWh na dobę więcej` : step(k.sygnatura, 'dni') + ' (dób)'}.`);
+      if (k.pasmo) li.push(`<strong>Kiedy pompa rusza i staje:</strong> ${k.pasmo.gotowe ? `rusza ok. ${plNum(Math.abs(k.pasmo.start))} K ${k.pasmo.start < 0 ? 'poniżej' : 'powyżej'} nastawy, staje ok. ${plNum(Math.abs(k.pasmo.stop))} K ${k.pasmo.stop < 0 ? 'poniżej' : 'powyżej'}` : step(k.pasmo, 'biegi') + ' (biegów)'}.`);
+      if (k.szron) li.push(`<strong>Próg szronu:</strong> ${k.szron.gotowe ? `własny próg ${plNum(k.szron.prog)} K` : `na razie hipoteza ${plNum(k.szron.prog)} K, ` + step(k.szron, 'rozmrazania') + ' (rozmrażań)'}.`);
+      if (k.woda) li.push(`<strong>Ciepła woda:</strong> ${k.woda.gotowe ? `średnio ${plNum(k.woda.dogrzania)} dogrzań na dobę` : step(k.woda, 'dni') + ' (dób)'}${drawHours() ? `; najwięcej wody ubywa około: ${drawHours()}` : ''}.`);
+      if (k.skutki) li.push(`<strong>Skutki zmian nastaw:</strong> ${k.skutki.wyniki && k.skutki.wyniki.length ? k.skutki.wyniki.map(z => `${esc(z.co)} ${esc(z.z)} → ${esc(z.na)}: ${z.kwh > 0 ? '+' : ''}${plNum(z.kwh)} kWh na dobę`).join('; ') : k.skutki.czekaja ? 'zbieram doby po ostatniej zmianie' : 'żadna zmiana nie ma jeszcze po 3 podobne doby przed i po'}.`);
+      if (k.mapa) li.push(`<strong>Mapa sprawności:</strong> ${k.mapa.gotowe ? (k.mapa.pola || []).map(m => `${m.obieg === 'cwu' ? 'woda' : 'podłoga'} przy ${m.ta_od}…${m.ta_od + 5} °C i wodzie ${m.woda_od}…${m.woda_od + 5} °C: ${plNum(m.sprawnosc)}`).join('; ') || 'za mało próbek w polach' : step(k.mapa, 'dni') + ' (dób)'}.`);
+      li.push('<strong>Strata na buforze:</strong> niemierzona, potrzebne czujniki za buforem.');
+      document.getElementById('wnNauka').innerHTML = li.map(x => `<p>${x}</p>`).join('');
+      document.getElementById('wnUwagi').textContent = (w.uwagi || '') + ' Panel niczego sam nie zmienia w pompie, każdą zmianę robisz Ty.';
     }
 
     // Pola bufora: przecinek lub kropka, puste pole = brak odczytu (nie 0).
@@ -3152,6 +3165,11 @@ jobs:
       } else if (!hasPC) {
         level = 'info';
         msgs.push('<div class="text-xs font-bold text-slate-200">Brak odczytu TWwy1/TWW1 z pompy – nie da się porównać z buforem</div>');
+      } else if (moduleOld(currentData) || !(currentData.COMP > 0.1) || currentData.S3V1 !== true || isDefrostRow(currentData)) {
+        level = 'info';
+        const why = moduleOld(currentData) ? 'dane sprężarki są nieaktualne' : isDefrostRow(currentData) ? 'pompa rozmraża' : !(currentData.COMP > 0.1) ? 'sprężarka stoi' : 'pompa grzeje ciepłą wodę';
+        msgs.push(`<div class="text-xs font-bold text-slate-200">Teraz nie da się ocenić bufora: ${why}</div>
+          <p class="text-xs text-slate-300 mt-1">Porównanie ma sens, gdy sprężarka od co najmniej kilku minut grzeje podłogówkę. Spisz wtedy termometry i odśwież panel.</p>`);
       } else {
         if (dropSup != null && dropSup >= 2.0) {
           level = 'warn';
@@ -3206,6 +3224,8 @@ jobs:
     const LAST_KEY = 'rotenso_ostatnie';        // ostatnio pokazane dane, żeby panel nie startował od przykładu
     const AUTO_REFRESH_MS = 5 * 60 * 1000;      // samo odświeżanie, gdy panel jest na ekranie
     const RESUME_REFRESH_MS = 60 * 1000;        // po powrocie do panelu odśwież, jeśli dane mają ponad minutę
+    const LIVE_RESUME_MS = 5 * 60 * 1000;       // po powrocie pytaj pompę na żywo najwyżej co 5 minut (każde pytanie zużywa pakiet Tuya)
+    let lastLiveAt = 0;
     let demoMode = false;                       // wybrany preset albo symulacja: automat ich nie nadpisuje
     let refreshBusy = false;
     let lastRefreshAt = 0;
@@ -3217,16 +3237,16 @@ jobs:
       return isNaN(ms) ? 0 : ms;
     }
 
-    async function refreshFromCloud(manualClick = false) {
+    async function refreshFromCloud(manualClick = false, live = true) {
       if (refreshBusy) { if (manualClick) showToast('Odświeżanie już trwa…'); return; }
       refreshBusy = true;
       lastRefreshAt = Date.now();
       if (manualClick) demoMode = false;
-      try { await refreshFromCloudRun(manualClick); }
+      try { await refreshFromCloudRun(manualClick, live); }
       finally { refreshBusy = false; lastRefreshAt = Date.now(); }
     }
 
-    async function refreshFromCloudRun(manualClick) {
+    async function refreshFromCloudRun(manualClick, live) {
       const mode = document.getElementById('cloudModeSelect').value;
       const latestUrl = mode === 'custom' && document.getElementById('customLatestUrl').value.trim()
         ? document.getElementById('customLatestUrl').value.trim()
@@ -3236,10 +3256,12 @@ jobs:
         : './data/history.json';
 
       const statusEl = document.getElementById('cloudStatusText');
-      const useLive = mode !== 'custom';
+      const useLive = mode !== 'custom' && live;
+      let liveLimit = false;
       let liveShown = false;
       let livePromise = Promise.resolve(false);
       if (useLive) {
+        lastLiveAt = Date.now();
         // 1) odczyt na żywo przez serwer Cloudflare (pyta pompę teraz, trwa kilkanaście sekund)
         if (lastShown) setCloudStatus(lastShown.json, lastShown.src, 'pending');
         else { statusEl.textContent = 'Pytam pompę o aktualne dane…'; statusEl.className = 'text-xs text-sky-300'; }
@@ -3255,6 +3277,7 @@ jobs:
               showLatest(liveJson, 'live');
               return true;
             }
+            if (liveJson && liveJson.limit) liveLimit = true;
           } catch (_) {}
           return false;
         })();
@@ -3266,14 +3289,14 @@ jobs:
         if (resL.ok) latestJson = await resL.json();
       } catch (_) {}
       const newer = latestJson && (!lastShown || dataTimeMs(latestJson) >= dataTimeMs(lastShown.json));
-      if (latestJson && !liveShown && (newer || !useLive)) showLatest(latestJson, 'cloud', useLive ? 'pending' : '');
+      if (latestJson && !liveShown && (newer || mode === 'custom')) showLatest(latestJson, 'cloud', useLive ? 'pending' : '');
 
       const liveOk = await livePromise;
       if (liveOk) {
         if (manualClick) showToast('Pobrano dane prosto z pompy.');
       } else if (lastShown && (latestJson || lastShown.src !== 'saved')) {
-        setCloudStatus(lastShown.json, lastShown.src, useLive ? 'failed' : '');
-        if (manualClick) showToast(useLive ? 'Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.' : 'Pobrano ostatni zapis z chmury.');
+        setCloudStatus(lastShown.json, lastShown.src, liveLimit ? 'limit' : useLive ? 'failed' : '');
+        if (manualClick) showToast(liveLimit ? 'Dzienny limit odczytów na żywo wykorzystany — pokazuję ostatni zapis.' : useLive ? 'Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.' : 'Pobrano ostatni zapis z chmury.');
       } else if (lastShown) {
         setCloudStatus(lastShown.json, lastShown.src, 'failed');
         if (manualClick) showToast('Brak połączenia — pokazuję dane zapamiętane z ostatniego otwarcia.');
@@ -3292,9 +3315,18 @@ jobs:
             isRealCloudHistory = true;
             updateHistorySourceBadge(`Chmura GitHub (${histJson.length} próbek)`, true);
             renderHistoryTab();
+            updateCostCalculator();
           }
         }
       } catch (_) {}
+      loadWnioski(true);
+    }
+
+    function moduleOld(j) {
+      const mod = j && j.groups && j.groups.module;
+      if (!mod || mod.fresh) return false;
+      const ms = mod.time ? new Date(mod.time).getTime() : 0;
+      return !ms || dataTimeMs(j) - ms > 2 * 60000;
     }
 
     // src: 'live' (pompa odpytana teraz), 'cloud' (ostatni zapis loggera), 'saved' (zapamiętane w tej przeglądarce)
@@ -3308,11 +3340,11 @@ jobs:
       // sprężarka, wentylator, zasilanie, powrót i przepływ to dane modułu: gdy są starsze
       // niż status, nie wolno ich podpisać jako „na żywo” ani liczyć z nich stanu pracy
       const modMs = mod && mod.time ? new Date(mod.time).getTime() : 0;
-      const modOld = !!mod && !mod.fresh && (!modMs || dtMs - modMs > 2 * 60000);
+      const modOld = moduleOld(latestJson);
       const modHM = modMs ? new Date(modMs).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
       const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
       const head = src === 'live' ? 'Na żywo z pompy: ' : src === 'cloud' ? 'Ostatni zapis z chmury: ' : 'Zapamiętane z ostatniego otwarcia: ';
-      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : '';
+      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'limit' ? ' • dzienny limit odczytów na żywo wykorzystany, dane z zapisu automatycznego' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : '';
       statusEl.textContent = head + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt + tail;
       statusEl.className = old || modOld ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
       setBadge(src === 'live' ? 'NA ŻYWO' : src === 'cloud' ? 'CHMURA 24/7' : 'ZAPAMIĘTANE', old || modOld ? 'orange' : src === 'saved' ? 'sky' : 'emerald');
@@ -3350,10 +3382,10 @@ jobs:
     }
 
     // samo odświeżanie: gdy panel jest na ekranie i nie pokazuje presetu ani symulacji
-    function autoRefresh(minAgeMs) {
+    function autoRefresh(minAgeMs, resumed) {
       if (document.hidden || demoMode || refreshBusy) return;
       if (Date.now() - lastRefreshAt < minAgeMs) return;
-      refreshFromCloud(false);
+      refreshFromCloud(false, Boolean(resumed) && Date.now() - lastLiveAt > LIVE_RESUME_MS);
       if (paramGroupsData && !writeTarget && !writePending) loadParamGroups(true, true);
     }
 
@@ -3423,25 +3455,6 @@ jobs:
       }
     }
 
-    function copyTextById(id, toastMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = document.getElementById(id).textContent;
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast(toastMsg); } catch (_) {}
-      document.body.removeChild(ta);
-    }
-
-    function downloadTextById(id, filename) {
-      const blob = new Blob([document.getElementById(id).textContent], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Pobrano plik ${filename}`);
-    }
-
     function showToast(text) {
       const t = document.getElementById('toast');
       t.textContent = text;
@@ -3471,8 +3484,8 @@ jobs:
       showSaved();
       refreshFromCloud(false);
       // powrót do panelu (karta, aplikacja na telefonie) i co 5 minut na ekranie: odśwież samo
-      document.addEventListener('visibilitychange', () => autoRefresh(RESUME_REFRESH_MS));
-      window.addEventListener('pageshow', (e) => { if (e.persisted) autoRefresh(RESUME_REFRESH_MS); });
+      document.addEventListener('visibilitychange', () => autoRefresh(RESUME_REFRESH_MS, true));
+      window.addEventListener('pageshow', (e) => { if (e.persisted) autoRefresh(RESUME_REFRESH_MS, true); });
       setInterval(() => autoRefresh(AUTO_REFRESH_MS), 30000);
       document.getElementById('paramsSearch').addEventListener('input', renderParamGroups);
       document.getElementById('btnParamsReload').addEventListener('click', () => { loadParamGroups(true); loadWriteInfo(true); });
