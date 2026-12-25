@@ -8,3 +8,4 @@
 {"ts":"2026-12-23T07:15:39Z","typ":"rozmrazanie","ta":4.5,"roznica_przed":10.5,"rh":null}
 {"ts":"2026-12-24T01:30:41Z","typ":"rozmrazanie","ta":2.3,"roznica_przed":6.8,"rh":null}
 {"ts":"2026-12-24T23:00:40Z","typ":"rozmrazanie","ta":4.8,"roznica_przed":7.3,"rh":null}
+{"ts":"2026-12-25T12:15:40Z","typ":"zmiana_nastawy","pole":"SET_CO","z":29,"na":30}
