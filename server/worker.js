@@ -36,6 +36,9 @@
 //                                         (wpisuje właściciel; bez nich strażnik milczy)
 //   LIMIT_NA_ZYWO                       - opcjonalnie: ile wywołań Tuya na dobę mogą zużyć odczyty
 //                                         na żywo z panelu (domyślnie 300)
+//   CZUJNIKI_KLUCZ                      - sekret: klucz, którym sterownik czujników podpisuje swoje
+//                                         odczyty (min. 24 znaki, wpisuje właściciel; ten sam klucz jest
+//                                         w pliku sekretów sterownika; bez niego odczyty są odrzucane)
 // Powiązania (Settings -> Bindings):
 //   PANEL_KV                            - pamięć KV: skrót PIN-u, dzienny licznik, stan strażnika
 //
@@ -639,6 +642,7 @@ async function writeInfo(env) {
   const ps = await pinSource(env);
   return {
     wersja: 3,
+    czujniki: !!env.PANEL_KV,             // serwer zna adres /czujniki
     zapis: !!ps.src,
     pin: ps.src,                          // "panel", "sekret" albo null
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
@@ -792,6 +796,71 @@ async function handleSalon(request, env) {
   return [200, { log: rec.log }];
 }
 
+// ------------------------------------------------- czujniki temperatury na rurach
+// Sterownik w domu wysyła co 5 minut POST /czujniki z nagłówkiem X-Klucz (sekret CZUJNIKI_KLUCZ).
+// Treść: { "0x<adres czujnika>": temperatura albo null }. Panel czyta GET /czujniki.
+// Miejsca przypisuje się do adresów w panelu (POST /czujniki-nazwy, z PIN-em).
+// Do pompy nic stąd nie idzie, a sterownik nie dostaje żadnych poleceń.
+const CZ_KLUCZ_MIN = 24;
+const CZ_ODSTEP_MS = 4 * 60 * 1000;     // częstsze odczyty przyjmujemy bez zapisu (limit KV: 1000 zapisów na dobę)
+const CZ_HISTORIA_MS = 24 * 3600 * 1000;
+const CZ_MAX = 16;                      // tyle czujników najwyżej
+const CZ_ADRES = /^0x[0-9a-f]{16}$/;
+export const CZ_MIEJSCA = ["g1z", "g1p", "g2z", "g2p", "g3z", "g3p", "buf", "wyj", "cyr"];
+async function kvJson(env, k, pusty) {
+  const v = await env.PANEL_KV.get(k, "json");
+  return v && typeof v === "object" ? v : pusty;
+}
+// 85,0 °C to wartość, którą DS18B20 podaje po włączeniu, zanim cokolwiek zmierzy
+function czTemp(v) {
+  return typeof v === "number" && Number.isFinite(v) && v >= -30 && v <= 110 && v !== 85 ? Math.round(v * 10) / 10 : null;
+}
+export async function czujnikiOdbierz(request, env, teraz = Date.now()) {
+  const klucz = String(env.CZUJNIKI_KLUCZ || "");
+  if (!env.PANEL_KV || klucz.length < CZ_KLUCZ_MIN) return [503, { error: "Odbiór czujników wyłączony: brak pamięci KV albo sekretu CZUJNIKI_KLUCZ." }];
+  if (!sameText(await sha256Hex(request.headers.get("X-Klucz") || ""), await sha256Hex(klucz))) return [403, { error: "Zły klucz." }];
+  const tekst = await request.text();
+  if (tekst.length > 4096) return [413, { error: "Za długa wiadomość." }];
+  let body;
+  try { body = JSON.parse(tekst); } catch { return [400, { error: "Zły format." }]; }
+  const nowe = Object.entries(body && typeof body === "object" && !Array.isArray(body) ? body : {}).filter(([a]) => CZ_ADRES.test(a));
+  if (!nowe.length || nowe.length > CZ_MAX) return [400, { error: "Brak czujników albo za dużo." }];
+  // błąd odczytu KV przerywa zapis, żeby nie nadpisać historii pustą
+  const rec = await kvJson(env, "czujniki", { adr: [], log: [] });
+  const ostatni = rec.log.at(-1);
+  if (ostatni && teraz - ostatni[0] < CZ_ODSTEP_MS) return [200, { ok: true, zapisano: false }];
+  // wiersz historii: [czas, temperatura czujnika 0, 1, ...] w kolejności listy adr
+  const log = rec.log.filter((w) => teraz - w[0] < CZ_HISTORIA_MS);
+  const wart = new Map(nowe.map(([a, v]) => [a, czTemp(v)]));
+  const adr = rec.adr.filter((a, i) => wart.has(a) || log.some((w) => w[i + 1] != null));
+  const wiersze = log.map((w) => [w[0], ...adr.map((a) => w[rec.adr.indexOf(a) + 1] ?? null)]);
+  for (const a of wart.keys()) if (!adr.includes(a)) { adr.push(a); wiersze.forEach((w) => w.push(null)); }
+  wiersze.push([teraz, ...adr.map((a) => wart.get(a) ?? null)]);
+  await env.PANEL_KV.put("czujniki", JSON.stringify({ adr, log: wiersze }));
+  return [200, { ok: true, zapisano: true }];
+}
+async function czujnikiDaj(env) {
+  if (!env.PANEL_KV) return [503, { error: "Czujniki wymagają pamięci KV (powiązanie PANEL_KV w Cloudflare)." }];
+  const [rec, nazwy] = await Promise.all([kvJson(env, "czujniki", { adr: [], log: [] }), kvJson(env, "czujniki-nazwy", {})]);
+  return [200, { teraz: Date.now(), klucz: String(env.CZUJNIKI_KLUCZ || "").length >= CZ_KLUCZ_MIN, adr: rec.adr, log: rec.log, nazwy }];
+}
+async function czujnikiNazwij(request, env) {
+  if (!env.PANEL_KV) return [503, { error: "Czujniki wymagają pamięci KV (powiązanie PANEL_KV w Cloudflare)." }];
+  let body;
+  try { body = await request.json(); } catch { return [400, { error: "Zły format zapytania." }]; }
+  const gate = await pinGate(env, await pinSource(env), body && body.pin);
+  if (gate) return gate;
+  const zmiany = Object.entries(body.nazwy && typeof body.nazwy === "object" ? body.nazwy : {});
+  if (!zmiany.length || zmiany.length > CZ_MAX || zmiany.some(([a, m]) => !CZ_ADRES.test(a) || (m !== "" && !CZ_MIEJSCA.includes(m))))
+    return [400, { error: "Zły adres albo miejsce czujnika." }];
+  const nazwy = { ...(await kvJson(env, "czujniki-nazwy", {})) };
+  for (const [a, m] of zmiany) { if (m === "") delete nazwy[a]; else nazwy[a] = m; }
+  const uzyte = Object.values(nazwy);
+  if (new Set(uzyte).size !== uzyte.length) return [409, { error: "Dwa czujniki mają to samo miejsce. Popraw wybór." }];
+  await env.PANEL_KV.put("czujniki-nazwy", JSON.stringify(nazwy));
+  return [200, { ok: true, nazwy }];
+}
+
 // ------------------------------------------------------------ limit odczytów na żywo
 // Limit jest przybliżony: pamięć KV nie liczy niepodzielnie, więc odczyty z kilku miejsc świata
 // naraz mogą go przekroczyć. Chroni pakiet Tuya przed zwykłym nadużyciem, nie jest zabezpieczeniem.
@@ -916,9 +985,17 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const allowed = env.ALLOWED_ORIGIN || "https://apertisspzoo-creator.github.io";
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(env, origin) });
+    const sciezka = new URL(request.url).pathname;
+    // sterownik czujników nie jest przeglądarką: zamiast adresu strony ma klucz
+    if (sciezka === "/czujniki" && request.method === "POST") {
+      let w;
+      try { w = await czujnikiOdbierz(request, env); }
+      catch (e) { console.log("czujniki: " + (e && e.message)); w = [502, { error: "Nie zapisano." }]; }
+      return new Response(JSON.stringify(w[1]), { status: w[0], headers: { "content-type": "application/json" } });
+    }
     if (origin !== allowed)
       return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
-    const path = new URL(request.url).pathname;
+    const path = sciezka;
     const json = (status, data) => new Response(JSON.stringify(data),
       { status, headers: { "content-type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(env, origin) } });
 
@@ -926,6 +1003,16 @@ export default {
     if (path === "/salon" && (request.method === "GET" || request.method === "POST")) {
       try {
         const [status, data] = await handleSalon(request, env);
+        return json(status, data);
+      } catch (e) {
+        return json(502, { error: String(e && e.message || e) });
+      }
+    }
+
+    // temperatury z czujników i ich miejsca (pamięć KV, do pompy nic nie idzie)
+    if ((path === "/czujniki" && request.method === "GET") || (path === "/czujniki-nazwy" && request.method === "POST")) {
+      try {
+        const [status, data] = path === "/czujniki" ? await czujnikiDaj(env) : await czujnikiNazwij(request, env);
         return json(status, data);
       } catch (e) {
         return json(502, { error: String(e && e.message || e) });

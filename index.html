@@ -109,6 +109,24 @@
       #mobileCardsContainer { display: none !important; }
       #scadaDiagramContainer { display: block !important; }
     }
+      /* ---- zakładka Czujniki ---- */
+    #tab-sensors .cz-uklad{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+    #tab-sensors .cz-karta{background:#0d151f;border:1px solid #1b2b3c;border-radius:12px}
+    #tab-sensors #czSchemat{display:block;width:100%;height:auto}
+    #tab-sensors .cz-czas{display:flex;align-items:center;gap:12px;padding:8px 16px 12px;border-top:1px solid #1b2b3c}
+    #tab-sensors .cz-czas output{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+    #tab-sensors .cz-czas input{flex:1;min-width:0;min-height:44px;accent-color:#38bdf8}
+    #tab-sensors .cz-btn{min-height:44px;padding:0 14px;border:1px solid #22364a;border-radius:8px;font-size:14px;color:#e6edf3;background:none;cursor:pointer}
+    #tab-sensors .cz-btn:disabled{opacity:.5}
+    #tab-sensors :focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+    #tab-sensors .cz-pole{min-height:44px;font-size:16px;color:#fff;background:#070c12;border:1px solid #22364a;border-radius:8px;padding:0 10px;max-width:100%}
+    .cz{cursor:pointer;outline:none}
+    .cz .tlo{fill:#070c12;stroke:var(--k,#64748b);stroke-width:1.5}
+    #tab-sensors .cz:focus-visible{outline:none}
+    .cz.wyb .tlo,.cz:focus-visible .tlo{stroke:#fff;stroke-width:3}
+    .cz .t{fill:#fff;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+    .cz .n{fill:#b6c2cf;font-size:12px}
+    @media(max-width:900px){#tab-sensors .cz-uklad{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-sky-500/30">
@@ -139,12 +157,13 @@
 
       <!-- 6 Zakładek Desktop (Win11) -->
       <nav class="desktop-nav-tabs flex items-center gap-1 bg-[#0d151f] p-1 rounded-xl border border-[#1b2b3c]">
-        <button onclick="switchTab('scada')" data-tab="scada" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">SCADA</button>
-        <button onclick="switchTab('history')" data-tab="history" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Historia 24/7</button>
-        <button onclick="switchTab('curve')" data-tab="curve" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Krzywa & Koszty</button>
-        <button onclick="switchTab('diag')" data-tab="diag" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Diagnostyka & Bufor</button>
-        <button onclick="switchTab('cloud')" data-tab="cloud" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Chmura 24/7</button>
-        <button onclick="switchTab('params')" data-tab="params" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Parametry</button>
+        <button onclick="switchTab('scada')" data-tab="scada" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">SCADA</button>
+        <button onclick="switchTab('sensors')" data-tab="sensors" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Czujniki</button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Historia 24/7</button>
+        <button onclick="switchTab('curve')" data-tab="curve" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Krzywa &amp;&nbsp;Koszty</button>
+        <button onclick="switchTab('diag')" data-tab="diag" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Diagnostyka & Bufor</button>
+        <button onclick="switchTab('cloud')" data-tab="cloud" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Chmura 24/7</button>
+        <button onclick="switchTab('params')" data-tab="params" class="nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Parametry</button>
       </nav>
 
       <!-- Prawa strona: Odśwież z chmury + Symulacja + Zegar -->
@@ -576,7 +595,7 @@
             <rect x="0" y="0" width="72" height="148" rx="22" fill="url(#bufGrad)" stroke="#475569" stroke-width="2" />
             <text x="36" y="70" text-anchor="middle" fill="#e6edf3" font-size="11.5" font-weight="700">BUFOR</text>
             <text x="36" y="86" text-anchor="middle" fill="#cbd5e1" font-size="11" class="font-mono-num">100 L</text>
-            <text x="36" y="106" text-anchor="middle" fill="#94a3b8" font-size="9">sprzęgło</text>
+            <text id="svgBufTemp" x="36" y="107" text-anchor="middle" fill="#94a3b8" font-size="9">sprzęgło</text>
           </g>
 
           <g transform="translate(1096, 250)">
@@ -664,6 +683,37 @@
           <span id="kpiStatusSub" class="text-[10px] text-slate-500 font-mono-num">INVT.INFO: 0</span>
         </div>
       </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ZAKŁADKA: CZUJNIKI (DS18B20 PRZEZ STEROWNIK WAVESHARE 34781)         -->
+    <!-- =================================================================== -->
+    <section id="tab-sensors" class="tab-panel hidden flex-col gap-4">
+      <div>
+        <h2 class="text-lg font-bold text-slate-100">Czujniki w domu</h2>
+        <p id="czStan" class="text-sm text-slate-300" role="status">Wczytuję…</p>
+      </div>
+      <div class="cz-uklad">
+        <div class="cz-karta overflow-hidden">
+          <svg id="czSchemat" role="group" aria-label="Schemat domu z czujnikami" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div id="czCzas" class="cz-czas" style="display:none">
+            <button id="czTeraz" type="button" class="cz-btn">Teraz</button>
+            <input id="czSuwak" type="range" min="0" max="0" value="0" aria-label="Godzina odczytu">
+            <output id="czGodz" for="czSuwak"></output>
+          </div>
+        </div>
+        <div id="czKarta" class="cz-karta p-4"></div>
+      </div>
+      <details id="czMiejsca" class="cz-karta p-4" style="display:none">
+        <summary class="cursor-pointer text-sm font-bold text-slate-100">Przypisz czujniki do miejsc</summary>
+        <p class="mt-2 text-sm text-slate-300">Ogrzej czujnik dłonią i sprawdź, który odczyt rośnie. Tutaj odczyt zmienia się co 5 minut, a na stronie sterownika w domowym Wi-Fi co 10 sekund.</p>
+        <div id="czLista" class="mt-3 flex flex-col gap-3"></div>
+        <form id="czForm" class="mt-4 flex flex-wrap items-end gap-3">
+          <label class="text-sm text-slate-300">PIN panelu<br><input id="czPin" type="password" autocomplete="off" class="cz-pole mt-1"></label>
+          <button id="czZapisz" class="cz-btn">Zapisz miejsca</button>
+          <span id="czWynik" class="text-sm" role="status"></span>
+        </form>
+      </details>
     </section>
 
     <!-- =================================================================== -->
@@ -1058,6 +1108,7 @@
           </div>
         </div>
 
+        <button id="bufZCzujnikow" type="button" class="hidden px-3 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Wstaw temperatury z czujników</button>
         <div id="bufferVerdictBox" class="p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/30"></div>
       </div>
     </section>
@@ -1189,29 +1240,33 @@
     </section>
   </main>
 
-  <!-- ==================== DOLNA NAWIGACJA DLA IPHONE'A (6 IKON) ==================== -->
+  <!-- ==================== DOLNA NAWIGACJA DLA IPHONE'A (7 IKON) ==================== -->
   <nav class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-[#070c12]/95 backdrop-blur-lg border-t border-[#1b2b3c] pb-[env(safe-area-inset-bottom)] justify-around items-center px-1 py-1.5">
-    <button onclick="switchTab('scada')" data-tab="scada" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+    <button onclick="switchTab('scada')" data-tab="scada" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
       <span>SCADA</span>
     </button>
-    <button onclick="switchTab('history')" data-tab="history" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+    <button onclick="switchTab('sensors')" data-tab="sensors" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v8"/></svg>
+      <span>Czujniki</span>
+    </button>
+    <button onclick="switchTab('history')" data-tab="history" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
       <span>Historia</span>
     </button>
-    <button onclick="switchTab('curve')" data-tab="curve" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+    <button onclick="switchTab('curve')" data-tab="curve" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
       <span>Koszty</span>
     </button>
-    <button onclick="switchTab('diag')" data-tab="diag" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+    <button onclick="switchTab('diag')" data-tab="diag" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
       <span>Bufor</span>
     </button>
-    <button onclick="switchTab('cloud')" data-tab="cloud" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+    <button onclick="switchTab('cloud')" data-tab="cloud" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
       <span>Chmura</span>
     </button>
-    <button onclick="switchTab('params')" data-tab="params" class="mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold">
+    <button onclick="switchTab('params')" data-tab="params" class="mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-semibold">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
       <span>Parametry</span>
     </button>
@@ -1374,14 +1429,14 @@
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         btn.className = btn.dataset.tab === tabId
-          ? 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-all'
-          : 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all';
+          ? 'nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-all'
+          : 'nav-tab-btn px-2 min-[1400px]:px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all';
       });
 
       document.querySelectorAll('.mob-tab-btn').forEach(btn => {
         btn.className = btn.dataset.tab === tabId
-          ? 'mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold text-sky-400'
-          : 'mob-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium text-slate-500';
+          ? 'mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-bold text-sky-400'
+          : 'mob-tab-btn flex flex-col items-center gap-0.5 px-1 min-[380px]:px-2 py-1 rounded-lg text-[10px] font-medium text-slate-500';
       });
 
       if (tabId === 'scada') fitScada();
@@ -1389,6 +1444,7 @@
       if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); advisorSync(); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); loadWnioski(false); }
       if (tabId === 'params') loadParamGroups(false);
+      if (tabId === 'sensors') { czRysuj(); czOdswiez(); czWczytaj(); }
     }
 
     // =========================================================================
@@ -2017,6 +2073,10 @@
         g.querySelector('circle').setAttribute('stroke', col);
         g.querySelector('path').setAttribute('fill', col);
       });
+      const bufT = document.getElementById('svgBufTemp'), jestBuf = typeof d.BUF_T === 'number';
+      bufT.textContent = jestBuf ? `${fmt(d.BUF_T)}°` : 'sprzęgło';
+      bufT.setAttribute('font-size', jestBuf ? '15' : '9');
+      bufT.setAttribute('fill', jestBuf ? '#fff' : '#94a3b8');
       ['pipeSupplyCWU', 'pipeReturnCWU', 'cwuCoil'].forEach(id => setPipe(id, isPumpRunning && isCWU));
 
       // Karty Mobile
@@ -3210,6 +3270,298 @@
     }
 
     // =========================================================================
+    // 6b. CZUJNIKI TEMPERATURY NA RURACH (DS18B20, sterownik Waveshare 34781)
+    // Sterownik wysyła odczyty do serwera co 5 minut, panel tylko je czyta.
+    // Miejsca są przypisane do adresów czujników, nigdy do kolejności na linii.
+    // =========================================================================
+    const CZ_STARE_MS = 20 * 60 * 1000;    // starszego odczytu nie pokazujemy na głównym schemacie
+    const CZ_MIEJSCA = {
+      g2z: { n: 'Piętro, zasilanie', k: 'zasilanie', para: 'g2p', o: 'Woda wchodząca do podłogówki na piętrze.' },
+      g2p: { n: 'Piętro, powrót', k: 'powrót', para: 'g2z', o: 'Woda wracająca z podłogówki na piętrze.' },
+      g3z: { n: 'Parter, zasilanie', k: 'zasilanie', para: 'g3p', o: 'Woda wchodząca do podłogówki na parterze.' },
+      g3p: { n: 'Parter, powrót', k: 'powrót', para: 'g3z', o: 'Woda wracająca z podłogówki na parterze.' },
+      g1z: { n: 'Piwnica, zasilanie', k: 'zasilanie', para: 'g1p', o: 'Woda wchodząca do podłogówki w piwnicy.' },
+      g1p: { n: 'Piwnica, powrót', k: 'powrót', para: 'g1z', o: 'Woda wracająca z podłogówki w piwnicy.' },
+      buf: { n: 'Bufor 100 l', k: 'środek', o: 'Czujnik w tulei, mniej więcej w połowie wysokości bufora.' },
+      wyj: { n: 'Wyjście ciepłej wody', k: 'do kranów', o: 'Rura przy zaworze „Hot water outlet”. Gdy nikt nie używa wody, rura stygnie szybciej niż woda w zasobniku.' },
+      cyr: { n: 'Powrót cyrkulacji', k: 'z cyrkulacji', o: 'Czujnik z tyłu pompy cyrkulacyjnej, pod jej osłoną. Odczyt mówi o powrocie tylko wtedy, gdy ta pompa pracuje.' }
+    };
+    const CZ_POLA = { g1z: 'G1_SUP', g1p: 'G1_RET', g2z: 'G2_SUP', g2p: 'G2_RET', g3z: 'G3_SUP', g3p: 'G3_RET', buf: 'BUF_T' };
+    let czDane = null;       // { adr, log, nazwy, klucz, roznica }
+    let czKomunikat = '';    // dlaczego nie ma danych
+    let czPunkt = null;      // wybrany wiersz historii, null = najnowszy
+    let czWybrany = 'g3z', czPoziomo = null, czZajete = false;
+
+    const { czKolor, czRysunek } = (() => {
+      const skala=[[20,56,189,248],[25.8,110,180,220],[28,250,190,130],[30,249,146,60],[40,244,90,40],[48,239,58,58]];
+    const kolor=t=>{ if(t==null)return '#475569'; const s=skala; if(t<=s[0][0])return `rgb(${s[0].slice(1)})`;
+     for(let j=1;j<s.length;j++)if(t<=s[j][0]){const a=s[j-1],b=s[j],u=(t-a[0])/(b[0]-a[0]);return `rgb(${[1,2,3].map(q=>Math.round(a[q]+(b[q]-a[q])*u))})`}
+     return `rgb(${s.at(-1).slice(1)})`};
+      const po = CZ_MIEJSCA;
+      const etyk=(id,x,y)=>`<g class="cz" id="czs-${id}" data-cz="${id}" tabindex="0" role="button" transform="translate(${x},${y})"><rect class="tlo" width="92" height="44" rx="9"/><text class="n" x="46" y="15" text-anchor="middle">${po[id].k}</text><text class="t" x="46" y="35" text-anchor="middle"></text></g>`;
+    const pietro=(g,nazwa,y,rys)=>`
+     <rect x="40" y="${y}" width="320" height="112" fill="#111d2a"/>
+     ${rys}
+     <text x="54" y="${y+23}" fill="#e6edf3" font-size="15" font-weight="700">${nazwa}</text>
+     <text id="cz-dt-${g}" x="54" y="${y+42}" fill="#b6c2cf" font-size="13"></text>
+     <rect x="40" y="${y+92}" width="320" height="20" fill="#1c2c3c"/>
+     <path id="cz-pet-${g}" d="M84 ${y+102}H352" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 13.4"/>
+     ${etyk(g+'z',162,y+22)}${etyk(g+'p',260,y+22)}`;
+    const dom=`
+     <path d="M22 92L200 14 378 92Z" fill="#17283a" stroke="#3a536b" stroke-width="2" stroke-linejoin="round"/>
+     <circle cx="200" cy="60" r="11" fill="#0b1622" stroke="#3a536b" stroke-width="2"/>
+     <rect x="296" y="20" width="22" height="42" fill="#17283a" stroke="#3a536b" stroke-width="2"/>
+     ${pietro('g2','Piętro',92,'<path d="M62 176v-18h46v18M62 164h46M58 158v20M112 166v12" fill="none" stroke="#39536b" stroke-width="3" stroke-linecap="round"/>')}
+     ${pietro('g3','Parter',204,'<path d="M62 290v-14q0-8 8-8h32q8 0 8 8v14M56 290h60M66 280h40" fill="none" stroke="#39536b" stroke-width="3" stroke-linecap="round"/>')}
+     ${pietro('g1','Piwnica',316,'<path d="M62 402v-32h46v32M62 380h46M62 391h46" fill="none" stroke="#39536b" stroke-width="3" stroke-linecap="round"/>')}
+     <path d="M40 92V428H360V92" fill="none" stroke="#3a536b" stroke-width="3"/>
+     <path d="M0 316H40M360 316H400" stroke="#4d6a3f" stroke-width="4"/>`;
+    const tech=`
+     <rect x="14" y="0" width="372" height="330" rx="14" fill="#0a121b" stroke="#22364a" stroke-width="1.5"/>
+     <text x="30" y="26" fill="#e6edf3" font-size="15" font-weight="700">Bufor 100 l</text>
+     <text x="166" y="26" fill="#e6edf3" font-size="15" font-weight="700">Ciepła woda 300 l</text>
+     <rect id="cz-zb-buf" x="36" y="48" width="96" height="214" rx="26" fill-opacity=".7" stroke="#7d93a8" stroke-width="2"/>
+     ${etyk('buf',38,133)}
+     <rect id="cz-zb-cwu" x="166" y="48" width="94" height="250" rx="34" fill="url(#czCwuGrad)" stroke="#7d93a8" stroke-width="2"/>
+     <path d="M184 214h54q9 0 9 9t-9 9h-44q-9 0-9 9t9 9h54" fill="none" stroke="#f59e6b" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+     <path id="cz-ru-wyj" d="M213 48V38H372" fill="none" stroke-width="7" stroke-linejoin="round"/>
+     <path id="cz-ru-cyr" d="M372 172H260" fill="none" stroke-width="7"/>
+     <circle cx="326" cy="172" r="14" fill="#0d151f" stroke="#7d93a8" stroke-width="2"/><path d="M322 165L334 172 322 179Z" fill="#cbd5e1"/>
+     ${etyk('wyj',280,52)}${etyk('cyr',280,194)}
+    `;
+      return { czKolor: kolor, czRysunek: (h) => {
+        const mz = h ? 'M520 312V438H376V148H360M376 260H360M376 372H360' : 'M96 530V446H20V148H40M20 260H40M20 372H40';
+        const mp = h ? 'M360 178H390V424H500V312M360 290H390M360 402H390' : 'M360 178H380V458H116V530M360 290H380M360 402H380';
+        return `<defs><linearGradient id="czCwuGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444" stop-opacity=".6"/><stop offset=".6" stop-color="#f97316" stop-opacity=".3"/><stop offset="1" stop-color="#38bdf8" stop-opacity=".35"/></linearGradient></defs>
+          <path id="cz-mz" d="${mz}" fill="none" stroke-width="6" stroke-linejoin="round"/><path id="cz-mp" d="${mp}" fill="none" stroke-width="6" stroke-linejoin="round"/>
+          <g>${dom}</g><g transform="translate(${h ? 430 : 0},${h ? 52 : 470})">${tech}</g>`;
+      } };
+    })();
+    const czF = v => v == null ? '—' : v.toFixed(1).replace('.', ',');
+    const czSr = (a, b) => a == null || b == null ? null : (a + b) / 2;
+    const czGodzina = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+    const czKiedy = ms => new Date(ms).toDateString() === new Date().toDateString() ? czGodzina(ms)
+      : new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }) + ', ' + czGodzina(ms);
+    const czOstatni = () => czDane && czDane.log.length ? czDane.log[czDane.log.length - 1] : null;
+    // wiek liczony zegarem serwera, bo zegar telefonu może się spieszyć
+    const czSwieze = () => { const w = czOstatni(); return !!w && Date.now() + czDane.roznica - w[0] < CZ_STARE_MS; };
+    function czKolumna(m) {
+      if (!czDane) return -1;
+      return czDane.adr.findIndex(a => czDane.nazwy[a] === m);
+    }
+    function czWartosc(m, wiersz) {
+      const i = czKolumna(m);
+      return i < 0 || !wiersz ? null : (wiersz[i + 1] ?? null);
+    }
+    const czWiersz = () => !czDane || !czDane.log.length ? null : (czPunkt === null ? czOstatni() : czDane.log[czPunkt]);
+
+    function czRysuj() {
+      const svg = document.getElementById('czSchemat');
+      const h = window.innerWidth >= 700;
+      if (h === czPoziomo) return;
+      czPoziomo = h;
+      svg.setAttribute('viewBox', h ? '0 0 836 452' : '0 0 400 806');
+      svg.innerHTML = czRysunek(h);
+      svg.querySelectorAll('.cz').forEach(g => {
+        const wybierz = () => { czWybrany = g.dataset.cz; czOdswiez(); };
+        g.addEventListener('click', wybierz);
+        g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wybierz(); } });
+      });
+    }
+    function czOdswiez() {
+      if (czPoziomo === null) return;
+      const w = czWiersz(), el = id => document.getElementById(id), v = m => czWartosc(m, w);
+      Object.keys(CZ_MIEJSCA).forEach(m => {
+        const g = el('czs-' + m), t = v(m);
+        g.style.setProperty('--k', czKolor(t));
+        g.querySelector('.t').textContent = t == null ? '—' : czF(t) + '°';
+        g.classList.toggle('wyb', m === czWybrany);
+        g.setAttribute('aria-label', CZ_MIEJSCA[m].n + (t == null ? ', brak odczytu' : ', ' + czF(t) + ' °C'));
+      });
+      ['g1', 'g2', 'g3'].forEach(g => {
+        const a = v(g + 'z'), b = v(g + 'p');
+        el('cz-dt-' + g).textContent = a == null || b == null ? 'brak danych' : 'różnica ' + czF(a - b) + ' K';
+        el('cz-pet-' + g).setAttribute('stroke', czKolor(czSr(a, b)));
+      });
+      const pierwszy = l => l.map(v).find(x => x != null) ?? null;
+      el('cz-mz').setAttribute('stroke', czKolor(pierwszy(['g3z', 'g2z', 'g1z'])));
+      el('cz-mp').setAttribute('stroke', czKolor(pierwszy(['g3p', 'g2p', 'g1p'])));
+      el('cz-zb-buf').setAttribute('fill', czKolor(v('buf')));
+      el('cz-zb-cwu').style.opacity = v('wyj') == null ? .3 : 1;
+      el('cz-ru-wyj').setAttribute('stroke', czKolor(v('wyj')));
+      el('cz-ru-cyr').setAttribute('stroke', czKolor(v('cyr')));
+
+      const n = czDane ? czDane.log.length : 0;
+      el('czCzas').style.display = n > 1 ? '' : 'none';
+      if (n > 1) {
+        const i = czPunkt === null ? n - 1 : czPunkt;
+        el('czSuwak').max = n - 1; el('czSuwak').value = i;
+        el('czGodz').textContent = czGodzina(czDane.log[i][0]);
+        el('czSuwak').setAttribute('aria-valuetext', czKiedy(czDane.log[i][0]));
+        el('czTeraz').disabled = czPunkt === null;
+      }
+      czRysujStan(w);
+      czRysujKarte(w);
+    }
+    function czRysujStan(w) {
+      const s = document.getElementById('czStan');
+      let txt = czKomunikat, uwaga = true;
+      if (!txt && w) {
+        const o = czOstatni();
+        const dziala = o.slice(1).filter(x => x != null).length;
+        const bez = czDane.adr.filter(a => !czDane.nazwy[a]).length;
+        const nieprzypisane = bez === 0 ? '' : ' Bez przypisanego miejsca: ' + bez + '.';
+        uwaga = !czSwieze();
+        txt = uwaga ? 'Sterownik milczy. Ostatni odczyt: ' + czKiedy(o[0]) + '. Sprawdź jego zasilanie i Wi-Fi.'
+          : 'Działa ' + dziala + ' z 9 czujników, ostatni odczyt ' + czKiedy(o[0]) + '.' + nieprzypisane;
+      }
+      s.textContent = txt;
+      s.className = 'text-sm ' + (uwaga ? 'text-orange-300' : 'text-slate-300');
+    }
+    function czRysujKarte(w) {
+      const box = document.getElementById('czKarta'), m = CZ_MIEJSCA[czWybrany], t = czWartosc(czWybrany, w);
+      if (czKolumna(czWybrany) < 0) {
+        box.innerHTML = `<h3 class="text-base font-bold text-slate-100">${m.n}</h3><p class="mt-2 text-sm text-slate-300">${m.o}</p>
+          <p class="mt-2 text-sm text-slate-300">To miejsce nie ma jeszcze przypisanego czujnika.</p>`;
+        return;
+      }
+      const seria = x => czDane.log.map(r => czWartosc(x, r));
+      const d = seria(czWybrany), p = m.para && czKolumna(m.para) >= 0 ? seria(m.para) : null;
+      const sa = d.filter(x => x != null), tp = m.para ? czWartosc(m.para, w) : null;
+      const opis = t == null ? 'Czujnik nie odpowiedział w tym odczycie.'
+        : tp != null ? `Różnica do ${m.k === 'zasilanie' ? 'powrotu' : 'zasilania'}: ${czF(Math.abs(t - tp))} K`
+        : `W ciągu doby od ${czF(Math.min(...sa))} do ${czF(Math.max(...sa))} °C`;
+      box.innerHTML = `<h3 class="text-base font-bold text-slate-100">${m.n}</h3>
+        <p class="text-4xl font-bold mt-1 font-mono-num" style="color:${t == null ? '#94a3b8' : czKolor(t)}">${czF(t)} °C</p>
+        <p class="text-sm text-slate-400 mb-2">${opis}</p>
+        <svg id="czWykres" class="block w-full" style="height:130px" role="img" aria-label="Przebieg temperatury z doby"></svg>
+        <p class="mt-2 text-sm text-slate-300">${m.o}</p>`;
+      if (sa.length > 1) czWykres(d, p, m, w[0]);
+    }
+    function czWykres(d, p, m, teraz) {
+      const s = document.getElementById('czWykres'), W = s.clientWidth || 300, H = 130, l = 30, b = 20;
+      const czas = czDane.log.map(r => r[0]), t0 = czas[0], t1 = czas[czas.length - 1];
+      const all = d.concat(p || []).filter(x => x != null);
+      const lo = Math.floor(Math.min(...all) - .5), hi = Math.ceil(Math.max(...all) + .5);
+      const X = t => l + (t - t0) / Math.max(1, t1 - t0) * (W - l - 6), Y = v => 8 + (hi - v) / (hi - lo) * (H - b - 8);
+      // przerwa w odczytach ma być widoczna, a nie połączona kreską
+      const linia = a => { let out = '', prev = null; a.forEach((v, i) => { if (v == null) { prev = null; return; }
+        out += (prev !== null && czas[i] - prev < CZ_STARE_MS ? 'L' : 'M') + X(czas[i]).toFixed(1) + ' ' + Y(v).toFixed(1); prev = czas[i]; }); return out; };
+      const kol = k => k === 'powrót' ? '#38bdf8' : '#f97316';
+      const i = czas.indexOf(teraz), v = d[i];
+      s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      s.innerHTML = [lo, hi].map(y => `<path d="M${l} ${Y(y)}H${W - 6}" stroke="#22364a"/><text x="${l - 6}" y="${Y(y) + 4}" text-anchor="end" fill="#9aa7b5" font-size="13">${y}</text>`).join('')
+        + `<text x="${l}" y="${H - 3}" fill="#9aa7b5" font-size="13">${czGodzina(t0)}</text><text x="${W - 6}" y="${H - 3}" text-anchor="end" fill="#9aa7b5" font-size="13">${czGodzina(t1)}</text>`
+        + (p ? `<path d="${linia(p)}" fill="none" stroke="${kol(CZ_MIEJSCA[m.para].k)}" stroke-width="1.5" opacity=".45"/>` : '')
+        + `<path d="${linia(d)}" fill="none" stroke="${kol(m.k)}" stroke-width="2.5" stroke-linejoin="round"/>`
+        + `<path d="M${X(teraz)} 8V${H - b}" stroke="#fff" opacity=".6"/>` + (v == null ? '' : `<circle cx="${X(teraz)}" cy="${Y(v)}" r="5" fill="#fff"/>`);
+    }
+
+    // ---- przypisanie adresów do miejsc (zapis na serwerze, z PIN-em)
+    function czRysujListe() {
+      const box = document.getElementById('czMiejsca'), lista = document.getElementById('czLista');
+      const jest = !!czDane && czDane.adr.length > 0;
+      box.style.display = jest ? '' : 'none';
+      if (!jest) return;
+      // nie gubimy wyborów, których Przemek jeszcze nie zapisał
+      const wybory = {};
+      lista.querySelectorAll('select').forEach(x => { if (x.value !== x.dataset.bylo) wybory[x.dataset.adres] = x.value; });
+      if (lista.contains(document.activeElement)) return;
+      const o = czOstatni(), k = czDane.log.length, wcz = czDane.log[Math.max(0, k - 4)];
+      lista.textContent = '';
+      czDane.adr.forEach((a, i) => {
+        const t = o[i + 1], z = t != null && wcz[i + 1] != null && k > 1 ? t - wcz[i + 1] : null;
+        const row = document.createElement('label');
+        row.className = 'flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#1b2b3c] pt-3 text-sm text-slate-300';
+        const op = document.createElement('span');
+        op.className = 'flex-1 min-w-[210px]';
+        const st = document.createElement('strong');
+        st.className = 'block text-lg text-slate-100 font-mono-num';
+        st.textContent = czF(t) + ' °C' + (z !== null && Math.abs(z) >= 0.5 ? (z > 0 ? ', rośnie o ' : ', spada o ') + czF(Math.abs(z)) : '');
+        op.append(st, 'adres ' + a);
+        const sel = document.createElement('select');
+        sel.className = 'cz-pole'; sel.dataset.adres = a; sel.dataset.bylo = czDane.nazwy[a] || '';
+        sel.setAttribute('aria-label', 'Miejsce czujnika ' + a);
+        sel.append(new Option('nie wiem', ''), ...Object.keys(CZ_MIEJSCA).map(m => new Option(CZ_MIEJSCA[m].n, m)));
+        sel.value = wybory[a] !== undefined ? wybory[a] : sel.dataset.bylo;
+        row.append(op, sel);
+        lista.append(row);
+      });
+    }
+    async function czZapiszMiejsca(e) {
+      e.preventDefault();
+      const pin = document.getElementById('czPin'), btn = document.getElementById('czZapisz'), out = document.getElementById('czWynik');
+      const say = (t, c) => { out.textContent = t; out.className = 'text-sm ' + c; };
+      const nazwy = {};
+      document.querySelectorAll('#czLista select').forEach(x => { if (x.value !== x.dataset.bylo) nazwy[x.dataset.adres] = x.value; });
+      if (!Object.keys(nazwy).length) return say('Najpierw wybierz miejsce przy czujniku.', 'text-orange-300');
+      if (!pin.value) return say('Wpisz PIN panelu.', 'text-orange-300');
+      btn.disabled = true; say('Zapisuję…', 'text-sky-300');
+      try {
+        const r = await fetch(LIVE_URL + 'czujniki-nazwy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: pin.value, nazwy }), signal: AbortSignal.timeout(30000) });
+        const j = await r.json();
+        if (!r.ok || !j.nazwy) return say('Nie zapisano: ' + (j.error || 'HTTP ' + r.status), 'text-rose-300');
+        czDane.nazwy = j.nazwy;
+        czNazwyDo = Date.now() + 90000;
+        document.querySelectorAll('#czLista select').forEach(x => { x.dataset.bylo = j.nazwy[x.dataset.adres] || ''; });
+        say('Zapisano miejsca.', 'text-emerald-300');
+        czPokaz();
+      } catch (err) {
+        say('Brak odpowiedzi serwera. Odśwież panel i sprawdź, czy miejsca się zapisały.', 'text-rose-300');
+      } finally { btn.disabled = false; pin.value = ''; }
+    }
+    let czNazwyDo = 0;   // po zapisie pamięć serwera przez chwilę oddaje stare nazwy, więc trzymamy nowe
+
+    // ---- pobieranie
+    async function czWczytaj() {
+      if (czZajete) return;
+      czZajete = true;
+      try {
+        // starszy serwer na nieznany adres odpowiada odczytem pompy (zużywa limit Tuya), więc najpierw pytamy, co umie
+        for (let i = 0; writeInfoBusy && i < 90; i++) await new Promise(r => setTimeout(r, 500));
+      if (!writeInfo || (!writeInfo.czujniki && !writeInfo.stary)) await loadWriteInfo(true);
+        if (!writeInfo || writeInfo.blad) throw new Error('Brak połączenia z serwerem.');
+        if (!writeInfo.czujniki) throw new Error('Serwer nie przyjmuje jeszcze odczytów z czujników. Trzeba wgrać jego nową wersję.');
+        const r = await fetch(LIVE_URL + 'czujniki', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+        const j = await r.json();
+        if (!r.ok || !Array.isArray(j.log) || !Array.isArray(j.adr)) throw new Error(j.error || 'Serwer odpowiedział błędem ' + r.status + '.');
+        const bylo = czPunkt === null || !czDane ? null : czDane.log[czPunkt][0];
+        const nazwy = Date.now() < czNazwyDo && czDane ? czDane.nazwy : (j.nazwy || {});
+        czDane = { adr: j.adr, log: j.log, nazwy, roznica: j.teraz - Date.now() };
+        czPunkt = bylo === null ? null : czDane.log.findIndex(w => w[0] === bylo);
+        if (czPunkt === -1) czPunkt = null;
+        czKomunikat = j.log.length ? '' : (j.klucz ? 'Sterownik nie przysłał jeszcze żadnego odczytu.' : 'Na serwerze brakuje klucza czujników (sekret CZUJNIKI_KLUCZ).');
+      } catch (e) {
+        const siec = e.name === 'TimeoutError' || e instanceof TypeError || e instanceof SyntaxError;
+        czKomunikat = (siec ? 'Brak połączenia z serwerem.' : e.message) + (czOstatni() ? ' Ostatni znany odczyt: ' + czKiedy(czOstatni()[0]) + '.' : '');
+      } finally { czZajete = false; }
+      czPokaz();
+    }
+    function czPokaz() {
+      czOdswiez();
+      czRysujListe();
+      // główny schemat i kalkulator bufora: tylko świeże odczyty
+      const w = czSwieze() ? czOstatni() : null, pola = {};
+      Object.keys(CZ_POLA).forEach(m => { pola[CZ_POLA[m]] = czWartosc(m, w); });
+      if (!demoMode && Object.keys(pola).some(k => (currentData[k] ?? null) !== pola[k])) renderDashboard(pola);
+      document.getElementById('bufZCzujnikow').classList.toggle('hidden', !['g1z', 'g1p', 'g2z', 'g2p', 'g3z', 'g3p'].some(m => czWartosc(m, w) != null));
+    }
+    function czStart() {
+      document.getElementById('czSuwak').addEventListener('input', e => { const i = Number(e.target.value); czPunkt = i >= czDane.log.length - 1 ? null : i; czOdswiez(); });
+      document.getElementById('czTeraz').addEventListener('click', () => { czPunkt = null; czOdswiez(); });
+      document.getElementById('czForm').addEventListener('submit', czZapiszMiejsca);
+      document.getElementById('bufZCzujnikow').addEventListener('click', () => {
+        const w = czSwieze() ? czOstatni() : null;
+        ['g1z', 'g1p', 'g2z', 'g2p', 'g3z', 'g3p'].forEach((m, i) => { const v = czWartosc(m, w); document.getElementById(BUF_IDS[i]).value = v == null ? '' : czF(v); });
+        onBufferInput();
+      });
+      window.addEventListener('resize', () => { if (czPoziomo !== null) { czRysuj(); czOdswiez(); } });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) czWczytaj(); });
+      setInterval(() => { if (!document.hidden) czWczytaj(); }, 120000);
+      czWczytaj();
+    }
+
+    // =========================================================================
     // 7. CHMURA 24/7 (AUTO ./data/ + CUSTOM URL), PRESETY, SYMULACJA, NARZĘDZIA
     // =========================================================================
     function loadCloudSettings() {
@@ -3498,6 +3850,7 @@
       // Od razu dane zapamiętane z ostatniego otwarcia, potem ostatni zapis loggera i odczyt na żywo
       showSaved();
       refreshFromCloud(false);
+      czStart();
       // powrót do panelu (karta, aplikacja na telefonie) i co 5 minut na ekranie: odśwież samo
       document.addEventListener('visibilitychange', () => autoRefresh(RESUME_REFRESH_MS, true));
       window.addEventListener('pageshow', (e) => { if (e.persisted) autoRefresh(RESUME_REFRESH_MS, true); });
