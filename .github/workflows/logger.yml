@@ -36,6 +36,10 @@ jobs:
           TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
           TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
           TUYA_REGION: ${{ secrets.TUYA_REGION }}
+          # Opcjonalnie: położenie do wilgotności z Open-Meteo (np. 52.0 i 19.0).
+          # Wpisuje właściciel jako sekrety; bez nich pola wilgotności zostają puste.
+          POGODA_LAT: ${{ secrets.POGODA_LAT }}
+          POGODA_LON: ${{ secrets.POGODA_LON }}
         run: python fetch_tuya.py
 
       - name: Zapisz nowe odczyty w repozytorium

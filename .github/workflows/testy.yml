@@ -1,0 +1,26 @@
+name: Testy
+
+# Sprawdza przeliczenia loggera, wnioski i serwer na zapisanej próbce danych.
+# Nie łączy się z pompą ani z Tuya i nie używa sekretów.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Logger i wnioski
+        run: python -m unittest discover -s testy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Serwer (Worker)
+        run: if ls testy/*.test.mjs >/dev/null 2>&1; then node --test testy/*.test.mjs; fi
