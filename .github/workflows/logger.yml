@@ -21,6 +21,10 @@ jobs:
     steps:
       - name: Pobierz repozytorium
         uses: actions/checkout@v4
+        with:
+          # Najnowszy main, a nie commit z chwili wyzwolenia: przebieg czekający
+          # w kolejce inaczej zderza się przy zapisie z poprzednim.
+          ref: main
 
       - name: Skonfiguruj Python
         uses: actions/setup-python@v5
