@@ -2,7 +2,7 @@
  "grupy": {
   "00": {
    "tytul": "Parametry",
-   "czas": "2026-12-25T14:00:51Z",
+   "czas": "2026-12-25T17:15:50Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -42,11 +42,11 @@
     {
      "pid": 413,
      "nazwa": "Zadana temp. grzania",
-     "wartosc": 30,
+     "wartosc": 29,
      "jedn": "°C",
      "min": 25,
      "max": 65,
-     "raw": 30,
+     "raw": 29,
      "flaga": 0,
      "typ": 1,
      "rmin": 25,
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798218055626,
-  "grupa": "0d",
-  "sesja": "052fa4",
-  "wyslano": "01 05 2f a4 03 00 00 0d",
+  "t": 1798218941414,
+  "grupa": "00",
+  "sesja": "76c208",
+  "wyslano": "01 76 c2 08 03 00 00 00",
   "send_ok": true,
   "blokow": 10
  },
