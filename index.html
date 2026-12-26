@@ -126,6 +126,10 @@
     .cz.wyb .tlo,.cz:focus-visible .tlo{stroke:#fff;stroke-width:3}
     .cz .t{fill:#fff;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
     .cz .n{fill:#b6c2cf;font-size:12px}
+    .cz-okno .tlo{fill:var(--k);fill-opacity:.34;stroke:none}
+    .cz-okno.cz-brak .tlo{fill-opacity:.12}
+    .cz-okno .t{font-size:20px}
+    .cz-okno .n{fill:#fff}
     @media(max-width:900px){#tab-sensors .cz-uklad{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
@@ -3298,25 +3302,35 @@
      for(let j=1;j<s.length;j++)if(t<=s[j][0]){const a=s[j-1],b=s[j],u=(t-a[0])/(b[0]-a[0]);return `rgb(${[1,2,3].map(q=>Math.round(a[q]+(b[q]-a[q])*u))})`}
      return `rgb(${s.at(-1).slice(1)})`};
       const po = CZ_MIEJSCA;
-      const etyk=(id,x,y)=>`<g class="cz" id="czs-${id}" data-cz="${id}" tabindex="0" role="button" transform="translate(${x},${y})"><rect class="tlo" width="92" height="44" rx="9"/><text class="n" x="46" y="15" text-anchor="middle">${po[id].k}</text><text class="t" x="46" y="35" text-anchor="middle"></text></g>`;
-    const pietro=(g,nazwa,y,rys)=>`
-     <rect x="40" y="${y}" width="320" height="112" fill="#111d2a"/>
-     ${rys}
-     <text x="54" y="${y+23}" fill="#e6edf3" font-size="15" font-weight="700">${nazwa}</text>
-     <text id="cz-dt-${g}" x="54" y="${y+42}" fill="#b6c2cf" font-size="13"></text>
-     <rect x="40" y="${y+92}" width="320" height="20" fill="#1c2c3c"/>
-     <path id="cz-pet-${g}" d="M84 ${y+102}H352" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 13.4"/>
-     ${etyk(g+'z',162,y+22)}${etyk(g+'p',260,y+22)}`;
-    const dom=`
-     <path d="M22 92L200 14 378 92Z" fill="#17283a" stroke="#3a536b" stroke-width="2" stroke-linejoin="round"/>
-     <circle cx="200" cy="60" r="11" fill="#0b1622" stroke="#3a536b" stroke-width="2"/>
-     <rect x="296" y="20" width="22" height="42" fill="#17283a" stroke="#3a536b" stroke-width="2"/>
-     ${pietro('g2','Piętro',92,'<path d="M62 176v-18h46v18M62 164h46M58 158v20M112 166v12" fill="none" stroke="#39536b" stroke-width="3" stroke-linecap="round"/>')}
-     ${pietro('g3','Parter',204,'<path d="M62 290v-14q0-8 8-8h32q8 0 8 8v14M56 290h60M66 280h40" fill="none" stroke="#39536b" stroke-width="3" stroke-linecap="round"/>')}
-     ${pietro('g1','Piwnica',316,'<path d="M62 402v-32h46v32M62 380h46M62 391h46" fill="none" stroke="#39536b" stroke-width="3" stroke-linecap="round"/>')}
-     <path d="M40 92V428H360V92" fill="none" stroke="#3a536b" stroke-width="3"/>
-     <path d="M0 316H40M360 316H400" stroke="#4d6a3f" stroke-width="4"/>`;
-    const tech=`
+      const miejsce = (id, klasa, x, y, srodek) => `<g class="cz${klasa}" id="czs-${id}" data-cz="${id}" tabindex="0" role="button" transform="translate(${x},${y})">${srodek}</g>`;
+      const napisy = (id, x, yn, yt) => `<text class="n" x="${x}" y="${yn}" text-anchor="middle">${po[id].k}</text><text class="t" x="${x}" y="${yt}" text-anchor="middle"></text>`;
+      const etyk = (id, x, y) => miejsce(id, '', x, y, `<rect class="tlo" width="92" height="44" rx="9"/>${napisy(id, 46, 15, 35)}`);
+
+      // Elewacja prawdziwego domu: szyby pokazują temperatury i świecą ich kolorem.
+      // Kolory desek są pseudolosowe, ale stałe, żeby rysunek nie zmieniał się przy odświeżeniu.
+      const DREWNO = ['#6b5648', '#735e4b', '#655042', '#7a6452', '#6f594a', '#5f4c40'];
+      const los = i => { const s = Math.sin(i * 91.7 + 3.1) * 43758.5; return s - Math.floor(s); };
+      const deski = Array.from({ length: 67 }, (_, i) => `<rect x="${i * 6}" width="5.3" height="334" fill="${DREWNO[Math.floor(los(i) * 6)]}"/>`).join('');
+      const szyba = (w, h, dol) => `<rect x="-4" y="-4" width="${w + 8}" height="${h + dol}" fill="#15191d"/><rect width="${w}" height="${h}" fill="#0a1119"/><rect class="tlo" width="${w}" height="${h}"/>`;
+      const okno = (id, x, y, w, h) => { const s = h * .62;
+        return miejsce(id, ' cz-okno', x, y, `${szyba(w, h, 8)}<path d="M0 ${s}H${w}" stroke="#15191d" stroke-width="4"/>${napisy(id, w / 2, s - 31, s - 9)}`); };
+      const drzwi = (id, x, y, w, h) => miejsce(id, ' cz-okno', x, y, szyba(w, h, 4) + napisy(id, w / 2, 20, 43));
+      const opis = (g, nazwa, y) => `<text x="62" y="${y}" fill="#fff" font-size="15" font-weight="700">${nazwa}</text><text id="cz-dt-${g}" x="338" y="${y}" text-anchor="end" fill="#e3e8ee" font-size="13"></text>`;
+      const petla = (g, y) => `<path d="M52 ${y}H348" stroke="#1a1512" stroke-width="9"/><path id="cz-pet-${g}" d="M58 ${y}H345" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>`;
+      const DOM_W = 400, DOM_H = 462, ZAS = [122, 262, 384], POW = [150, 290, 410];  // wysokości rur: piętro, parter, piwnica
+      const dom = `
+        <rect width="400" height="436" fill="url(#czNoc)"/>
+        <g clip-path="url(#czBryla)">${deski}<rect width="50" height="340" fill="#0b121b" opacity=".62"/><rect x="350" width="50" height="340" fill="#0b121b" opacity=".62"/><rect width="400" height="340" fill="url(#czCien)"/></g>
+        <path d="M0 14L350 44 400 38" fill="none" stroke="#12171c" stroke-width="5"/>
+        <path d="M50 20V330M350 46V330" stroke="#2a211c" stroke-width="2"/>
+        <rect y="332" width="350" height="104" fill="#171c22"/><rect x="50" y="332" width="300" height="104" fill="#3c4147"/><rect y="332" width="350" height="12" fill="#0b0f14" opacity=".75"/>
+        <path d="M350 332H400V436H350Z" fill="#4a4f55"/><path d="M350 332H400M350 366H400M350 400H400" stroke="#32373d" stroke-width="1.5"/>
+        <circle cx="200" cy="350" r="56" fill="url(#czLampa)" opacity=".55"/><circle cx="200" cy="349" r="3.5" fill="#ffe3b5"/>
+        <path d="M0 436H400V462H0Z" fill="#20262d"/><path d="M0 436H400" stroke="#56606a" stroke-width="2"/>
+        ${opis('g2', 'Piętro', 84)}${okno('g2z', 106, 96, 90, 84)}${okno('g2p', 204, 96, 90, 84)}${petla('g2', 194)}
+        ${opis('g3', 'Parter', 220)}${okno('g3z', 76, 232, 82, 82)}${okno('g3p', 246, 232, 82, 82)}${petla('g3', 328)}
+        ${opis('g1', 'Piwnica', 360)}${drzwi('g1z', 76, 374, 82, 58)}${drzwi('g1p', 246, 374, 82, 58)}${petla('g1', 441)}`;
+      const tech=`
      <rect x="14" y="0" width="372" height="330" rx="14" fill="#0a121b" stroke="#22364a" stroke-width="1.5"/>
      <text x="30" y="26" fill="#e6edf3" font-size="15" font-weight="700">Bufor 100 l</text>
      <text x="166" y="26" fill="#e6edf3" font-size="15" font-weight="700">Ciepła woda 300 l</text>
@@ -3329,12 +3343,25 @@
      <circle cx="326" cy="172" r="14" fill="#0d151f" stroke="#7d93a8" stroke-width="2"/><path d="M322 165L334 172 322 179Z" fill="#cbd5e1"/>
      ${etyk('wyj',280,52)}${etyk('cyr',280,194)}
     `;
+      const defs = `<defs>
+        <linearGradient id="czCwuGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444" stop-opacity=".6"/><stop offset=".6" stop-color="#f97316" stop-opacity=".3"/><stop offset="1" stop-color="#38bdf8" stop-opacity=".35"/></linearGradient>
+        <linearGradient id="czNoc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101d2e"/><stop offset="1" stop-color="#34465a"/></linearGradient>
+        <linearGradient id="czCien" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+        <radialGradient id="czLampa"><stop offset="0" stop-color="#ffc981" stop-opacity=".75"/><stop offset="1" stop-color="#ffc981" stop-opacity="0"/></radialGradient>
+        <clipPath id="czBryla"><path d="M0 14L350 44 400 38V332H0Z"/></clipPath>
+        <clipPath id="czRama"><rect width="${DOM_W}" height="${DOM_H}" rx="12"/></clipPath></defs>`;
       return { czKolor: kolor, czRysunek: (h) => {
-        const mz = h ? 'M520 312V438H376V148H360M376 260H360M376 372H360' : 'M96 530V446H20V148H40M20 260H40M20 372H40';
-        const mp = h ? 'M360 178H390V424H500V312M360 290H390M360 402H390' : 'M360 178H380V458H116V530M360 290H380M360 402H380';
-        return `<defs><linearGradient id="czCwuGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444" stop-opacity=".6"/><stop offset=".6" stop-color="#f97316" stop-opacity=".3"/><stop offset="1" stop-color="#38bdf8" stop-opacity=".35"/></linearGradient></defs>
+        const s = h ? 1 : .87, dx = h ? 12 : 26, dy = h ? 12 : 6;      // skala i położenie domu
+        const y = v => +(v * s + dy).toFixed(1), prawy = dx + DOM_W * s, dol = dy + DOM_H * s;
+        const tx = h ? 462 : 0, ty = h ? 58 : Math.round(dol + 46);    // położenie bufora i zasobnika
+        const L = h ? 438 : 12, R = h ? 454 : 388;                     // piony: zasilanie i powrót
+        const mz = h ? `M564 ${ty + 262}V${dol - 18}H${L}V${y(ZAS[0])}H${prawy}` + ZAS.slice(1).map(v => `M${L} ${y(v)}H${prawy}`).join('')
+          : `M96 ${ty + 50}V${ty - 26}H${L}V${y(ZAS[0])}H${dx + 2}` + ZAS.slice(1).map(v => `M${L} ${y(v)}H${dx + 2}`).join('');
+        const mp = h ? `M${prawy} ${y(POW[0])}H${R}V${dol - 34}H544V${ty + 262}` + POW.slice(1).map(v => `M${prawy} ${y(v)}H${R}`).join('')
+          : `M${prawy - 2} ${y(POW[0])}H${R}V${ty - 14}H116V${ty + 50}` + POW.slice(1).map(v => `M${prawy - 2} ${y(v)}H${R}`).join('');
+        return `${defs}
           <path id="cz-mz" d="${mz}" fill="none" stroke-width="6" stroke-linejoin="round"/><path id="cz-mp" d="${mp}" fill="none" stroke-width="6" stroke-linejoin="round"/>
-          <g>${dom}</g><g transform="translate(${h ? 430 : 0},${h ? 52 : 470})">${tech}</g>`;
+          <g transform="translate(${dx},${dy}) scale(${s})" clip-path="url(#czRama)">${dom}</g><g transform="translate(${tx},${ty})">${tech}</g>`;
       } };
     })();
     const czF = v => v == null ? '—' : v.toFixed(1).replace('.', ',');
@@ -3360,7 +3387,7 @@
       const h = window.innerWidth >= 700;
       if (h === czPoziomo) return;
       czPoziomo = h;
-      svg.setAttribute('viewBox', h ? '0 0 836 452' : '0 0 400 806');
+      svg.setAttribute('viewBox', h ? '0 0 862 486' : '0 0 400 792');
       svg.innerHTML = czRysunek(h);
       svg.querySelectorAll('.cz').forEach(g => {
         const wybierz = () => { czWybrany = g.dataset.cz; czOdswiez(); };
@@ -3376,6 +3403,7 @@
         g.style.setProperty('--k', czKolor(t));
         g.querySelector('.t').textContent = t == null ? '—' : czF(t) + '°';
         g.classList.toggle('wyb', m === czWybrany);
+        g.classList.toggle('cz-brak', t == null);
         g.setAttribute('aria-label', CZ_MIEJSCA[m].n + (t == null ? ', brak odczytu' : ', ' + czF(t) + ' °C'));
       });
       ['g1', 'g2', 'g3'].forEach(g => {
