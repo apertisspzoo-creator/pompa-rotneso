@@ -726,6 +726,7 @@
         </div>
         <div id="czKarta" class="cz-karta p-4"></div>
       </div>
+      <div id="czOcena" class="cz-karta p-4"></div>
       <details id="czMiejsca" class="cz-karta p-4" style="display:none">
         <summary class="cursor-pointer text-sm font-bold text-slate-100">Przypisz czujniki do miejsc</summary>
         <p class="mt-2 text-sm text-slate-300">Ogrzej czujnik dłonią i sprawdź, który odczyt rośnie. Tutaj odczyt zmienia się co 5 minut, a na stronie sterownika w domowym Wi-Fi co 10 sekund.</p>
@@ -3180,7 +3181,7 @@
       if (k.woda) li.push(`<strong>Ciepła woda:</strong> ${k.woda.gotowe ? `średnio ${plNum(k.woda.dogrzania)} dogrzań na dobę` : step(k.woda, 'dni') + ' (dób)'}${drawHours() ? `; najwięcej wody ubywa około: ${drawHours()}` : ''}.`);
       if (k.skutki) li.push(`<strong>Skutki zmian nastaw:</strong> ${k.skutki.wyniki && k.skutki.wyniki.length ? k.skutki.wyniki.map(z => `${esc(z.co)} ${esc(z.z)} → ${esc(z.na)}: ${z.kwh > 0 ? '+' : ''}${plNum(z.kwh)} kWh na dobę`).join('; ') : k.skutki.czekaja ? 'zbieram doby po ostatniej zmianie' : 'żadna zmiana nie ma jeszcze po 3 podobne doby przed i po'}.`);
       if (k.mapa) li.push(`<strong>Mapa sprawności:</strong> ${k.mapa.gotowe ? (k.mapa.pola || []).map(m => `${m.obieg === 'cwu' ? 'woda' : 'podłoga'} przy ${m.ta_od}…${m.ta_od + 5} °C i wodzie ${m.woda_od}…${m.woda_od + 5} °C: ${plNum(m.sprawnosc)}`).join('; ') || 'za mało próbek w polach' : step(k.mapa, 'dni') + ' (dób)'}.`);
-      li.push('<strong>Strata na buforze:</strong> niemierzona, potrzebne czujniki za buforem.');
+      li.push('<strong>Strata na buforze:</strong> bieżącą ocenę pokazuje zakładka „Czujniki”.');
       document.getElementById('wnNauka').innerHTML = li.map(x => `<p>${x}</p>`).join('');
       document.getElementById('wnUwagi').textContent = (w.uwagi || '') + ' Panel niczego sam nie zmienia w pompie, każdą zmianę robisz Ty.';
     }
@@ -3208,6 +3209,84 @@
         }
       } catch (e) {}
     }
+
+    // >>> OCENA BUFORA I PIĘTER (testy/ocena.test.mjs wycina ten blok)
+    // Oceniamy tylko spokojne grzanie podłogi: sprężarka od co najmniej 40 minut grzeje CO, bez rozmrażania.
+    // Przy starcie i postoju różnice temperatur nic nie mówią o przepływie.
+    const OC_SPADEK = 1.5;                 // K, mniejszy spadek mieści się w błędzie czujników na rurach
+    const OC_PIETRA = [['g2', 'Piętro'], ['g3', 'Parter'], ['g1', 'Piwnica']];
+    const ocF = v => v.toFixed(1).replace('.', ',');
+    const ocSr = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+    const ocMediana = l => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+
+    // Różnica zasilanie − powrót na jednym piętrze. Dla podłogówki przyjmuje się zwykle 3–7 K.
+    function ocenaRoznicy(dt) {
+      if (dt == null) return { stan: 'brak', slowo: 'brak danych', rada: 'Potrzebne są spokojne odczyty zasilania i powrotu tego piętra.' };
+      if (dt < 0) return { stan: 'uwaga', slowo: 'błędny odczyt', rada: 'Powrót jest cieplejszy niż zasilanie. Sprawdź, czy czujniki nie są zamienione i czy dobrze przylegają do rur.' };
+      if (dt < 2) return { stan: 'uwaga', slowo: 'za mała', rada: 'Woda płynie za szybko i nie zdąży oddać ciepła. Można obniżyć bieg pompy tego piętra o jeden stopień.' };
+      if (dt < 3) return { stan: 'info', slowo: 'trochę mała', rada: 'Dopuszczalna, gdy pompa ciepła pracuje na małej mocy.' };
+      if (dt <= 7) return { stan: 'ok', slowo: 'dobra', rada: '' };
+      return { stan: 'uwaga', slowo: 'za duża', rada: 'Wody płynie za mało. Sprawdź, czy obiegi są otwarte i odpowietrzone, potem rozważ wyższy bieg pompy.' };
+    }
+
+    // p: { zas, pow, przeplyw } z pompy ciepła, sup i ret: listy z pięter, dt: różnice pięter, buf: środek bufora albo null
+    function ocenaBufora(p, sup, ret, dt, buf) {
+      const zas = ocSr(sup), pow = ocSr(ret);
+      if (zas == null) return { stan: 'brak', tytul: 'Nie wiem, czy bufor miesza wodę', tekst: 'Potrzebne są spokojne odczyty zasilania i powrotu co najmniej jednego piętra.' };
+      const spadek = p.zas - zas;
+      if (spadek < -OC_SPADEK) return { stan: 'uwaga', spadek, tytul: 'Odczyty się nie zgadzają', tekst: `Zasilanie pięter jest o ${ocF(-spadek)} K cieplejsze niż woda z pompy ciepła. Sprawdź czujniki.` };
+      if (spadek < OC_SPADEK) return { stan: 'ok', spadek, tytul: 'Bufor nie wychładza wody', tekst: `Do pięter idzie średnio ${ocF(zas)} °C, a z pompy ciepła wychodzi ${ocF(p.zas)} °C.` };
+      const t = [`Z pompy ciepła wychodzi ${ocF(p.zas)} °C, a do pięter idzie średnio ${ocF(zas)} °C.`];
+      if (pow != null && p.zas - pow > 1) t.push(`To tak, jakby około ${Math.round(100 * Math.min(1, spadek / (p.zas - pow)) / 5) * 5}% wody było chłodnym powrotem.`);
+      // bilans ciepła: przepływ × różnica jest taki sam przed buforem i za nim
+      const sr = dt.length === 3 && dt.every(x => x > .5) ? ocSr(dt) : null;
+      const za = sr && p.przeplyw > 0 && p.zas - p.pow > .5 ? p.przeplyw * (p.zas - p.pow) / sr : null;
+      const zaDuzo = za != null && za > 1.1 * p.przeplyw;
+      if (za != null) t.push(zaDuzo
+        ? `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, więcej niż ${Math.round(p.przeplyw)} l/h z pompy ciepła, i dlatego wciągają chłodny powrót. Obniż bieg pomp za buforem o jeden stopień.`
+        : `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, nie więcej niż pompa ciepła (${Math.round(p.przeplyw)} l/h), więc za wysoki bieg raczej nie jest przyczyną.`);
+      if (buf == null) t.push('Czujnik bufora pokaże, czy woda miesza się w buforze, czy dopiero za nim.');
+      else if (p.zas - buf < OC_SPADEK) t.push(`Środek bufora ma ${ocF(buf)} °C, więc woda ochładza się dopiero za nim: w zaworach mieszających albo czujniki słabo przylegają do rur.`);
+      else t.push(`Środek bufora ma tylko ${ocF(buf)} °C, więc woda miesza się w buforze.` + (zaDuzo ? '' : ' Sprawdź z instalatorem przyłącza: gorąca woda powinna wchodzić i wychodzić u góry, powroty na dole.'));
+      return { stan: 'uwaga', spadek, tytul: `Do pięter idzie woda o ${ocF(spadek)} K chłodniejsza`, tekst: t.join(' ') };
+    }
+
+    // Ostatnie do 4 odczytów pompy ze spokojnego grzania, nie starsze niż 12 h, i czujniki z tych samych chwil.
+    // wartosc(miejsce, wiersz) oddaje temperaturę czujnika albo null.
+    function ocenZHistorii(hist, log, wartosc, doMs) {
+      const MIN = 60000, spokojny = r => r.COMP > 0.1 && r.S3V1 === true && r.MOD_OK !== false && r.fresh !== false
+        && typeof r.TWwy1 === 'number' && typeof r.TWW1 === 'number' && !isDefrostRow(r);
+      const punkty = [];
+      for (let i = hist.length - 1; i > 0 && punkty.length < 4; i--) {
+        const t = Date.parse(hist[i].ts);
+        if (t > doMs + 5 * MIN) continue;
+        if (t < doMs - 720 * MIN) break;
+        let j = i, dobry = spokojny(hist[i]);
+        while (dobry && t - Date.parse(hist[j].ts) < 40 * MIN) {
+          dobry = j > 0 && spokojny(hist[j - 1]) && Date.parse(hist[j].ts) - Date.parse(hist[j - 1].ts) < 25 * MIN;
+          j--;
+        }
+        const blisko = dobry ? log.filter(w => Math.abs(w[0] - t) <= 12 * MIN) : [];
+        if (blisko.length) punkty.push({ t, r: hist[i], blisko });
+      }
+      if (punkty.length < 2) return null;
+      // w spokojnym grzaniu rura nie zmienia temperatury o więcej niż 1,5 K w 24 minuty: taki skok to dłoń na czujniku albo słaby styk
+      const wChwili = (id, q) => {
+        const l = q.blisko.map(w => wartosc(id, w)).filter(x => x != null);
+        return l.length && Math.max(...l) - Math.min(...l) <= 1.5 ? ocMediana(l) : null;
+      };
+      const pompa = k => ocMediana(punkty.map(q => q.r[k]).filter(x => typeof x === 'number'));
+      const pietra = OC_PIETRA.map(([g, nazwa]) => {
+        const pary = punkty.map(q => [wChwili(g + 'z', q), wChwili(g + 'p', q)]).filter(x => x[0] != null && x[1] != null);
+        const z = ocMediana(pary.map(x => x[0])), p = ocMediana(pary.map(x => x[1])), dt = z == null ? null : z - p;
+        return { g, nazwa, z, p, dt, ...ocenaRoznicy(dt) };
+      });
+      const jest = l => l.filter(x => x != null);
+      return { od: punkty.at(-1).t, do: punkty[0].t, pietra,
+        bufor: ocenaBufora({ zas: pompa('TWwy1'), pow: pompa('TWW1'), przeplyw: pompa('FLOW') },
+          jest(pietra.map(x => x.z)), jest(pietra.map(x => x.p)), jest(pietra.map(x => x.dt)), ocMediana(jest(punkty.map(q => wChwili('buf', q))))) };
+    }
+    // <<< OCENA BUFORA I PIĘTER
 
     function evaluateBufferBalance() {
       const supPC = currentData.TWwy1, retPC = currentData.TWW1;
@@ -3239,9 +3318,10 @@
       const rows = groups.map(g => {
         const dt = (g.sup != null && g.ret != null) ? g.sup - g.ret : null;
         let note = '';
-        if (dt != null && dt < 0) note = '<span class="text-red-300">powrót cieplejszy niż zasilanie – sprawdź odczyt</span>';
-        else if (dt != null && dt < 2) note = '<span class="text-sky-300">mała różnica – duży przepływ lub małe zapotrzebowanie</span>';
-        else if (dt != null && dt > 8) note = '<span class="text-orange-300">duża różnica – mały przepływ, rozważ wyższy bieg</span>';
+        if (dt != null) {
+          const o = ocenaRoznicy(dt);
+          note = `<span class="${CZ_STANY[o.stan][1]}">${o.slowo}</span>`;
+        }
         return `<tr><td class="pr-3">${g.name}</td><td class="pr-3 text-red-300">${g.sup != null ? fmt(g.sup) : '—'}</td>
           <td class="pr-3 text-sky-300">${g.ret != null ? fmt(g.ret) : '—'}</td><td class="pr-3 font-bold">${dt != null ? fmt(dt) + ' K' : '—'}</td><td>${note}</td></tr>`;
       }).join('');
@@ -3260,24 +3340,14 @@
         msgs.push(`<div class="text-xs font-bold text-slate-200">Teraz nie da się ocenić bufora: ${why}</div>
           <p class="text-xs text-slate-300 mt-1">Porównanie ma sens, gdy sprężarka od co najmniej kilku minut grzeje podłogówkę. Spisz wtedy termometry i odśwież panel.</p>`);
       } else {
-        if (dropSup != null && dropSup >= 2.0) {
-          level = 'warn';
-          msgs.push(`<div class="text-xs font-bold text-orange-300">⚠️ Bufor wychładza zasilanie (spadek śr. o ${fmt(dropSup)}°C)</div>
-            <p class="text-xs text-slate-300 mt-1">Grupy pompowe (zasilanie śr. ${fmt(avgSup)}°C) ciągną więcej wody niż hydroboks (${Math.round(currentData.FLOW || 0)} L/H) i zasysają chłodny powrót z dołu bufora. <strong>Zalecenie:</strong> obniż bieg na pompach za buforem.</p>`);
-        }
-        if (riseRet != null && riseRet >= 2.0) {
-          if (level === 'ok') level = 'info';
-          msgs.push(`<div class="text-xs font-bold text-sky-300 mt-1">ℹ️ Nadmierne podmieszanie powrotu (TWW1 wyższe o ${fmt(riseRet)}°C niż powrót grup)</div>
-            <p class="text-xs text-slate-300 mt-1">Pompy za buforem pracują wolniej niż hydroboks. Opcjonalnie lekko podnieś bieg, jeśli brakuje dogrzania.</p>`);
-        }
+        const o = ocenaBufora({ zas: supPC, pow: retPC, przeplyw: currentData.FLOW }, sups, rets,
+          groups.filter(g => g.sup != null && g.ret != null).map(g => g.sup - g.ret), currentData.BUF_T ?? null);
+        level = o.stan === 'uwaga' ? 'warn' : o.stan === 'ok' ? 'ok' : 'info';
+        msgs.push(`<div class="text-xs font-bold ${CZ_STANY[o.stan][1]}">${o.tytul}</div><p class="text-xs text-slate-300 mt-1">${o.tekst}</p>`);
         if (riseRet != null && riseRet <= -2.0) {
           if (level === 'ok') level = 'info';
           msgs.push(`<div class="text-xs font-bold text-sky-300 mt-1">ℹ️ Powrót grup (${fmt(avgRet)}°C) wyższy niż TWW1 (${fmt(retPC)}°C) o ${fmt(-riseRet)}°C</div>
             <p class="text-xs text-slate-300 mt-1">Możliwe opóźnienie odczytu (pompa właśnie ruszyła lub stoi) albo niedokładny termometr. Porównuj w trakcie pracy sprężarki.</p>`);
-        }
-        if (!msgs.length) {
-          msgs.push(`<div class="text-xs font-bold text-emerald-300">✅ Dobry balans hydrauliczny bufora 100 L</div>
-            <p class="text-xs text-slate-300 mt-1">Zasilanie grup śr. ${fmt(avgSup)}°C vs TWwy1 ${fmt(supPC)}°C (różnica ${fmt(dropSup)}°C), powrót grup śr. ${fmt(avgRet)}°C vs TWW1 ${fmt(retPC)}°C (różnica ${fmt(riseRet)}°C).</p>`);
         }
       }
       const cls = { ok: 'bg-emerald-500/10 border-emerald-500/35', warn: 'bg-orange-500/10 border-orange-500/35', info: 'bg-sky-500/10 border-sky-500/35' }[level];
@@ -3446,6 +3516,7 @@
         el('czTeraz').disabled = czPunkt === null;
       }
       czRysujStan(w);
+      czRysujOcene(w);
       czRysujKarte(w);
     }
     function czRysujStan(w) {
@@ -3462,6 +3533,27 @@
       }
       s.textContent = txt;
       s.className = 'text-sm ' + (uwaga ? 'text-orange-300' : 'text-slate-300');
+    }
+    const CZ_STANY = { ok: ['#34d399', 'text-emerald-300'], info: ['#38bdf8', 'text-sky-300'], uwaga: ['#fb923c', 'text-orange-300'], brak: ['#64748b', 'text-slate-400'] };
+    function czRysujOcene(w) {
+      const box = document.getElementById('czOcena');
+      const naglowek = '<h3 class="text-base font-bold text-slate-100">Bufor i piętra</h3>';
+      const o = czDane && w && isRealCloudHistory ? ocenZHistorii(cloudHistory, czDane.log, czWartosc, w[0]) : null;
+      if (!o) {
+        box.innerHTML = naglowek + `<p class="mt-1 text-sm text-slate-300">${czDane && w && isRealCloudHistory
+          ? 'Jeszcze nie ma czego ocenić. Potrzebna jest około godzina spokojnego grzania podłogi z ostatnich 12 godzin.'
+          : 'Ocena pojawi się po wczytaniu czujników i historii pompy.'}</p>`;
+        return;
+      }
+      const kropka = s => `<span class="inline-block w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background:${CZ_STANY[s][0]}"></span>`;
+      const b = o.bufor;
+      box.innerHTML = naglowek + `
+        <p class="text-sm text-slate-400">Z grzania podłogi, ${czKiedy(o.od)}–${czGodzina(o.do)}</p>
+        <div class="mt-3 flex gap-2.5">${kropka(b.stan)}<div><p class="text-sm font-bold ${CZ_STANY[b.stan][1]}">${b.tytul}</p><p class="mt-0.5 text-sm text-slate-300">${b.tekst}</p></div></div>
+        <div class="mt-3 pt-3 border-t border-[#1b2b3c] grid gap-3 md:grid-cols-3">${o.pietra.map(x => `
+          <div class="flex gap-2.5">${kropka(x.stan)}<div><p class="text-sm font-bold text-slate-100">${x.nazwa}${x.dt == null ? '' : ': ' + czF(x.dt) + ' K'}, <span class="${CZ_STANY[x.stan][1]}">${x.slowo}</span></p>
+            ${x.z == null || x.p == null ? '' : `<p class="text-sm text-slate-400">${czF(x.z)} → ${czF(x.p)} °C</p>`}${x.rada ? `<p class="mt-0.5 text-sm text-slate-300">${x.rada}</p>` : ''}</div></div>`).join('')}</div>
+        <p class="mt-3 text-sm text-slate-400">Dla podłogówki dobra różnica to zwykle 3–7 K. Czujniki na rurach mogą się mylić o około 1 K. Panel niczego sam nie przestawia.</p>`;
     }
     function czRysujKarte(w) {
       const box = document.getElementById('czKarta'), m = CZ_MIEJSCA[czWybrany], t = czWartosc(czWybrany, w);
@@ -3711,6 +3803,7 @@
             updateHistorySourceBadge(`Chmura GitHub (${histJson.length} próbek)`, true);
             renderHistoryTab();
             updateCostCalculator();
+            if (czPoziomo !== null) czOdswiez();
           }
         }
       } catch (_) {}
