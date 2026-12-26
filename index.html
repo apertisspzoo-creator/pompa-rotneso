@@ -3245,8 +3245,8 @@
       if (za != null) t.push(zaDuzo
         ? `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, więcej niż ${Math.round(p.przeplyw)} l/h z pompy ciepła, i dlatego wciągają chłodny powrót. Obniż bieg pomp za buforem o jeden stopień.`
         : `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, nie więcej niż pompa ciepła (${Math.round(p.przeplyw)} l/h), więc za wysoki bieg raczej nie jest przyczyną.`);
-      if (buf == null) t.push('Czujnik bufora pokaże, czy woda miesza się w buforze, czy dopiero za nim.');
-      else if (p.zas - buf < OC_SPADEK) t.push(`Środek bufora ma ${ocF(buf)} °C, więc woda ochładza się dopiero za nim: w zaworach mieszających albo czujniki słabo przylegają do rur.`);
+      if (buf == null) t.push('Grupy pompowe nie mają zaworów mieszających, więc woda miesza się najpewniej w buforze albo czujniki słabo przylegają do rur. Rozstrzygnie to czujnik bufora.');
+      else if (p.zas - buf < OC_SPADEK) t.push(`Środek bufora ma ${ocF(buf)} °C, więc bufor jej nie miesza. Sprawdź, czy czujniki zasilania pięter dobrze przylegają do rur i są pod izolacją.`);
       else t.push(`Środek bufora ma tylko ${ocF(buf)} °C, więc woda miesza się w buforze.` + (zaDuzo ? '' : ' Sprawdź z instalatorem przyłącza: gorąca woda powinna wchodzić i wychodzić u góry, powroty na dole.'));
       return { stan: 'uwaga', spadek, tytul: `Do pięter idzie woda o ${ocF(spadek)} K chłodniejsza`, tekst: t.join(' ') };
     }
