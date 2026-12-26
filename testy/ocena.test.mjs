@@ -25,12 +25,12 @@ test("odczyty z 26.12: piętra w normie, do pięter idzie chłodniejsza woda, bi
   assert.equal(o.bufor.stan, "uwaga");
   assert.equal(+o.bufor.spadek.toFixed(1), 3.6);
   assert.match(o.bufor.tekst, /około 1100 l\/h, nie więcej/);
-  assert.match(o.bufor.tekst, /Czujnik bufora pokaże/);
+  assert.match(o.bufor.tekst, /najpewniej w buforze.*Rozstrzygnie to czujnik bufora/);
   assert.doesNotMatch(o.bufor.tekst, /Obniż/);
 });
-test("bufor: gorący środek wskazuje na zawory albo styk, chłodny na mieszanie w buforze", () => {
+test("bufor: gorący środek wskazuje na styk czujników, chłodny na mieszanie w buforze", () => {
   const b = buf => ocenaBufora({ zas: 30, pow: 27, przeplyw: 1600 }, [26, 27, 26], [22, 22, 22], [4, 5, 4], buf).tekst;
-  assert.match(b(29.8), /dopiero za nim/);
+  assert.match(b(29.8), /bufor jej nie miesza.*przylegają/);
   assert.match(b(27), /miesza się w buforze.*przyłącza/);
 });
 test("bufor: za szybkie pompy pięter dostają radę obniżenia biegu", () => {
