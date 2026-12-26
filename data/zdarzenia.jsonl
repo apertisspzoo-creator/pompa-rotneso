@@ -14,3 +14,4 @@
 {"ts":"2026-12-25T17:00:54Z","typ":"zmiana_nastawy","pole":"SET_CO","z":30,"na":29}
 {"ts":"2026-12-26T00:00:41Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":47,"na":46}
 {"ts":"2026-12-26T00:45:39Z","typ":"zmiana_nastawy","pole":"SET_CO","z":29,"na":28}
+{"ts":"2026-12-26T06:00:43Z","typ":"rozmrazanie","ta":1.9,"roznica_przed":6.3,"rh":null}
