@@ -1080,7 +1080,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-slate-100">Kalkulator Bilansu Bufora 100 L (Sprzęgło Hydrauliczne)</h2>
-            <p class="text-[11px] text-slate-400">Wpisz wskazania czerwonych i niebieskich termometrów z 3 grup pompowych za buforem</p>
+            <p class="text-[11px] text-slate-400">Temperatury wpisują się same z czujników. Możesz też wpisać własne, na przykład z termometrów na grupach pompowych.</p>
           </div>
           <div class="text-xs font-mono-num bg-[#070c12] px-3 py-1.5 rounded-lg border border-[#1b2b3c]">
             Pompa: <span class="text-orange-400">TWwy1=<span id="bufRefSup">30.8</span>°C</span> • <span class="text-sky-400">TWW1=<span id="bufRefRet">25.7</span>°C</span>
@@ -1093,11 +1093,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
-                <input id="bufG1Sup" type="text" inputmode="decimal" autocomplete="off" value="30,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG1Sup" type="text" inputmode="decimal" autocomplete="off" oninput="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
               <div>
                 <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
-                <input id="bufG1Ret" type="text" inputmode="decimal" autocomplete="off" value="25,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG1Ret" type="text" inputmode="decimal" autocomplete="off" oninput="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
             </div>
           </div>
@@ -1107,11 +1107,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
-                <input id="bufG2Sup" type="text" inputmode="decimal" autocomplete="off" value="29,5" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG2Sup" type="text" inputmode="decimal" autocomplete="off" oninput="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
               <div>
                 <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
-                <input id="bufG2Ret" type="text" inputmode="decimal" autocomplete="off" value="25,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG2Ret" type="text" inputmode="decimal" autocomplete="off" oninput="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
             </div>
           </div>
@@ -1121,17 +1121,20 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] text-red-400 mb-1">Zasilanie (czerw. °C)</label>
-                <input id="bufG3Sup" type="text" inputmode="decimal" autocomplete="off" value="30,0" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG3Sup" type="text" inputmode="decimal" autocomplete="off" oninput="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
               <div>
                 <label class="block text-[10px] text-sky-400 mb-1">Powrót (nieb. °C)</label>
-                <input id="bufG3Ret" type="text" inputmode="decimal" autocomplete="off" value="25,5" oninput="onBufferInput()" onchange="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
+                <input id="bufG3Ret" type="text" inputmode="decimal" autocomplete="off" oninput="onBufferInput()" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0d151f] border border-[#1b2b3c] text-xs font-mono-num text-white" />
               </div>
             </div>
           </div>
         </div>
 
-        <button id="bufZCzujnikow" type="button" class="hidden px-3 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Wstaw temperatury z czujników</button>
+        <div class="flex flex-wrap items-center gap-3">
+          <p id="bufZrodlo" class="text-xs text-slate-300"></p>
+          <button id="bufZCzujnikow" type="button" class="hidden px-3 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">Wróć do czujników</button>
+        </div>
         <div id="bufferVerdictBox" class="p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/30"></div>
       </div>
     </section>
@@ -3195,19 +3198,22 @@
       const v = Number(raw);
       return (Number.isFinite(v) && v > -10 && v < 90) ? v : NaN;
     }
+    // Pola wypełniają się z czujników przy każdym odświeżeniu. Własny wpis wstrzymuje to do powrotu przyciskiem albo ponownego otwarcia
+    // panelu; nie zapisujemy go, bo stare temperatury przy nowych danych pompy dają fałszywą ocenę.
+    let bufReczne = false;
     function onBufferInput() {
-      try {
-        localStorage.setItem('rotenso_bufor', JSON.stringify(BUF_IDS.map(id => document.getElementById(id).value)));
-      } catch (e) {}
+      bufReczne = true;
       evaluateBufferBalance();
     }
-    function loadBufferInputs() {
-      try {
-        const saved = JSON.parse(localStorage.getItem('rotenso_bufor') || 'null');
-        if (Array.isArray(saved) && saved.length === BUF_IDS.length) {
-          BUF_IDS.forEach((id, i) => { if (saved[i] != null) document.getElementById(id).value = saved[i]; });
-        }
-      } catch (e) {}
+    function bufPola() {
+      const miejsca = ['g1z', 'g1p', 'g2z', 'g2p', 'g3z', 'g3p'];
+      const z = miejsca.map(m => demoMode ? null : currentData[CZ_POLA[m]] ?? null), sa = z.filter(v => v != null).length;
+      if (!bufReczne) BUF_IDS.forEach((id, i) => { document.getElementById(id).value = z[i] == null ? '' : czF(z[i]); });
+      document.getElementById('bufZCzujnikow').classList.toggle('hidden', !bufReczne || !sa);
+      document.getElementById('bufZrodlo').textContent = bufReczne ? 'Temperatury wpisane ręcznie.'
+        : demoMode ? 'W podglądzie i symulacji czujniki nie są używane.'
+        : !sa ? 'Brak świeżych odczytów z czujników.'
+        : 'Z czujników' + (czOstatni() ? ', odczyt ' + czKiedy(czOstatni()[0]) : '') + '.' + (sa < 6 ? ` Brakuje ${6 - sa} z 6 temperatur.` : '');
     }
 
     // >>> OCENA BUFORA I PIĘTER (testy/ocena.test.mjs wycina ten blok)
@@ -3293,6 +3299,7 @@
       document.getElementById('bufRefSup').textContent = fmt(supPC);
       document.getElementById('bufRefRet').textContent = fmt(retPC);
       const box = document.getElementById('bufferVerdictBox');
+      bufPola();
 
       const vals = BUF_IDS.map(id => {
         const el = document.getElementById(id);
@@ -3330,7 +3337,7 @@
       let level = 'ok';
       if (!sups.length && !rets.length) {
         level = 'info';
-        msgs.push('<div class="text-xs font-bold text-slate-200">Wpisz odczyty z termometrów grup</div>');
+        msgs.push('<div class="text-xs font-bold text-slate-200">Nie ma jeszcze temperatur do oceny</div>');
       } else if (!hasPC) {
         level = 'info';
         msgs.push('<div class="text-xs font-bold text-slate-200">Brak odczytu TWwy1/TWW1 z pompy – nie da się porównać z buforem</div>');
@@ -3338,7 +3345,7 @@
         level = 'info';
         const why = moduleOld(currentData) ? 'dane sprężarki są nieaktualne' : isDefrostRow(currentData) ? 'pompa rozmraża' : !(currentData.COMP > 0.1) ? 'sprężarka stoi' : 'pompa grzeje ciepłą wodę';
         msgs.push(`<div class="text-xs font-bold text-slate-200">Teraz nie da się ocenić bufora: ${why}</div>
-          <p class="text-xs text-slate-300 mt-1">Porównanie ma sens, gdy sprężarka od co najmniej kilku minut grzeje podłogówkę. Spisz wtedy termometry i odśwież panel.</p>`);
+          <p class="text-xs text-slate-300 mt-1">Porównanie ma sens, gdy sprężarka od co najmniej kilku minut grzeje podłogówkę. Ocena pojawi się wtedy sama.</p>`);
       } else {
         const o = ocenaBufora({ zas: supPC, pow: retPC, przeplyw: currentData.FLOW }, sups, rets,
           groups.filter(g => g.sup != null && g.ret != null).map(g => g.sup - g.ret), currentData.BUF_T ?? null);
@@ -3357,7 +3364,7 @@
         <table class="mt-3 text-[11px] text-slate-300 font-mono-num"><thead><tr class="text-slate-500">
           <th class="pr-3 text-left font-normal">Grupa</th><th class="pr-3 text-left font-normal">Zasil.</th><th class="pr-3 text-left font-normal">Powrót</th><th class="pr-3 text-left font-normal">ΔT</th><th class="text-left font-normal">Uwagi</th></tr></thead>
           <tbody>${rows}</tbody></table>
-        <p class="text-[10px] text-slate-500 mt-2">Przeliczono ${now}. Odczyty zapisują się w tej przeglądarce.</p>`;
+        <p class="text-[10px] text-slate-500 mt-2">Przeliczono ${now}.</p>`;
     }
 
     // =========================================================================
@@ -3681,16 +3688,15 @@
       const w = czSwieze() ? czOstatni() : null, pola = {};
       Object.keys(CZ_POLA).forEach(m => { pola[CZ_POLA[m]] = czWartosc(m, w); });
       if (!demoMode && Object.keys(pola).some(k => (currentData[k] ?? null) !== pola[k])) renderDashboard(pola);
-      document.getElementById('bufZCzujnikow').classList.toggle('hidden', !['g1z', 'g1p', 'g2z', 'g2p', 'g3z', 'g3p'].some(m => czWartosc(m, w) != null));
+      else evaluateBufferBalance();
     }
     function czStart() {
       document.getElementById('czSuwak').addEventListener('input', e => { const i = Number(e.target.value); czPunkt = i >= czDane.log.length - 1 ? null : i; czOdswiez(); });
       document.getElementById('czTeraz').addEventListener('click', () => { czPunkt = null; czOdswiez(); });
       document.getElementById('czForm').addEventListener('submit', czZapiszMiejsca);
       document.getElementById('bufZCzujnikow').addEventListener('click', () => {
-        const w = czSwieze() ? czOstatni() : null;
-        ['g1z', 'g1p', 'g2z', 'g2p', 'g3z', 'g3p'].forEach((m, i) => { const v = czWartosc(m, w); document.getElementById(BUF_IDS[i]).value = v == null ? '' : czF(v); });
-        onBufferInput();
+        bufReczne = false;
+        evaluateBufferBalance();
       });
       window.addEventListener('resize', () => { if (czPoziomo !== null) { czRysuj(); czOdswiez(); } });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) czWczytaj(); });
@@ -3975,7 +3981,6 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadCloudSettings();
-      loadBufferInputs();
       loadTariff();
       loadCoMode();
       loadAdvisor();
