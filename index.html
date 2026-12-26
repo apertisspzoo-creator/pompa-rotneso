@@ -3542,25 +3542,54 @@
       s.className = 'text-sm ' + (uwaga ? 'text-orange-300' : 'text-slate-300');
     }
     const CZ_STANY = { ok: ['#34d399', 'text-emerald-300'], info: ['#38bdf8', 'text-sky-300'], uwaga: ['#fb923c', 'text-orange-300'], brak: ['#64748b', 'text-slate-400'] };
+    // co robi pompa w chwili w: na żywo z bieżących danych, przy cofniętym suwaku z najbliższego zapisu historii
+    function czCoRobiPompa(w) {
+      let r = null;
+      if (czPunkt === null && czSwieze()) r = demoMode || moduleOld(currentData) ? null : currentData;
+      else if (isRealCloudHistory) {
+        const odl = x => Math.abs(Date.parse(x.ts) - w[0]);
+        r = cloudHistory.reduce((a, x) => odl(x) <= 10 * 60000 && (!a || odl(x) < odl(a)) ? x : a, null);
+        if (r && (r.MOD_OK === false || r.fresh === false)) r = null;
+      }
+      if (!r || r.COMP == null) return '';
+      if (isDefrostRow(r)) return 'Pompa rozmraża, podłoga nie jest grzana.';
+      if (!(r.COMP > 0.1)) return 'Sprężarka stoi, podłoga nie jest grzana.';
+      return r.S3V1 === true ? 'Pompa grzeje podłogę.' : r.S3V1 === false ? 'Pompa grzeje ciepłą wodę, podłoga nie jest grzana.' : '';
+    }
+    // Dwie osobne części: temperatury z chwili na suwaku i ocena z ostatniego spokojnego grzania.
+    // Bez tego podziału karta wyglądała na zawieszoną, gdy podłoga od kilku godzin nie grzała.
     function czRysujOcene(w) {
       const box = document.getElementById('czOcena');
       const naglowek = '<h3 class="text-base font-bold text-slate-100">Bufor i piętra</h3>';
-      const o = czDane && w && isRealCloudHistory ? ocenZHistorii(cloudHistory, czDane.log, czWartosc, w[0]) : null;
-      if (!o) {
-        box.innerHTML = naglowek + `<p class="mt-1 text-sm text-slate-300">${czDane && w && isRealCloudHistory
-          ? 'Jeszcze nie ma czego ocenić. Potrzebna jest około godzina spokojnego grzania podłogi z ostatnich 12 godzin.'
-          : 'Ocena pojawi się po wczytaniu czujników i historii pompy.'}</p>`;
+      if (!czDane || !w) {
+        box.innerHTML = naglowek + '<p class="mt-1 text-sm text-slate-300">Temperatury i ocena pojawią się po wczytaniu czujników.</p>';
         return;
       }
       const kropka = s => `<span class="inline-block w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background:${CZ_STANY[s][0]}"></span>`;
-      const b = o.bufor;
-      box.innerHTML = naglowek + `
-        <p class="text-sm text-slate-400">Z grzania podłogi, ${czKiedy(o.od)}–${czGodzina(o.do)}</p>
+      const pompa = czCoRobiPompa(w), buf = czWartosc('buf', w);
+      const teraz = `
+        <p class="mt-2 text-sm font-bold text-slate-100">${czPunkt === null && czSwieze() ? 'Teraz, ' + czGodzina(w[0]) : 'Odczyt ' + czKiedy(w[0])}</p>
+        ${pompa ? `<p class="text-sm text-slate-300">${pompa}</p>` : ''}
+        <div class="mt-2 grid gap-2 md:grid-cols-3">${OC_PIETRA.map(([g, nazwa]) => {
+          const z = czWartosc(g + 'z', w), p = czWartosc(g + 'p', w);
+          return `<p class="text-sm text-slate-300"><span class="font-bold text-slate-100">${nazwa}:</span> ${czF(z)} → ${czF(p)} °C${z == null || p == null ? '' : ', różnica ' + czF(z - p) + ' K'}</p>`;
+        }).join('')}${buf == null ? '' : `<p class="text-sm text-slate-300"><span class="font-bold text-slate-100">Bufor:</span> ${czF(buf)} °C</p>`}</div>`;
+      const o = isRealCloudHistory ? ocenZHistorii(cloudHistory, czDane.log, czWartosc, w[0]) : null;
+      let ocena;
+      if (!o) ocena = `<p class="text-sm font-bold text-slate-100">Ocena</p><p class="text-sm text-slate-300">${isRealCloudHistory
+        ? 'Jeszcze nie ma czego ocenić. Potrzebna jest około godzina spokojnego grzania podłogi z ostatnich 12 godzin.'
+        : 'Pojawi się po wczytaniu historii pompy.'}</p>`;
+      else {
+        const b = o.bufor;
+        ocena = `<p class="text-sm font-bold text-slate-100">Ocena z ostatniego grzania podłogi, ${czKiedy(o.od)}–${czGodzina(o.do)}</p>
+        ${w[0] - o.do > 40 * 60000 ? '<p class="text-sm text-slate-400">Odświeży się po około godzinie następnego spokojnego grzania podłogi.</p>' : ''}
         <div class="mt-3 flex gap-2.5">${kropka(b.stan)}<div><p class="text-sm font-bold ${CZ_STANY[b.stan][1]}">${b.tytul}</p><p class="mt-0.5 text-sm text-slate-300">${b.tekst}</p></div></div>
-        <div class="mt-3 pt-3 border-t border-[#1b2b3c] grid gap-3 md:grid-cols-3">${o.pietra.map(x => `
+        <div class="mt-3 grid gap-3 md:grid-cols-3">${o.pietra.map(x => `
           <div class="flex gap-2.5">${kropka(x.stan)}<div><p class="text-sm font-bold text-slate-100">${x.nazwa}${x.dt == null ? '' : ': ' + czF(x.dt) + ' K'}, <span class="${CZ_STANY[x.stan][1]}">${x.slowo}</span></p>
             ${x.z == null || x.p == null ? '' : `<p class="text-sm text-slate-400">${czF(x.z)} → ${czF(x.p)} °C</p>`}${x.rada ? `<p class="mt-0.5 text-sm text-slate-300">${x.rada}</p>` : ''}</div></div>`).join('')}</div>
         <p class="mt-3 text-sm text-slate-400">Dla podłogówki dobra różnica to zwykle 3–7 K. Czujniki na rurach mogą się mylić o około 1 K. Panel niczego sam nie przestawia.</p>`;
+      }
+      box.innerHTML = naglowek + teraz + `<div class="mt-3 pt-3 border-t border-[#1b2b3c]">${ocena}</div>`;
     }
     function czRysujKarte(w) {
       const box = document.getElementById('czKarta'), m = CZ_MIEJSCA[czWybrany], t = czWartosc(czWybrany, w);
