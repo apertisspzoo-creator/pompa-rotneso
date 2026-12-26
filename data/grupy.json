@@ -1561,7 +1561,7 @@
   },
   "02": {
    "tytul": "Ustawienia kompresora",
-   "czas": "2026-12-26T10:00:49Z",
+   "czas": "2026-12-26T13:15:47Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798290046439,
-  "grupa": "01",
-  "sesja": "d23317",
-  "wyslano": "01 d2 33 17 03 00 00 01",
+  "t": 1798290940581,
+  "grupa": "02",
+  "sesja": "52c2d4",
+  "wyslano": "01 52 c2 d4 03 00 00 02",
   "send_ok": true,
   "blokow": 7
  },
