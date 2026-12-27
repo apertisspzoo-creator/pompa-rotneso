@@ -1,21 +1,21 @@
 {
-  "timestamp": "2026-12-27T23:44:38Z",
+  "timestamp": "2026-12-27T23:45:42Z",
   "groups": {
     "system": {
-      "time": "2026-12-27T23:44:46Z",
+      "time": "2026-12-27T23:45:50Z",
       "fresh": true
     },
     "module": {
-      "time": "2026-12-27T23:44:57Z",
+      "time": "2026-12-27T23:45:59Z",
       "fresh": true
     }
   },
-  "data_time": "2026-12-27T23:44:57Z",
+  "data_time": "2026-12-27T23:45:59Z",
   "fresh": true,
-  "fresh_time": "2026-12-27T23:44:57Z",
-  "TA": 3.9,
-  "TR": 23.9,
-  "T5": 48.2,
+  "fresh_time": "2026-12-27T23:45:59Z",
+  "TA": 3.8,
+  "TR": 23.8,
+  "T5": 48.1,
   "TWwy1": 23.1,
   "TWwy2": 23.1,
   "TWW1": 23.1,
@@ -24,13 +24,13 @@
   "PWM": 37.0,
   "COMP": 0.0,
   "FAN": 0,
-  "TD": 38.8,
-  "TS": 15.2,
-  "TCS": 5.4,
-  "TF": 5.7,
+  "TD": 38.2,
+  "TS": 15.0,
+  "TCS": 5.2,
+  "TF": 5.6,
   "PRSd": 8.6,
   "EEV": 336,
-  "SHPV": 9.5,
+  "SHPV": 9.4,
   "TPRZECH": 16.3,
   "INVT_KW": 0.0,
   "INVT_I": 0.0,
@@ -40,7 +40,7 @@
   "S3V1": true,
   "S3V2": false,
   "S3V3": true,
-  "TA_SYS": 3.9,
+  "TA_SYS": 3.8,
   "TWOUT2": 23.1,
   "PWM_IN": 25.7,
   "WSSW": 2.0,
@@ -50,7 +50,7 @@
   "FAN_SET": 0,
   "SET_CWU": 50,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-27T23:44:38Z",
+  "SET_CWU_TIME": "2026-12-27T23:45:42Z",
   "SET_CO": 30,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -64,19 +64,19 @@
   "params": [
     {
       "label": "TR temp. pokojowa",
-      "value": 23.9,
+      "value": 23.8,
       "unit": "",
       "module": false
     },
     {
       "label": "TA' temp. otoczenia",
-      "value": 3.9,
+      "value": 3.8,
       "unit": "",
       "module": false
     },
     {
       "label": "T5 temp. CWU",
-      "value": 48.2,
+      "value": 48.1,
       "unit": "",
       "module": false
     },
@@ -112,25 +112,25 @@
     },
     {
       "label": "Temp. lameli TF",
-      "value": 5.7,
+      "value": 5.6,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TD temp. tłoczenia",
-      "value": 38.8,
+      "value": 38.2,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TS temp. ssania",
-      "value": 15.2,
+      "value": 15.0,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TCS temp.",
-      "value": 5.4,
+      "value": 5.2,
       "unit": "°C",
       "module": true
     },
@@ -148,7 +148,7 @@
     },
     {
       "label": "SHPV.EEVm temp.",
-      "value": 9.5,
+      "value": 9.4,
       "unit": "°C",
       "module": true
     },
@@ -238,7 +238,7 @@
     },
     {
       "label": "TA temp. otoczenia",
-      "value": 3.9,
+      "value": 3.8,
       "unit": "°C",
       "module": true
     },
