@@ -708,12 +708,15 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz,
     tbh = typ("grzalka_cwu") + ([stan["grzalka_cwu"]] if stan.get("grzalka_cwu") else [])
     if tbh:
         kwh, spr = sum(g["do"] - g["od"] for g in tbh) * KWH_NA_K, energia["sprawnosc_cwu"]
-        dodaj("grzalka_cwu", "uwaga", "Zasobnik grzała grzałka 3 kW, a nie pompa ciepła",
+        dodaj("grzalka_cwu", "info", "Zasobnik grzała grzałka 3 kW, a nie pompa ciepła",
               f"Woda w zasobniku nagrzała się z {_pl(tbh[-1]['od'])} do {_pl(tbh[-1]['do'])} °C bez pompy ciepła, "
               f"ostatnio {_dt(tbh[-1]['ts'])}. Razem to co najmniej {_pl(round(kwh, 1))} kWh prądu"
               + (f", a pompa ciepła wzięłaby około {_pl(round(kwh / spr, 1))} kWh." if spr and spr > 1 else "."),
-              "Jeśli grzałka zasobnika nie była włączona celowo, sprawdź, co ją uruchamia: hydrobox HES80X13i czy "
-              "switchBox. Grzałki włączonej przez hydrobox nie wyłączaj automatem.", "średnia",
+              # 17-27.12.2026: zasobnik przybywał 15,6 K/h z pompy ciepła (25 dogrzań) i 5 K/h z grzałki
+              "Jeśli włączyłeś ją celowo, na przykład przed kilkoma kąpielami z rzędu, nic nie rób. Następnym razem "
+              "szybciej i taniej zrobi to pompa ciepła: godzinę wcześniej podnieś zadaną ciepłej wody o 7 °C (pompa "
+              "rusza 5 °C poniżej zadanej), a potem ją przywróć. Jeśli grzałki nie włączałeś, sprawdź, co ją uruchamia: "
+              "hydrobox HES80X13i czy switchBox. Grzałki włączonej przez hydrobox nie wyłączaj automatem.", "średnia",
               "wzrost 2–10 K/h w trzech odczytach z rzędu")
 
     pewnosc = "wysoka" if h_pewne >= 60 else "średnia"

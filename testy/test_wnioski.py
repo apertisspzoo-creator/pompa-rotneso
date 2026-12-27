@@ -103,6 +103,7 @@ class Zdarzenia(unittest.TestCase):
         self.assertEqual(self.typy(h[:7]), [])
         w = {x["id"]: x for x in W.policz(h[:7])[0]["wnioski"]}["grzalka_cwu"]
         self.assertIn("z 52,8 do 57,3 °C", w["dowod"])
+        self.assertEqual(w["poziom"], "info")        # bywa włączana celowo, to nie usterka
         # pompa ciepła grzejąca wodę, odbicie i powolny wzrost to nie grzałka
         for x in (z_t5(41, 43, 45, 47, 48, S3V1=False), z_t5(41.3, 47.2, 47.3, 47.2), z_t5(45, 45.3, 45.6, 45.9, 46.2)):
             self.assertNotIn("grzalka_cwu", self.typy(x))
