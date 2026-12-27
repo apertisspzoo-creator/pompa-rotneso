@@ -636,7 +636,7 @@ ZALECENIA = {   # (tytuł, zalecenie) dla wskaźników, które nie są dobre
              "Sprawdź, czy wszystkie obiegi podłogówki są otwarte. O zmianę histerezy zapytaj instalatora."),
     "krotkie": ("Część biegów trwa krócej niż 20 minut",
                 "Obserwuj. Jeśli udział rośnie, sprawdź, czy wszystkie obiegi podłogówki są otwarte."),
-    "dogrzania": ("Ciepła woda jest dogrzewana zbyt często", ""),       # zalecenie zależy od przyczyny
+    "dogrzania": ("Ciepła woda jest często dogrzewana", ""),            # zalecenie zależy od przyczyny
     "stygniecie": ("Zasobnik ciepłej wody szybko stygnie",
                    "Sprawdź izolację króćców i rur przy zasobniku oraz zawór zwrotny cyrkulacji."),
     "rozmrazanie": ("Dużo czasu idzie na rozmrażanie",
@@ -647,8 +647,11 @@ ZALECENIA = {   # (tytuł, zalecenie) dla wskaźników, które nie są dobre
     "roznica": ("Różnica temperatur wody poza zakresem",
                 "Obserwuj. Za duża różnica to zwykle spadek przepływu: sprawdź filtr siatkowy."),
 }
-DOGRZANIA_POBOR = ("Sprawdź, na jakiej wysokości jest czujnik w zasobniku: im niżej, tym częściej pompa dogrzewa po "
-                   "zwykłym poborze. Krótsza cyrkulacja oszczędzi prąd, ale tych dogrzań nie usunie.")
+# czujnik zasobnika: 1/4 wysokości od dołu, ok. 10 cm nad wlotem zimnej wody (Przemek, 27.12.2026)
+DOGRZANIA_POBOR = ("To skutek miejsca czujnika, a nie usterka: siedzi na 1/4 wysokości zasobnika, tuż nad wlotem zimnej "
+                   "wody, więc chłodzi go już mniejszy pobór, choć wyżej woda jest jeszcze ciepła. Nic nie musisz "
+                   "zmieniać. Jeśli chcesz rzadszych dogrzań, podnieś „Różnica na powrocie CWU” do 8 °C (27.12.2026 "
+                   "było 5 °C) i oceń po tygodniu. Zapas ciepłej wody będzie wtedy mniejszy.")
 DOGRZANIA_STYGNIECIE = ("Skróć pracę pompy cyrkulacyjnej do okien w porach mycia i oceń wynik po 3 dobach. "
                         "Co najmniej raz dziennie niech gorąca woda przepłynie przez całą pętlę.")
 KOLEJNOSC = ["usterka", "nie_rusza", "dane", "przeplyw", "grzalka", "bieg", "dogrzania", "grzalka_cwu", "krotkie",
@@ -740,7 +743,10 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz,
                 dowod += "."
                 if p.get("dogrzania"):
                     dowod += f" Po poborze wody: {p['po_poborze']} z {p['dogrzania']} dogrzań, reszta po stygnięciu."
-                zal = DOGRZANIA_POBOR if p.get("po_poborze", 0) * 2 >= p.get("dogrzania", 0) > 0 else DOGRZANIA_STYGNIECIE
+                if p.get("po_poborze", 0) * 2 >= p.get("dogrzania", 0) > 0:
+                    zal, poziom = DOGRZANIA_POBOR, "info"       # czujnika nie da się łatwo przenieść, to nie usterka
+                else:
+                    zal = DOGRZANIA_STYGNIECIE
             if w["id"] == "starty" and p.get("biegi"):
                 dowod += f" W tym oknie {p['starty_co']} razy na podłogę i {p['starty_cwu']} razy na ciepłą wodę."
             if w["id"] == "stygniecie":

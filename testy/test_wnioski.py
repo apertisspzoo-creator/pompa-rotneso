@@ -49,7 +49,7 @@ class Probka(unittest.TestCase):
         self.assertEqual(self.c["2026-12-23"]["rozmrazania"], 2)
         self.assertAlmostEqual(self.c["2026-12-23"]["co_kwh"], 10.26, places=2)
         self.assertAlmostEqual(self.c["2026-12-24"]["cwu_kwh"], 12.46, places=2)
-        self.assertEqual(self.w["propozycja"], "dogrzania")
+        self.assertIsNone(self.w["propozycja"])          # dogrzania po poborze to skutek miejsca czujnika, nie zadanie
 
     def test_uczenie_czeka_na_dane(self):
         n = self.w["nauka"]
@@ -243,12 +243,13 @@ class Nauka(unittest.TestCase):
                 if n == 10:
                     w.update(COMP=60.0, INVT_KW=2.0, S3V1=False, TWwy1=50.0, TWwy2=50.0, TWW1=46.0)
             return h
-        for pobor, tekst in ((True, "na jakiej wysokości"), (False, "pompy cyrkulacyjnej")):
+        for pobor, tekst, poziom in ((True, "na 1/4 wysokości", "info"), (False, "pompy cyrkulacyjnej", "uwaga")):
             w = W.policz(h(pobor))[0]
             self.assertEqual((w["skad"]["dogrzania"], w["skad"]["po_poborze"]), (10, 10 if pobor else 0))
             self.assertEqual((w["skad"]["krotkie"], w["skad"]["krotkie_cwu"], w["skad"]["starty_co"]), (10, 10, 0))
             wn = {x["id"]: x for x in w["wnioski"]}
             self.assertIn(tekst, wn["dogrzania"]["zalecenie"])
+            self.assertEqual(wn["dogrzania"]["poziom"], poziom)
             self.assertNotIn("krotkie", wn)          # krótkie dogrzania to nie taktowanie podłogówki
 
     def test_przeplyw_liczy_dopiero_pare_odczytow(self):
