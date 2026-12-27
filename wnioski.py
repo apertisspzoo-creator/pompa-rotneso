@@ -2,7 +2,7 @@
 
 Wołane z loggera zaraz po sumach dziennych. Czyta zapisaną historię i zapisuje:
   data/cechy.json       - jeden wpis na dobę (pamięć systemu, z niej się uczy)
-  data/zdarzenia.jsonl  - dziennik: rozmrażania, zmiany nastaw, przerwy w danych, usterki, grzałka
+  data/zdarzenia.jsonl  - dziennik: rozmrażania, zmiany nastaw, przerwy w danych, usterki, grzałki
   data/wnioski.json     - mały plik (do 8 kB) dla karty w panelu i dla zadań zaplanowanych
 
 Moduł niczego nie wysyła do pompy i nie zmienia nastaw. Podaje dowód i zalecenie,
@@ -23,11 +23,19 @@ PLIK_WNIOSKOW = "data/wnioski.json"
 LIMIT_BAJTOW = 8000
 
 OKNO_H = 72                 # wskaźniki liczymy z ostatnich 3 dób
+OKNO_ROZM_H = 168           # rozmrażanie i sprawność: jedno trafione lub pominięte w 3 dobach zmienia wynik o kilka %
 MIN_OKNO_H = 24             # tyle godzin pewnych danych trzeba, żeby w ogóle oceniać
 PELNA_DOBA_H = 22           # doba z krótszym pokryciem nie wchodzi do nauki
 KROK_MAX_H = 0.5            # przerwa w zapisie liczy się najwyżej jako 30 minut
 LUKA_MIN = 45               # dłuższa przerwa między odczytami to zdarzenie
-GRZALKA_K = 1.0             # woda za grzałką cieplejsza o tyle w dwóch odczytach z rzędu
+GRZALKA_K = 1.0             # woda za grzałką cieplejsza o tyle; poza rozmrażaniem szum czujników to najwyżej 0,3 K
+TBH_K_H = (2.0, 10.0)       # wzrost temperatury zasobnika (K/h) możliwy dla grzałki 3 kW; szybszy to mieszanie wody
+TBH_ODCZYTY = 3             # tyle takich wzrostów z rzędu bez pompy ciepła oznacza pracę grzałki
+KWH_NA_K = 0.349            # 300 l wody × 1,163 Wh; szacunek, bo czujnik mierzy w jednym miejscu
+NIE_RUSZA_K = -7.5          # pompa rusza 7 K poniżej nastawy (17-27.12.2026), więc niżej nie powinna stać...
+NIE_RUSZA_MIN = 45          # ...przez tyle minut
+KROTKI_BIEG_MIN = 20        # przy zapisie co 15 minut: bieg widoczny w jednym odczycie
+POBOR_SKOK_K = 2.0          # taki spadek między odczytami w ostatniej godzinie: dogrzanie wywołał pobór wody
 SZRON_START_K = 6.5         # hipoteza z czterech rozmrażań 23-25.12.2026
 SZRON_MIN_N = 8             # od tylu rozmrażań system liczy własny próg
 POBOR_K_H = 2.4             # szybszy spadek temperatury zasobnika uznajemy za pobór wody
@@ -87,9 +95,10 @@ def _dogrzania(wiersze):
 
 
 def _cieplo_kw(w):
+    """Ciepło oddane wodzie. Przy rozmrażaniu jest ujemne: pompa zabiera je z powrotem i to też się liczy."""
     if not all(liczba(w.get(k)) for k in ("FLOW", "TWwy1", "TWW1")):
         return None
-    return max(0.0, w["FLOW"] * 1.163 * (w["TWwy1"] - w["TWW1"]) / 1000)
+    return w["FLOW"] * 1.163 * (w["TWwy1"] - w["TWW1"]) / 1000
 
 
 def _energia(wiersze):
@@ -166,6 +175,28 @@ def _pobor_wody(wiersze):
     return round(suma, 1)
 
 
+def _przyczyny(wiersze, starty, biegi, dogrz):
+    """Skąd biorą się starty i dogrzania: same liczby, bez godzin (repozytorium jest publiczne)."""
+    miejsce = {id(r): i for i, r in enumerate(wiersze)}
+    po_poborze = przelaczenia = 0
+    for r in dogrz:
+        i = miejsce[id(r)]
+        przelaczenia += i > 0 and wiersze[i - 1]["pracuje"]
+        while i > 0 and r["t"] - wiersze[i - 1]["t"] <= timedelta(minutes=65):
+            a, b = wiersze[i - 1], wiersze[i]
+            if (liczba(a["w"].get("T5")) and liczba(b["w"].get("T5")) and a["w"].get("S3V1") is True
+                    and a["w"]["T5"] - b["w"]["T5"] >= POBOR_SKOK_K):
+                po_poborze += 1
+                break
+            i -= 1
+    cwu = sum(r["w"].get("S3V1") is False for r in starty)
+    krotkie = [b for b in biegi if b[2] < KROTKI_BIEG_MIN]
+    return {"starty_co": len(starty) - cwu, "starty_cwu": cwu, "przelaczenia": przelaczenia,
+            "biegi": len(biegi), "krotkie": len(krotkie),
+            "krotkie_cwu": sum(b[0]["w"].get("S3V1") is False for b in krotkie),
+            "dogrzania": len(dogrz), "po_poborze": po_poborze}
+
+
 def _nastawa_dnia(wiersze, pole):
     """Wartość nastawy, jeśli przez cały dzień była jedna; inaczej None."""
     v = {r["w"].get(pole) for r in wiersze if r["w"].get(pole) is not None}
@@ -238,14 +269,51 @@ def _grzalka_k(r):
     return round(d, 1) if d > GRZALKA_K else None
 
 
-def stan_teraz(wiersze):
-    """Usterka i grzałka, które trwają w ostatnich pewnych odczytach (niezależnie od dziennika)."""
-    pewne = [r for r in wiersze if r["pewny"]][-2:]
+def _grzalka_zasobnika(wiersze):
+    """Okresy, w których zasobnik szybko się nagrzewał, choć pompa ciepła grzała podłogę albo stała.
+
+    Zwraca (zakończone, trwający albo None). Koniec okresu jest jego kluczem w dzienniku,
+    więc historia ucięta w środku nie dopisze go drugi raz."""
+    gotowe, cur, poprz = [], [], None
+    for r in wiersze:
+        rosnie = (poprz and 0.05 < r["odstep"] <= LUKA_MIN / 60
+                  and all(liczba(x["w"].get("T5")) and x["w"].get("S3V1") is True for x in (poprz, r))
+                  and TBH_K_H[0] <= (r["w"]["T5"] - poprz["w"]["T5"]) / r["odstep"] <= TBH_K_H[1])
+        if rosnie:
+            cur = cur + [r] if cur else [poprz, r]
+        else:
+            gotowe, cur = gotowe + [cur], []
+        poprz = r
+    opis = lambda l: {"ts": l[-1]["w"]["ts"], "od": l[0]["w"]["T5"], "do": l[-1]["w"]["T5"]}
+    dosc = lambda l: len(l) > TBH_ODCZYTY
+    return [opis(l) for l in gotowe if dosc(l)], opis(cur) if dosc(cur) else None
+
+
+def _nie_rusza(wiersze, prog):
+    """Od ilu minut sprężarka stoi, choć woda jest dużo chłodniejsza niż przy zwykłym starcie; None = w porządku."""
+    ost, od = wiersze[-1], None
+    for r in reversed(wiersze):
+        w = r["w"]
+        if (not r["pewny"] or r["pracuje"] or w.get("S3V1") is not True or w.get("CO_ON") is False
+                or not liczba(w.get("TWwy1")) or not liczba(w.get("SET_CO")) or w["TWwy1"] - w["SET_CO"] > prog):
+            break
+        od = r
+        if r["odstep"] > LUKA_MIN / 60:
+            break
+    minuty = round((ost["t"] - od["t"]).total_seconds() / 60) if od else 0
+    if minuty < NIE_RUSZA_MIN:
+        return None
+    return {"minuty": minuty, "woda": ost["w"]["TWwy1"], "nastawa": ost["w"]["SET_CO"]}
+
+
+def stan_teraz(wiersze, pasmo=None):
+    """Usterka, grzałki i brak startu, które trwają w ostatnim odczycie (niezależnie od dziennika)."""
+    pewne = [r for r in wiersze if r["pewny"]]
     if not pewne:
         return {}
-    grz = [_grzalka_k(r) for r in pewne]
-    return {"ts": pewne[-1]["w"]["ts"], "usterka": _kody_bledu(pewne[-1]["w"]),
-            "grzalka": grz[-1] if len(grz) == 2 and None not in grz else None}
+    prog = min(NIE_RUSZA_K, pasmo["start"] - 0.5) if (pasmo or {}).get("gotowe") else NIE_RUSZA_K
+    return {"ts": pewne[-1]["w"]["ts"], "usterka": _kody_bledu(pewne[-1]["w"]), "grzalka": _grzalka_k(pewne[-1]),
+            "grzalka_cwu": _grzalka_zasobnika(wiersze)[1], "nie_rusza": _nie_rusza(wiersze, prog)}
 
 
 def policz_zdarzenia(wiersze):
@@ -273,7 +341,7 @@ def policz_zdarzenia(wiersze):
             nastawy[pole] = v
         if r["pewny"] and poprz_pewny is None:
             usterka, rozm_poprz = _kody_bledu(w), r["rozm"]
-            grz_poprz = "zapisana" if _grzalka_k(r) is not None else False
+            grz_poprz = _grzalka_k(r) is not None
             poprz_pewny = r
         elif r["pewny"]:
             if r["rozm"] and not rozm_poprz:
@@ -289,16 +357,13 @@ def policz_zdarzenia(wiersze):
                 dodaj(r, "usterka", falownik=stan[0], pompa_obiegowa=stan[1])
             usterka = stan
             grz = _grzalka_k(r)
-            if grz and grz_poprz == "pierwszy":
+            if grz and not grz_poprz:
                 dodaj(r, "grzalka", roznica=grz)
-                grz_poprz = "zapisana"
-            elif grz and not grz_poprz:
-                grz_poprz = "pierwszy"
-            elif not grz:
-                grz_poprz = False
+            grz_poprz = grz is not None
             poprz_pewny = r
         poprz = r
-    return zd
+    zd += [{"ts": g["ts"], "typ": "grzalka_cwu", "od": g["od"], "do": g["do"]} for g in _grzalka_zasobnika(wiersze)[0]]
+    return sorted(zd, key=lambda z: czas(z["ts"]))
 
 
 def dopisz_zdarzenia(nowe, plik):
@@ -330,12 +395,18 @@ def _stopien(v, dobre, dopuszczalne):
     return "dobrze" if w(dobre) else "srednio" if w(dopuszczalne) else "zle"
 
 
-def policz_wskazniki(okno):
-    e = _energia(okno)
+def policz_wskazniki(okno, okno_rozm=None):
+    e, er = _energia(okno), _energia(okno_rozm or okno)
     h = e["h_pewne"]
     starty, biegi = _biegi(okno)
+    dogrz = _dogrzania(okno)
+    # krótkie dogrzania ciepłej wody mają własny wskaźnik, tu liczy się tylko taktowanie podłogówki
+    na_co = [b[2] for b in biegi if b[0]["w"].get("S3V1") is True]
+    skad = _przyczyny(okno, starty, biegi, dogrz)
     noce = list(_stygniecie_noca(okno).values())
-    przeplyw = [r["w"]["FLOW"] for r in okno if r["pracuje"] and liczba(r["w"].get("FLOW"))]
+    # pojedynczy niski odczyt bywa chwilą przełączania zaworu, dlatego liczy się dopiero para z rzędu
+    przeplyw = [max(a["w"]["FLOW"], b["w"]["FLOW"]) for a, b in zip(okno, okno[1:])
+                if all(r["pracuje"] and liczba(r["w"].get("FLOW")) for r in (a, b)) and b["odstep"] <= LUKA_MIN / 60]
     dt = [r["w"]["TWwy1"] - r["w"]["TWW1"] for r in okno
           if r["pracuje"] and not r["rozm"] and r["w"].get("S3V1") is True
           and liczba(r["w"].get("TWwy1")) and liczba(r["w"].get("TWW1"))]
@@ -343,19 +414,23 @@ def policz_wskazniki(okno):
     lista = [
         ("starty", "Starty sprężarki na dobę", na_dobe(len(starty)), "", (None, 6), (None, 15),
          "do 6 / 6–15 / ponad 15", OCENA),
-        ("bieg", "Typowy czas biegu", round(st.median(b[2] for b in biegi)) if len(biegi) >= 5 else None,
-         "min", (20, None), (6, None), "od 20 / 6–20 / poniżej 6", "6 min: EA Technology; reszta " + OCENA),
-        ("dogrzania", "Dogrzania ciepłej wody na dobę", na_dobe(len(_dogrzania(okno))), "", (None, 2),
+        ("bieg", "Typowy bieg na podłogówkę", round(st.median(na_co)) if len(na_co) >= 5 else None,
+         "min", (40, None), (20, None), "od 40 / 20–40 / poniżej 20", OCENA),
+        ("krotkie", "Biegi na podłogówkę krótsze niż 20 min",
+         round(sum(m < KROTKI_BIEG_MIN for m in na_co) * 100 / len(na_co)) if len(na_co) >= 10 else None,
+         "%", (None, 10), (None, 20), "do 10 / 10–20 / ponad 20", OCENA),
+        ("dogrzania", "Dogrzania ciepłej wody na dobę", na_dobe(len(dogrz)), "", (None, 2),
          (None, 4), "do 2 / 2–4 / ponad 4", OCENA),
         ("stygniecie", "Nocne stygnięcie zasobnika", round(st.median(noce), 2) if noce else None, "K/h",
          (None, 0.35), (None, 0.6), "do 0,35 / 0,35–0,6 / ponad 0,6", OCENA),
-        ("rozmrazanie", "Rozmrażanie w czasie pracy",
-         round(e["h_rozm"] / e["h_pracy"] * 100, 1) if e["h_pracy"] >= 6 else None, "%",
-         (None, 5), (None, 10), "do 5 / 5–10 / ponad 10", OCENA),
+        ("rozmrazanie", "Rozmrażanie w czasie pracy, 7 dób",
+         round(er["h_rozm"] / er["h_pracy"] * 100, 1) if er["h_pracy"] >= 6 else None, "%",
+         (None, 8), (None, 15), "do 8 / 8–15 / ponad 15", OCENA),
         ("przeplyw", "Najmniejszy przepływ w pracy", min(przeplyw) if len(przeplyw) >= 10 else None, "l/h",
          (1000, None), (852, None), "od 1000 / 852–1000 / poniżej 852", "852 l/h: karta Rotenso"),
         ("roznica", "Różnica temperatur wody, podłogówka", round(st.median(dt), 1) if len(dt) >= 10 else None,
-         "K", (3, 7), (2, 8), "3–7 / 2–3 i 7–8 / poza 2–8", "3–7 K: wytyczne BWP"),
+         "K", (2, 5.5), (1.5, 6.5), "2–5,5 / 1,5–2 i 5,5–6,5 / poza 1,5–6,5",
+         OCENA + " dla 8 kW i ok. 1600 l/h"),
     ]
     wsk = [{"id": i, "nazwa": n, "wartosc": v, "jedn": j, "ocena": _stopien(v, a, b), "progi": p, "zrodlo": z}
            for i, n, v, j, a, b, p, z in lista]
@@ -363,11 +438,12 @@ def policz_wskazniki(okno):
     energia = {
         "prad_co": round(e["co_kwh"], 1), "prad_cwu": round(e["cwu_kwh"], 1),
         "udzial_cwu": round(e["cwu_kwh"] * 100 / prad) if prad > 0.05 else None,
-        "sprawnosc_co": _iloraz(e["co_cieplo"], e["co_spr_kwh"]),
-        "sprawnosc_cwu": _iloraz(e["cwu_cieplo"], e["cwu_spr_kwh"]),
-        "sprawnosc": _iloraz(e["co_cieplo"] + e["cwu_cieplo"], e["co_spr_kwh"] + e["cwu_spr_kwh"]),
+        "sprawnosc_co": _iloraz(er["co_cieplo"], er["co_spr_kwh"]),
+        "sprawnosc_cwu": _iloraz(er["cwu_cieplo"], er["cwu_spr_kwh"]),
+        "sprawnosc": _iloraz(er["co_cieplo"] + er["cwu_cieplo"], er["co_spr_kwh"] + er["cwu_spr_kwh"]),
+        "sprawnosc_h": OKNO_ROZM_H if okno_rozm else OKNO_H,
     }
-    return wsk, energia, h
+    return wsk, energia, h, skad
 
 
 # ------------------------------------------------------------------------- nauka
@@ -384,26 +460,31 @@ def _prosta(x, y):
     return b, a0, (1 - sum(r * r for r in reszty) / syy) if syy else 0.0, reszty
 
 
-def ucz_sygnatury(cechy, dzis):
-    """Dobowy prąd podłogówki względem temperatury zewnętrznej."""
-    dni = [(d, c) for d, c in cechy.items()
-           if d < dzis and c.get("h_pewne", 0) >= PELNA_DOBA_H and liczba(c.get("ta_sr"))]
-    wyn = {"dni": len(dni), "potrzeba": 10, "gotowe": False}
+def ucz_sygnatury(cechy, dzis, zdarzenia=()):
+    """Dobowy prąd podłogówki względem temperatury zewnętrznej.
+
+    Doba ze zmianą nastawy podłogówki i następna odpadają: jastrych oddaje jeszcze ciepło ze starej nastawy."""
+    zmiany = {czas(z["ts"]).astimezone(H.STREFA).date() for z in zdarzenia
+              if z["typ"] == "zmiana_nastawy" and z.get("pole") in ("SET_CO", "TRYB_CO")}
+    zmiany = {(d + timedelta(days=n)).isoformat() for d in zmiany for n in (0, 1)}
+    dni = [(d, c) for d, c in cechy.items() if d < dzis and d not in zmiany
+           and c.get("h_pewne", 0) >= PELNA_DOBA_H and liczba(c.get("ta_sr"))]
+    wyn = {"dni": len(dni), "potrzeba": 14, "gotowe": False}
     x = [c["ta_sr"] for _, c in dni]
-    if len(dni) < 10:
+    if len(dni) < 14:
         return wyn
-    if max(x) - min(x) < 5:
-        return {**wyn, "powod": "za mała rozpiętość temperatur (potrzeba 5 K)"}
+    if max(x) - min(x) < 8:
+        return {**wyn, "powod": "za mała rozpiętość temperatur (potrzeba 8 K)"}
     # najnowszą dobę porównujemy z modelem z dni wcześniejszych, inaczej sama by go poprawiała
     ucz, ost = dni[:-1], dni[-1]
     m = _prosta([c["ta_sr"] for _, c in ucz], [c["co_kwh"] for _, c in ucz])
-    if m is None or m[2] < 0.5:
+    if m is None or m[2] < 0.7:
         return {**wyn, "powod": "zużycie słabo zależy od pogody w zebranych dniach"}
     b, a0, r2, reszty = m
     oczek = a0 + b * ost[1]["ta_sr"]
     return {**wyn, "gotowe": True, "kwh_na_k": round(-b, 2), "kwh_przy_0": round(a0, 1), "r2": round(r2, 2),
-            "rozrzut": round(st.pstdev(reszty), 2), "doba": ost[0], "bylo": round(ost[1]["co_kwh"], 1),
-            "oczekiwane": round(oczek, 1), "zakres": [min(x), max(x)]}
+            "rozrzut": round(st.pstdev(reszty), 2), "doba": ost[0], "ta": ost[1]["ta_sr"], "bylo": round(ost[1]["co_kwh"], 1),
+            "oczekiwane": round(oczek, 1), "zakres": [min(x[:-1]), max(x[:-1])]}
 
 
 def ucz_pasma(wiersze):
@@ -459,6 +540,8 @@ ETYKIETY = {"SET_CO": "nastawa wody podłogówki", "SET_CWU": "nastawa ciepłej 
 def ucz_skutkow(cechy, zdarzenia, dzis, sygnatura=None):
     """Porównanie 3-7 dób przed i po zmianie nastawy, w parach o podobnej pogodzie (do 2 K).
 
+    Dzień zmiany i następny pomijamy, bo jastrych i zasobnik dochodzą jeszcze do nowej temperatury.
+
     Prąd podłogówki poprawiamy o resztę różnicy temperatur według sygnatury domu. Dopóki jej nie ma,
     a doby po zmianie są średnio o ponad 0,5 K cieplejsze lub zimniejsze, wynik jest niejednoznaczny."""
     na_k = sygnatura["kwh_na_k"] if (sygnatura or {}).get("gotowe") else None
@@ -471,7 +554,7 @@ def ucz_skutkow(cechy, zdarzenia, dzis, sygnatura=None):
         def dni(znak, wartosc):
             """Kolejne doby od zmiany, dopóki nastawa się nie zmieni."""
             lista = []
-            for n in range(1, 8):
+            for n in range(1, 8) if znak < 0 else range(2, 9):
                 d = (d0 + timedelta(days=znak * n)).isoformat()
                 c = cechy.get(d)
                 if d >= dzis or c is None or c.get(pola[z["pole"]]) != wartosc:
@@ -492,7 +575,7 @@ def ucz_skutkow(cechy, zdarzenia, dzis, sygnatura=None):
                 wolne.remove(p)
                 pary.append((p, c))
         if len(pary) < 3:
-            if (datetime.fromisoformat(dzis).date() - d0).days <= 8:
+            if (datetime.fromisoformat(dzis).date() - d0).days <= 9:
                 czekaja += 1
             continue
         pole = "cwu_kwh" if z["pole"] == "SET_CWU" else "co_kwh"
@@ -547,28 +630,33 @@ def _dt(ts):
 
 ZALECENIA = {   # (tytuł, zalecenie) dla wskaźników, które nie są dobre
     "starty": ("Sprężarka często startuje",
-               "Nic nie zmieniaj, jeśli bieg trwa ponad 20 minut. Pompa ma większą moc minimalną, niż odbiera dom, "
-               "więc sama nastawa tego nie usunie."),
+               "Nic nie zmieniaj, jeśli typowy bieg trwa ponad 40 minut. Pompa ma większą moc minimalną, niż odbiera "
+               "dom, a zwężenie pasma pracy tylko zwiększyłoby liczbę startów."),
     "bieg": ("Biegi sprężarki są krótkie",
              "Sprawdź, czy wszystkie obiegi podłogówki są otwarte. O zmianę histerezy zapytaj instalatora."),
-    "dogrzania": ("Ciepła woda jest dogrzewana zbyt często",
-                  "Najpierw skróć pracę pompy cyrkulacyjnej do krótkich okien w porach mycia. "
-                  "Potem oceń liczbę dogrzań po 3 dobach."),
+    "krotkie": ("Część biegów trwa krócej niż 20 minut",
+                "Obserwuj. Jeśli udział rośnie, sprawdź, czy wszystkie obiegi podłogówki są otwarte."),
+    "dogrzania": ("Ciepła woda jest dogrzewana zbyt często", ""),       # zalecenie zależy od przyczyny
     "stygniecie": ("Zasobnik ciepłej wody szybko stygnie",
                    "Sprawdź izolację króćców i rur przy zasobniku oraz zawór zwrotny cyrkulacji."),
     "rozmrazanie": ("Dużo czasu idzie na rozmrażanie",
-                    "Sprawdź, czy lamele jednostki zewnętrznej są czyste i czy nic nie zasłania wlotu powietrza."),
+                    "Sprawdź, czy liście albo śnieg nie zasłaniają lameli i wlotu powietrza. Lodu nie skrob i nie "
+                    "polewaj wrzątkiem, nie używaj też myjki ciśnieniowej."),
     "przeplyw": ("Mały przepływ wody",
                  "Sprawdź filtr siatkowy i ciśnienie w instalacji. Poniżej 852 l/h wezwij instalatora."),
     "roznica": ("Różnica temperatur wody poza zakresem",
-                "Obserwuj. Zmianę przepływu zrób tylko z instalatorem, po sprawdzeniu grup za buforem."),
+                "Obserwuj. Za duża różnica to zwykle spadek przepływu: sprawdź filtr siatkowy."),
 }
-KOLEJNOSC = ["usterka", "dane", "przeplyw", "grzalka", "bieg", "dogrzania", "stygniecie", "rozmrazanie",
-             "sygnatura", "skutek", "roznica", "starty", "szron"]
+DOGRZANIA_POBOR = ("Sprawdź, na jakiej wysokości jest czujnik w zasobniku: im niżej, tym częściej pompa dogrzewa po "
+                   "zwykłym poborze. Krótsza cyrkulacja oszczędzi prąd, ale tych dogrzań nie usunie.")
+DOGRZANIA_STYGNIECIE = ("Skróć pracę pompy cyrkulacyjnej do okien w porach mycia i oceń wynik po 3 dobach. "
+                        "Co najmniej raz dziennie niech gorąca woda przepłynie przez całą pętlę.")
+KOLEJNOSC = ["usterka", "nie_rusza", "dane", "przeplyw", "grzalka", "bieg", "dogrzania", "grzalka_cwu", "krotkie",
+             "stygniecie", "rozmrazanie", "sygnatura", "skutek", "roznica", "starty", "szron"]
 POZIOMY = {"alarm": 0, "uwaga": 1, "info": 2, "ok": 3}
 
 
-def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz, stan=None):
+def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz, stan=None, skad=None):
     wn = []
 
     def dodaj(id_, poziom, tytul, dowod, zalecenie, pewnosc, zrodlo):
@@ -594,6 +682,13 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz,
         dodaj("usterka", "alarm", "Pompa zgłasza kod błędu" if trwa else "Pompa zgłosiła kod błędu", dowod,
               "Odczytaj błąd na wyświetlaczu hydroboxu HES80X13i i zadzwoń do serwisu.", "średnia",
               "kody INVT.INFO i PUMPf.ERR z pompy")
+    nr = stan.get("nie_rusza")
+    if nr:
+        dodaj("nie_rusza", "alarm", "Pompa nie rusza, choć woda jest chłodna",
+              f"Od {nr['minuty']} minut sprężarka stoi, a woda ma {_pl(nr['woda'])} °C przy nastawie "
+              f"{_pl(nr['nastawa'])} °C. Zwykle pompa rusza około 7 K poniżej nastawy.",
+              "Sprawdź na wyświetlaczu hydroboxu HES80X13i, czy nie ma błędu albo wyłączonego grzania. "
+              "Jeśli nie ruszy w ciągu godziny, zadzwoń do serwisu.", "średnia", "własne pasmo pracy + " + OCENA)
     przerwy = typ("przerwa_danych")
     pokrycie = h_pewne / h_okna if h_okna else 0
     if przerwy or pokrycie < 0.8:
@@ -608,9 +703,18 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz,
         grz = [{"ts": stan["ts"], "roznica": stan["grzalka"]}]
     if grz:
         dodaj("grzalka", "uwaga", "Prawdopodobnie pracowała grzałka w hydroboksie",
-              f"Woda za grzałką była cieplejsza o {_pl(grz[-1]['roznica'])} K w dwóch odczytach z rzędu, "
-              f"ostatnio {_dt(grz[-1]['ts'])}.",
+              f"Woda za grzałką była cieplejsza o {_pl(grz[-1]['roznica'])} K, ostatnio {_dt(grz[-1]['ts'])}.",
               "Sprawdź na wyświetlaczu, czy grzałka miała powód, na przykład mróz poniżej progu.", "średnia", OCENA)
+    tbh = typ("grzalka_cwu") + ([stan["grzalka_cwu"]] if stan.get("grzalka_cwu") else [])
+    if tbh:
+        kwh, spr = sum(g["do"] - g["od"] for g in tbh) * KWH_NA_K, energia["sprawnosc_cwu"]
+        dodaj("grzalka_cwu", "uwaga", "Zasobnik grzała grzałka 3 kW, a nie pompa ciepła",
+              f"Woda w zasobniku nagrzała się z {_pl(tbh[-1]['od'])} do {_pl(tbh[-1]['do'])} °C bez pompy ciepła, "
+              f"ostatnio {_dt(tbh[-1]['ts'])}. Razem to co najmniej {_pl(round(kwh, 1))} kWh prądu"
+              + (f", a pompa ciepła wzięłaby około {_pl(round(kwh / spr, 1))} kWh." if spr and spr > 1 else "."),
+              "Jeśli grzałka zasobnika nie była włączona celowo, sprawdź, co ją uruchamia: hydrobox HES80X13i czy "
+              "switchBox. Grzałki włączonej przez hydrobox nie wyłączaj automatem.", "średnia",
+              "wzrost 2–10 K/h w trzech odczytach z rzędu")
 
     pewnosc = "wysoka" if h_pewne >= 60 else "średnia"
     if h_pewne < MIN_OKNO_H:
@@ -622,14 +726,20 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz,
             if w["ocena"] not in ("srednio", "zle"):
                 continue
             tytul, zal = ZALECENIA[w["id"]]
+            p = skad or {}
             poziom = "info" if w["ocena"] == "srednio" else "alarm" if w["id"] == "przeplyw" else "uwaga"
             dowod = f"{w['nazwa']}: {_pl(w['wartosc'])} {w['jedn']}".strip() + f" (progi {w['progi']})."
             if w["id"] == "dogrzania" and energia["udzial_cwu"] is not None:
                 dowod += f" Ciepła woda bierze {energia['udzial_cwu']} % prądu sprężarki"
                 if energia["sprawnosc_cwu"] is not None and energia["sprawnosc_co"] is not None:
-                    dowod += (f", wskaźnik sprawności {_pl(energia['sprawnosc_cwu'])} "
+                    dowod += (f", wskaźnik sprawności z 7 dób {_pl(energia['sprawnosc_cwu'])} "
                               f"wobec {_pl(energia['sprawnosc_co'])} podłogówki")
                 dowod += "."
+                if p.get("dogrzania"):
+                    dowod += f" Po poborze wody: {p['po_poborze']} z {p['dogrzania']} dogrzań, reszta po stygnięciu."
+                zal = DOGRZANIA_POBOR if p.get("po_poborze", 0) * 2 >= p.get("dogrzania", 0) > 0 else DOGRZANIA_STYGNIECIE
+            if w["id"] == "starty" and p.get("biegi"):
+                dowod += f" W tym oknie {p['starty_co']} razy na podłogę i {p['starty_cwu']} razy na ciepłą wodę."
             if w["id"] == "stygniecie":
                 dowod += " To górne oszacowanie: mały nocny pobór też obniża temperaturę."
             dodaj(w["id"], poziom, tytul, dowod, zal,
@@ -638,7 +748,9 @@ def zbuduj_wnioski(wskazniki, energia, h_pewne, h_okna, nauka, zdarzenia, teraz,
     s = nauka.get("sygnatura") or {}
     if s.get("gotowe"):
         roznica = s["bylo"] - s["oczekiwane"]
-        if abs(roznica) > max(2 * s["rozrzut"], 0.25 * abs(s["oczekiwane"]), 1):
+        # poza zakresem nauki model liniowy zawodzi: na mrozie prąd rośnie szybciej, bo spada sprawność
+        znane = s["zakres"][0] - 2 <= s["ta"] <= s["zakres"][1] + 2
+        if znane and abs(roznica) > max(2 * s["rozrzut"], 0.25 * abs(s["oczekiwane"]), 1):
             wiecej = roznica > 0
             dodaj("sygnatura", "uwaga" if wiecej else "info",
                   f"Podłogówka zużyła {'więcej' if wiecej else 'mniej'} prądu, niż wynika z pogody",
@@ -679,10 +791,11 @@ def policz(history, cechy_stare=None, plik_zdarzen=None):
         zd = dopisz_zdarzenia(zd, plik_zdarzen)
     okno = [r for r in wiersze if r["t"] > teraz - timedelta(hours=OKNO_H)]
     h_okna = min(OKNO_H, (teraz - wiersze[0]["t"]).total_seconds() / 3600)
-    wsk, energia, h_pewne = policz_wskazniki(okno)
+    okno_rozm = [r for r in wiersze if r["t"] > teraz - timedelta(hours=OKNO_ROZM_H)]
+    wsk, energia, h_pewne, skad = policz_wskazniki(okno, okno_rozm)
 
     nauka, bledy = {}, []
-    for nazwa, fn in (("sygnatura", lambda: ucz_sygnatury(cechy, dzis)), ("pasmo", lambda: ucz_pasma(wiersze)),
+    for nazwa, fn in (("sygnatura", lambda: ucz_sygnatury(cechy, dzis, zd)), ("pasmo", lambda: ucz_pasma(wiersze)),
                       ("szron", lambda: ucz_szronu(zd, wiersze)), ("woda", lambda: ucz_wody(cechy, dzis)),
                       ("skutki", lambda: ucz_skutkow(cechy, zd, dzis, nauka.get("sygnatura"))), ("mapa", lambda: ucz_mapy(wiersze, cechy))):
         try:
@@ -690,7 +803,8 @@ def policz(history, cechy_stare=None, plik_zdarzen=None):
         except Exception as e:      # jeden zepsuty rachunek nie zabiera pozostałych
             bledy.append(f"{nazwa}: {type(e).__name__}")
             print(f"wnioski: {nazwa}: {e!r}")
-    lista = zbuduj_wnioski(wsk, energia, h_pewne, h_okna, nauka, zd, teraz, stan_teraz(wiersze))
+    lista = zbuduj_wnioski(wsk, energia, h_pewne, h_okna, nauka, zd, teraz,
+                           stan_teraz(wiersze, nauka.get("pasmo")), skad)
     do_zrobienia = [w for w in lista if w["poziom"] in ("alarm", "uwaga")]
     ost = wiersze[-1]["w"]
     wynik = {
@@ -700,13 +814,13 @@ def policz(history, cechy_stare=None, plik_zdarzen=None):
         "propozycja": do_zrobienia[0]["id"] if do_zrobienia else None,
         "nastawy": {k: ost.get(p) for k, p in (("co", "SET_CO"), ("cwu", "SET_CWU"), ("tryb", "TRYB_CO"))},
         "pogoda": {"ta": ost.get("TA"), "rh": ost.get("RH_ZEW"), "rosa": ost.get("ROSA_ZEW")},
-        "wnioski": lista, "wskazniki": wsk, "energia": energia, "nauka": nauka,
+        "wnioski": lista, "wskazniki": wsk, "energia": energia, "skad": skad, "nauka": nauka,
         "doby": [{"d": d, "ta": c["ta_sr"], "co": c["co_kwh"], "cwu": c["cwu_kwh"], "starty": c["starty"],
                   "dogrzania": c["dogrzania"], "rozm": c["rozmrazania"], "h": round(c["h_pewne"], 1)}
                  for d, c in list(cechy.items())[-7:]],
         "zdarzenia": [z for z in zd if z["typ"] != "przerwa_danych"][-6:],
         "uwagi": "Szacunek z odczytów co 10–15 min, bez grzałek i licznika. Część rozmrażań i krótkich biegów "
-                 "może być niezauważona.",
+                 "może być niezauważona, a prąd na postoju zaniżony.",
     }
     if bledy:
         wynik["bledy"] = bledy

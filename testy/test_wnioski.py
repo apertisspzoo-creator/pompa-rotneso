@@ -43,7 +43,7 @@ class Probka(unittest.TestCase):
     def test_zgodne_z_niezalezna_analiza(self):
         wsk = {x["id"]: x for x in self.w["wskazniki"]}
         self.assertAlmostEqual(wsk["starty"]["wartosc"], 10.2, delta=0.3)
-        self.assertEqual(wsk["bieg"]["wartosc"], 60)
+        self.assertEqual(wsk["bieg"]["wartosc"], 68)     # tylko biegi zaczęte na podłogówkę
         self.assertEqual(wsk["dogrzania"]["ocena"], "zle")
         self.assertEqual(wsk["przeplyw"]["ocena"], "dobrze")
         self.assertEqual(self.c["2026-12-23"]["rozmrazania"], 2)
@@ -80,11 +80,46 @@ class Zdarzenia(unittest.TestCase):
     def typy(self, h):
         return [z["typ"] for z in W.policz_zdarzenia(W._pewne(h))]
 
-    def test_grzalka_dopiero_w_dwoch_odczytach(self):
-        h = ciag(10); h[4]["TWwy2"] = 32
+    def test_grzalka_od_pierwszego_odczytu(self):
+        h = ciag(10); h[4]["TWwy2"] = 30.3               # szum czujników
         self.assertNotIn("grzalka", self.typy(h))
-        h[5]["TWwy2"] = h[6]["TWwy2"] = 32
+        h[5]["TWwy2"] = 33.2
         self.assertEqual(self.typy(h).count("grzalka"), 1)
+        h[6]["TWwy2"] = h[7]["TWwy2"] = 33.2             # ten sam okres pracy
+        self.assertEqual(self.typy(h).count("grzalka"), 1)
+
+    def test_grzalka_zasobnika(self):
+        def z_t5(*t5, **zmiany):
+            h = ciag(len(t5), COMP=0.0, INVT_KW=0.0, **zmiany)
+            for w, v in zip(h, t5):
+                w["T5"] = v
+            return h
+        # przebieg z 26.12.2026: odbicie po poborze (43,1 → 49,4 → 52,8) nie należy do grzałki
+        h = z_t5(47.5, 43.1, 49.4, 52.8, 54.9, 56.1, 57.3, 58.4, 57.4)
+        zd = [z for z in W.policz_zdarzenia(W._pewne(h)) if z["typ"] == "grzalka_cwu"]
+        self.assertEqual([(z["od"], z["do"], z["ts"]) for z in zd], [(52.8, 58.4, h[7]["ts"])])
+        # ucięta historia daje ten sam klucz, trwające grzanie czeka na koniec
+        self.assertEqual(W.policz_zdarzenia(W._pewne(h[4:]))[-1]["ts"], h[7]["ts"])
+        self.assertEqual(self.typy(h[:7]), [])
+        w = {x["id"]: x for x in W.policz(h[:7])[0]["wnioski"]}["grzalka_cwu"]
+        self.assertIn("z 52,8 do 57,3 °C", w["dowod"])
+        # pompa ciepła grzejąca wodę, odbicie i powolny wzrost to nie grzałka
+        for x in (z_t5(41, 43, 45, 47, 48, S3V1=False), z_t5(41.3, 47.2, 47.3, 47.2), z_t5(45, 45.3, 45.6, 45.9, 46.2)):
+            self.assertNotIn("grzalka_cwu", self.typy(x))
+
+    def test_pompa_nie_rusza(self):
+        def ids(h):
+            return [w["id"] for w in W.policz(h)[0]["wnioski"]]
+        def postoj(woda, n=4, **zmiany):
+            h = ciag(12)
+            for w in h[-n:]:
+                w.update(COMP=0.0, INVT_KW=0.0, TWwy1=woda, TWW1=woda, **zmiany)
+            return h
+        self.assertIn("nie_rusza", ids(postoj(22.9)))                   # 8,1 K poniżej nastawy przez 45 minut
+        self.assertEqual(W.policz(postoj(22.9))[0]["poziom"], "alarm")
+        for h in (postoj(24.0), postoj(22.9, 3), postoj(22.9, S3V1=False), postoj(22.9, CO_ON=False),
+                  postoj(22.9, MOD_OK=False), ciag(12, TWwy1=22.9)):
+            self.assertNotIn("nie_rusza", ids(h))
 
     def test_grzalka_nie_z_rozmrazania(self):
         h = ciag(6)
@@ -137,18 +172,30 @@ class Zdarzenia(unittest.TestCase):
 
 class Nauka(unittest.TestCase):
     def test_sygnatura(self):
-        c = {f"2026-12-{d:02d}": cecha(ta, 20 - 1.5 * ta) for d, ta in enumerate(range(-3, 9), 1)}
+        c = {f"2026-12-{d:02d}": cecha(ta, 20 - 1.5 * ta) for d, ta in enumerate(range(-6, 9), 1)}
         s = W.ucz_sygnatury(c, "2026-12-20")
         self.assertTrue(s["gotowe"])
         self.assertAlmostEqual(s["kwh_na_k"], 1.5, places=2)
         self.assertAlmostEqual(s["bylo"], s["oczekiwane"], places=1)
+        # doba ze zmianą nastawy i następna nie uczą modelu
+        zd = [{"ts": "2026-12-05T10:00:00Z", "typ": "zmiana_nastawy", "pole": "SET_CO", "z": 31, "na": 29},
+              {"ts": "2026-12-09T10:00:00Z", "typ": "zmiana_nastawy", "pole": "SET_CWU", "z": 47, "na": 46}]
+        self.assertEqual(W.ucz_sygnatury(c, "2026-12-20", zd)["dni"], 13)
+        self.assertIn("8 K", W.ucz_sygnatury({d: {**x, "ta_sr": x["ta_sr"] / 2} for d, x in c.items()}, "2026-12-20")["powod"])
+
+    def test_sygnatura_nie_ocenia_mrozu_spoza_nauki(self):
+        dni = {f"2026-12-{d:02d}": cecha(ta, 20 - 1.5 * ta) for d, ta in enumerate(range(-4, 11), 1)}
+        ids = lambda ta: [w["id"] for w in W.zbuduj_wnioski([], {}, 72, 72, {"sygnatura": W.ucz_sygnatury(
+            {**dni, "2026-12-16": cecha(ta, 45)}, "2026-12-20")}, [], datetime(2026, 12, 17, tzinfo=timezone.utc))]
+        self.assertEqual(ids(-5), ["sygnatura"])     # 45 kWh zamiast 27,5 w znanej pogodzie
+        self.assertEqual(ids(-12), [])               # takiego mrozu model jeszcze nie widział
 
     def test_skutek_zmiany_tylko_w_podobnej_pogodzie(self):
         zd = [{"ts": "2026-12-10T10:00:00Z", "typ": "zmiana_nastawy", "pole": "SET_CO", "z": 31.0, "na": 29.0}]
         c = {f"2026-12-{d:02d}": cecha(3, 12) for d in range(5, 10)}
         c.update({f"2026-12-{d:02d}": cecha(3.5, 10, set_co=29.0) for d in range(11, 16)})
         w = W.ucz_skutkow(c, zd, "2026-12-16")["wyniki"]
-        self.assertEqual((w[0]["kwh"], w[0]["pary"]), (-2.0, 5))
+        self.assertEqual((w[0]["kwh"], w[0]["pary"]), (-2.0, 4))     # doba po zmianie odpada
         for d in range(11, 16):
             c[f"2026-12-{d:02d}"]["ta_sr"] = 9
         self.assertEqual(W.ucz_skutkow(c, zd, "2026-12-16")["wyniki"], [])
@@ -175,6 +222,40 @@ class Nauka(unittest.TestCase):
         for i, w in enumerate(h):                    # ciepła woda bez ciepła: bez słowa None w tekście
             w.update(FLOW=None, S3V1=i % 4 != 0)
         self.assertNotIn("None", json.dumps(W.policz(h)[0]["wnioski"]))
+
+    def test_rozmrazanie_odejmuje_cieplo(self):
+        h = ciag(200)
+        pelna = W.policz(h)[0]["energia"]["sprawnosc_co"]
+        for w in h[5::20]:
+            w.update(TWwy1=22.0, TWwy2=22.0, TWW1=27.0, FAN=0, ROZMRAZANIE=True)
+        # 5 % czasu przy −5 K zamiast +3 K: ciepło mniejsze o 0,05 × 8 / 3
+        self.assertAlmostEqual(W.policz(h)[0]["energia"]["sprawnosc_co"], pelna * (1 - 0.05 * 8 / 3), delta=0.05)
+
+    def test_przyczyny_dogrzan(self):
+        def h(pobor):
+            h = ciag(120)
+            for i, w in enumerate(h):
+                n = i % 12
+                w.update(COMP=0.0, INVT_KW=0.0, T5=44.0 - 0.2 * n)
+                if pobor and n >= 9:
+                    w["T5"] = 38.0
+                if n == 10:
+                    w.update(COMP=60.0, INVT_KW=2.0, S3V1=False, TWwy1=50.0, TWwy2=50.0, TWW1=46.0)
+            return h
+        for pobor, tekst in ((True, "na jakiej wysokości"), (False, "pompy cyrkulacyjnej")):
+            w = W.policz(h(pobor))[0]
+            self.assertEqual((w["skad"]["dogrzania"], w["skad"]["po_poborze"]), (10, 10 if pobor else 0))
+            self.assertEqual((w["skad"]["krotkie"], w["skad"]["krotkie_cwu"], w["skad"]["starty_co"]), (10, 10, 0))
+            wn = {x["id"]: x for x in w["wnioski"]}
+            self.assertIn(tekst, wn["dogrzania"]["zalecenie"])
+            self.assertNotIn("krotkie", wn)          # krótkie dogrzania to nie taktowanie podłogówki
+
+    def test_przeplyw_liczy_dopiero_pare_odczytow(self):
+        h = ciag(100); h[50]["FLOW"] = 700
+        f = lambda: next(x for x in W.policz(h)[0]["wskazniki"] if x["id"] == "przeplyw")
+        self.assertEqual((f()["wartosc"], f()["ocena"]), (1600, "dobrze"))
+        h[51]["FLOW"] = 800
+        self.assertEqual((f()["wartosc"], f()["ocena"]), (800, "zle"))
 
     def test_pasmo(self):
         h = ciag(200)
