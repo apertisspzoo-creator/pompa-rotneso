@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798335040087,
-  "grupa": "0d",
-  "sesja": "55c484",
-  "wyslano": "01 55 c4 84 03 00 00 0d",
+  "t": 1798335940736,
+  "grupa": "00",
+  "sesja": "b8d098",
+  "wyslano": "01 b8 d0 98 03 00 00 00",
   "send_ok": true,
-  "blokow": 10
+  "blokow": 0
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
