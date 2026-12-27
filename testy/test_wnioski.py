@@ -43,7 +43,7 @@ class Probka(unittest.TestCase):
     def test_zgodne_z_niezalezna_analiza(self):
         wsk = {x["id"]: x for x in self.w["wskazniki"]}
         self.assertAlmostEqual(wsk["starty"]["wartosc"], 10.2, delta=0.3)
-        self.assertEqual(wsk["bieg"]["wartosc"], 60)
+        self.assertEqual(wsk["bieg"]["wartosc"], 68)     # tylko biegi zaczęte na podłogówkę
         self.assertEqual(wsk["dogrzania"]["ocena"], "zle")
         self.assertEqual(wsk["przeplyw"]["ocena"], "dobrze")
         self.assertEqual(self.c["2026-12-23"]["rozmrazania"], 2)
@@ -183,6 +183,13 @@ class Nauka(unittest.TestCase):
         self.assertEqual(W.ucz_sygnatury(c, "2026-12-20", zd)["dni"], 13)
         self.assertIn("8 K", W.ucz_sygnatury({d: {**x, "ta_sr": x["ta_sr"] / 2} for d, x in c.items()}, "2026-12-20")["powod"])
 
+    def test_sygnatura_nie_ocenia_mrozu_spoza_nauki(self):
+        dni = {f"2026-12-{d:02d}": cecha(ta, 20 - 1.5 * ta) for d, ta in enumerate(range(-4, 11), 1)}
+        ids = lambda ta: [w["id"] for w in W.zbuduj_wnioski([], {}, 72, 72, {"sygnatura": W.ucz_sygnatury(
+            {**dni, "2026-12-16": cecha(ta, 45)}, "2026-12-20")}, [], datetime(2026, 12, 17, tzinfo=timezone.utc))]
+        self.assertEqual(ids(-5), ["sygnatura"])     # 45 kWh zamiast 27,5 w znanej pogodzie
+        self.assertEqual(ids(-12), [])               # takiego mrozu model jeszcze nie widział
+
     def test_skutek_zmiany_tylko_w_podobnej_pogodzie(self):
         zd = [{"ts": "2026-12-10T10:00:00Z", "typ": "zmiana_nastawy", "pole": "SET_CO", "z": 31.0, "na": 29.0}]
         c = {f"2026-12-{d:02d}": cecha(3, 12) for d in range(5, 10)}
@@ -241,7 +248,7 @@ class Nauka(unittest.TestCase):
             self.assertEqual((w["skad"]["krotkie"], w["skad"]["krotkie_cwu"], w["skad"]["starty_co"]), (10, 10, 0))
             wn = {x["id"]: x for x in w["wnioski"]}
             self.assertIn(tekst, wn["dogrzania"]["zalecenie"])
-            self.assertIn("nie podłogówki", wn["krotkie"]["zalecenie"])
+            self.assertNotIn("krotkie", wn)          # krótkie dogrzania to nie taktowanie podłogówki
 
     def test_przeplyw_liczy_dopiero_pare_odczytow(self):
         h = ciag(100); h[50]["FLOW"] = 700

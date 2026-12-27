@@ -2686,16 +2686,18 @@
     const ADV_FC_MAX_AGE_MS = 60 * 60 * 1000;      // prognozę pobieramy najwyżej raz na godzinę
     const ADV_ROOM_MAX_AGE_MS = 12 * 60 * 60 * 1000; // starszy odczyt z salonu nie wpływa na podpowiedź
     // >>> DORADCA CO (testy/doradca.test.mjs wycina ten blok)
-    const ADV_ROOM_GAIN = 1.3; // °C wody na 1 °C różnicy w salonie; z bilansu ciepła domu wychodzi 1,2–1,4
-    const ADV_ROOM_MAX = 3;    // największa poprawka z salonu, °C wody
+    const ADV_ROOM_GAIN = 0.8; // °C wody na 1 °C różnicy w salonie; pełne 1,3 z bilansu ciepła rozkołysałoby wolny jastrych
+    const ADV_KROK = 1;        // o tyle najwyżej salon zmienia wodę z doby na dobę, °C; zmiana pogody wchodzi od razu
+    const ADV_ROOM_MAX = 3;    // największe odejście od krzywej, °C wody
+    const advOgr = (v, max) => Math.max(-max, Math.min(max, v));
     // Podpowiedź na dobę o średniej temperaturze sr. dom: { set, ta } średnia nastawa i pogoda z doby przed odczytem
     // w salonie. Gdy ją znamy, wychodzimy od wody, przy której salon naprawdę ma tyle, ile ma, a krzywa mówi tylko,
     // o ile zmienić wodę przy zmianie pogody. Bez tego błąd samej krzywej zostawałby w podpowiedzi.
     function advLicz(krzywa, sr, cel, salon, dom) {
       const base = krzywa(sr);
       if (cel === null || salon === null) return { base, corr: 0, advice: Math.round(base) };
-      const start = dom ? dom.set + base - krzywa(dom.ta) : base;
-      const corr = Math.max(-ADV_ROOM_MAX, Math.min(ADV_ROOM_MAX, start - base + (cel - salon) * ADV_ROOM_GAIN));
+      const dotad = dom ? dom.set - krzywa(dom.ta) : 0;
+      const corr = advOgr(dotad + advOgr((cel - salon) * ADV_ROOM_GAIN, ADV_KROK), ADV_ROOM_MAX);
       return { base, corr, advice: Math.round(base + corr) };
     }
     // Średnia nastawa CO i temperatura na zewnątrz z 24 godzin przed chwilą doMs; null, gdy odczytów jest za mało.
@@ -2705,8 +2707,8 @@
       const ta = sr('TA'), set = sr('SET_CO');
       return ta === null ? null : { ta, set };
     }
-    // Zwykle najwyżej 1 °C na dobę; przy dużym ochłodzeniu 2 °C, bo jastrych nie nadąży.
-    const advKrok = (sr, dotad) => dotad !== null && dotad - sr > 6 ? 2 : 1;
+    // Czy zmiana wody o dlt °C bierze się głównie z pogody (pogoda: o tyle zmieniła się sama krzywa)?
+    const advZPogody = (dlt, pogoda) => Math.abs(pogoda) >= 1 && Math.abs(dlt - pogoda) <= ADV_KROK;
     // <<< DORADCA CO
     let advForecast = null;    // { time: [ms], temp: [°C], fetched: ms, lat, lon }
     let advBusy = false;
@@ -2879,8 +2881,8 @@
       const doba = t => isRealCloudHistory ? advDoba(cloudHistory, t) : null;
       const przed = roomFresh ? doba(room.ts) : null, dom = przed && przed.set !== null ? przed : null;
       const { base, corr, advice } = advLicz(curve9, mean, st.target, roomFresh ? room.room : null, dom);
-      const krok = advKrok(mean, (doba(Date.now()) || { ta: null }).ta);
-      return { hours, mean, coldest, base, corr, advice, krok, dom, room, roomFresh, target: st.target };
+      const pogoda = dom ? base - curve9(dom.ta) : 0;
+      return { hours, mean, coldest, base, corr, advice, pogoda, dom, room, roomFresh, target: st.target };
     }
     function advClock(ms) {
       return new Date(ms).toLocaleString('pl-PL', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -3015,8 +3017,8 @@
       } else {
         parts.push('Nie mam odczytu z salonu, więc liczę samą pogodę. Zapisz odczyt z termometru, najlepiej rano, zanim salon ogrzeje słońce i gotowanie.');
       }
-      if (cur !== null && Math.abs(res.advice - Math.round(cur)) > 1) parts.push(res.krok > 1 && res.advice > cur
-        ? 'Idzie duże ochłodzenie, ponad 6 °C w dobę, więc tym razem możesz podnieść wodę od razu o 2 °C.'
+      if (cur !== null && Math.abs(res.advice - Math.round(cur)) > 1) parts.push(advZPogody(res.advice - cur, res.pogoda)
+        ? `Idzie ${res.pogoda > 0 ? 'ochłodzenie' : 'ocieplenie'}, więc tym razem możesz zmienić wodę od razu, bez czekania.`
         : 'Podłogówka reaguje wolno: zmieniaj najwyżej o 1 °C na dobę i sprawdź salon następnego dnia rano.');
       if (mode === 'krzywa' && Math.abs(res.corr) >= 0.5) parts.push(`Pompa pracuje z krzywej, więc poprawka oznacza przesunięcie krzywej o około ${res.corr > 0 ? '+' : '−'}${fmt(Math.abs(res.corr), 0)} °C.`);
       parts.push(`Najzimniej będzie ${advClock(res.coldest.t)}: ${fmt(res.coldest.ta, 1)} °C.`);
@@ -3277,7 +3279,7 @@
         ? `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, więcej niż ${Math.round(p.przeplyw)} l/h z pompy ciepła, więc mogą wciągać chłodny powrót. Zanim ktokolwiek zmieni biegi, potwierdź to czujnikiem bufora.`
         : `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, nie więcej niż pompa ciepła (${Math.round(p.przeplyw)} l/h), więc za wysoki bieg raczej nie jest przyczyną.`);
       // w buforze wymieszanym w całości ta sama woda idzie do pięter i wraca do pompy ciepła
-      const jakPowrot = Math.abs(zas - p.pow) <= OC_MIESZA;
+      const jakPowrot = p.zas - p.pow >= 2 && Math.abs(zas - p.pow) <= OC_MIESZA;
       if (buf == null) t.push((jakPowrot
         ? `To prawie tyle, ile wraca do pompy ciepła (${ocF(p.pow)} °C), a tak zachowuje się bufor, w którym cała woda się miesza.`
         : 'Grupy pompowe nie mają zaworów mieszających, więc woda miesza się najpewniej w buforze albo czujniki słabo przylegają do rur.')
