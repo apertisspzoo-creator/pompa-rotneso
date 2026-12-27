@@ -17,7 +17,9 @@ const bieg = (x) => [90, 75, 60, 45, 30, 15, 0].map(m => pompa(m, x));
 
 test("różnica na piętrze: progi", () => {
   assert.deepEqual([null, -1, 1.9, 2, 3, 7, 7.1].map(x => ocenaRoznicy(x).slowo),
-    ["brak danych", "błędny odczyt", "za mała", "trochę mała", "dobra", "dobra", "za duża"]);
+    ["brak danych", "błędny odczyt", "mała", "dobra", "dobra", "dobra", "za duża"]);
+  assert.equal(ocenaRoznicy(1.5).stan, "info");
+  for (const dt of [0.5, 1.5, 2.5, 5, 8]) assert.doesNotMatch(ocenaRoznicy(dt).rada, /obniż/i);
 });
 test("odczyty z 26.12: piętra w normie, do pięter idzie chłodniejsza woda, biegi nie są winne", () => {
   const o = ocenZHistorii(bieg(), log(), wartosc, T0);
@@ -25,7 +27,7 @@ test("odczyty z 26.12: piętra w normie, do pięter idzie chłodniejsza woda, bi
   assert.equal(o.bufor.stan, "uwaga");
   assert.equal(+o.bufor.spadek.toFixed(1), 3.6);
   assert.match(o.bufor.tekst, /około 1100 l\/h, nie więcej/);
-  assert.match(o.bufor.tekst, /najpewniej w buforze.*Rozstrzygnie to czujnik bufora/);
+  assert.match(o.bufor.tekst, /ile wraca do pompy ciepła \(27,1 °C\).*bufor, w którym cała woda się miesza.*Rozstrzygnie to czujnik bufora.*górne króćce/);
   assert.doesNotMatch(o.bufor.tekst, /Obniż/);
 });
 test("bufor: gorący środek wskazuje na styk czujników, chłodny na mieszanie w buforze", () => {
@@ -33,9 +35,13 @@ test("bufor: gorący środek wskazuje na styk czujników, chłodny na mieszanie 
   assert.match(b(29.8), /bufor jej nie miesza.*przylegają/);
   assert.match(b(27), /miesza się w buforze.*przyłącza/);
 });
-test("bufor: za szybkie pompy pięter dostają radę obniżenia biegu", () => {
+test("bufor: chłodniejsza woda niepodobna do powrotu nie przesądza o mieszaniu w buforze", () => {
+  assert.match(ocenaBufora({ zas: 32, pow: 26, przeplyw: 1600 }, [29, 29, 29], [24, 24, 24], [5, 5, 5], null).tekst, /najpewniej w buforze albo czujniki słabo/);
+});
+test("bufor: za szybkie pompy pięter to podejrzenie do potwierdzenia, nie rada zmiany biegu", () => {
   const o = ocenaBufora({ zas: 30, pow: 26, przeplyw: 1000 }, [28, 28, 28], [26, 26, 26], [2, 2, 2], 27);
-  assert.match(o.tekst, /około 2000 l\/h, więcej.*Obniż bieg/);
+  assert.match(o.tekst, /około 2000 l\/h, więcej.*potwierdź to czujnikiem bufora/);
+  assert.doesNotMatch(o.tekst, /Obniż/);
   assert.doesNotMatch(o.tekst, /przyłącza/);
 });
 test("bufor: mały spadek jest w porządku, cieplejsze piętra niż pompa to błąd czujników", () => {
