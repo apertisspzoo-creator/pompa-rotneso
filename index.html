@@ -3285,9 +3285,9 @@
       if (buf == null) t.push((jakPowrot
         ? `To prawie tyle, ile wraca do pompy ciepła (${ocF(p.pow)} °C), a tak zachowuje się bufor, w którym cała woda się miesza.`
         : 'Grupy pompowe nie mają zaworów mieszających, więc woda miesza się najpewniej w buforze albo czujniki słabo przylegają do rur.')
-        + ' Rozstrzygnie to czujnik bufora albo próba dłonią: po dłuższym postoju, 5–8 minut od startu grzania podłogi, gorące powinny być górne króćce bufora, a dolne jeszcze chłodne. Jeśli jest inaczej, pokaż przyłącza instalatorowi.');
+        + ' Bufor jest podłączony prawidłowo, z zasilaniem u góry po obu stronach (sprawdzone 27.12.2026). Rozstrzygnie to czujnik w buforze. Do tego czasu sprawdź, czy czujniki zasilania pięter dobrze przylegają do rur i są pod izolacją.');
       else if (p.zas - buf < OC_SPADEK) t.push(`Środek bufora ma ${ocF(buf)} °C, więc bufor jej nie miesza. Sprawdź, czy czujniki zasilania pięter dobrze przylegają do rur i są pod izolacją.`);
-      else t.push(`Środek bufora ma tylko ${ocF(buf)} °C, więc woda miesza się w buforze.` + (zaDuzo ? '' : ' Sprawdź z instalatorem przyłącza: gorąca woda powinna wchodzić i wychodzić u góry, powroty na dole.'));
+      else t.push(`Środek bufora ma tylko ${ocF(buf)} °C, więc woda miesza się w buforze.` + (zaDuzo ? '' : ' Przyłącza są prawidłowe (sprawdzone 27.12.2026), więc miesza ją najpewniej szybki strumień z pompy ciepła w małym zbiorniku. Zapytaj instalatora, czy zasilanie pięter można wziąć trójnikiem sprzed bufora.'));
       return { stan: 'uwaga', spadek, tytul: `Do pięter idzie woda o ${ocF(spadek)} K chłodniejsza`, tekst: t.join(' ') };
     }
 
