@@ -2246,7 +2246,7 @@
   },
   "03": {
    "tytul": "Ustawienia wentylatora",
-   "czas": "2026-12-28T04:45:44Z",
+   "czas": "2026-12-28T08:00:47Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798443956380,
-  "grupa": "02",
-  "sesja": "addfad",
-  "wyslano": "01 ad df ad 03 00 00 02",
+  "t": 1798444841993,
+  "grupa": "03",
+  "sesja": "47cfa2",
+  "wyslano": "01 47 cf a2 03 00 00 03",
   "send_ok": true,
   "blokow": 7
  },
