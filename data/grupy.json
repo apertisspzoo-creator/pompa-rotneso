@@ -4706,7 +4706,7 @@
   },
   "08": {
    "tytul": "Antifreeze & KON",
-   "czas": "2026-12-28T02:30:51Z",
+   "czas": "2026-12-28T05:45:43Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798435841233,
-  "grupa": "07",
-  "sesja": "c8318d",
-  "wyslano": "01 c8 31 8d 03 00 00 07",
+  "t": 1798436739437,
+  "grupa": "08",
+  "sesja": "b5ba28",
+  "wyslano": "01 b5 ba 28 03 00 00 08",
   "send_ok": true,
-  "blokow": 6
+  "blokow": 3
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
