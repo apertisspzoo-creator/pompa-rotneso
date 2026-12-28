@@ -2,7 +2,7 @@
  "grupy": {
   "00": {
    "tytul": "Parametry",
-   "czas": "2026-12-28T10:30:49Z",
+   "czas": "2026-12-28T13:46:10Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798464645941,
-  "grupa": "0d",
-  "sesja": "17a7b5",
-  "wyslano": "01 17 a7 b5 03 00 00 0d",
+  "t": 1798465561271,
+  "grupa": "00",
+  "sesja": "123e5d",
+  "wyslano": "01 12 3e 5d 03 00 00 00",
   "send_ok": true,
   "blokow": 10
  },
