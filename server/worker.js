@@ -12,10 +12,10 @@
 // z 18.12.2026 (param_cmd: 01 + sesja + 04 00 00 GG PP WW WW; GG = grupa, PP = numer
 // pozycji, WW = wartość), sprawdzony na odczytach przed i po zapisie dla grup 00 i 0c.
 // Przed każdym zapisem serwer czyta grupę z pompy na świeżo i sprawdza: PIN,
-// czy grupa jest odblokowana, czy pozycja ma oczekiwany identyfikator, zakres
+// czy pozycja jest na liście 60 dozwolonych i ma oczekiwany identyfikator, zakres
 // min-max podany przez pompę. Wartości ujemnych nie wysyła (aplikacja nigdy takiej
 // nie wysłała, więc zapis bajtów nie jest potwierdzony). Najwyżej jeden zapis na 20 s.
-// Grupy odblokowane do zapisu: GRUPY_ZAPIS_DOMYSLNE albo zmienna ZAPIS_GRUPY.
+// Pozycje, które wolno zmienić: lista POZYCJE_ZAPIS; zmienna ZAPIS_GRUPY może ją tylko zawęzić.
 //
 // PIN (POST /pin): PIN startowy to sekret PANEL_PIN. Po podpięciu pamięci KV
 // (powiązanie PANEL_KV) PIN można zmienić z panelu - wymaga obecnego PIN-u, a serwer
@@ -29,7 +29,8 @@
 //   ALLOWED_ORIGIN                      - https://apertisspzoo-creator.github.io
 //   PANEL_PIN                           - sekret: PIN startowy do zmiany parametrów (min. 8 znaków,
 //                                         wpisuje właściciel; bez niego i bez PIN-u w KV zapis jest wyłączony)
-//   ZAPIS_GRUPY                         - opcjonalnie: lista grup odblokowanych do zapisu, np. 00,01,0c
+//   ZAPIS_GRUPY                         - opcjonalnie: zostawia do zapisu tylko podane grupy, np. 00,01,0c
+//                                         (nie odblokuje pozycji spoza listy POZYCJE_ZAPIS)
 //   GH_TOKEN                            - sekret: token GitHub tylko do repo pompa-rotneso,
 //                                         uprawnienie Actions: Read and write (wpisuje właściciel)
 //   TELEGRAM_TOKEN, TELEGRAM_CHAT       - opcjonalnie: sekrety bota Telegram dla strażnika danych
@@ -447,11 +448,81 @@ async function liveReading(env) {
 // Grupy, które aplikacja otwierała zapytaniem 03 00 00 NN (tylko te umiemy odczytać
 // przed zapisem). Grupa 06 jest w aplikacji ukryta, dla 0e nie mamy zapytania.
 const GRUPY_ODCZYT = [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d];
-// Grupy odblokowane do zapisu (decyzja właściciela). Zmienna ZAPIS_GRUPY może tę listę zmienić.
-// Decyzja z 22.12.2026: wszystko poza ochronami, sprężarką i rozmrażaniem. Tylko do odczytu
-// zostają: 02 Ustawienia kompresora, 07 Ustawienia rozmrażania, 09 Ustawienia ochrony oraz
-// 08 Antifreeze & KON (ochrona przed zamarzaniem).
-const GRUPY_ZAPIS_DOMYSLNE = ["00", "01", "03", "04", "05", "0a", "0b", "0c", "0d"];
+// Pozycje, które wolno zmienić: 60 nazwanych, niefabrycznych (decyzja właściciela z 26.12.2026,
+// zawęża 342 pozycje z 22.12.2026). Grupa -> { numer pozycji: identyfikator }. Wszystko, czego
+// tu nie ma, jest tylko do odczytu. Reguła wyboru i jej kontrola: testy/zapis.test.mjs.
+const POZYCJE_ZAPIS = {
+  "00": {   // Parametry
+    1: 412,     // Zadana temp. chłodzenia
+    2: 413,     // Zadana temp. grzania
+    3: 414,     // Zadana temp. CWU
+    4: 415,     // Zadana temp. pokojowa chłod.
+    5: 416,     // Zadana temp. pokojowa ogrz.
+    8: 419,     // Zadana temp. grzania s 2
+    9: 420,     // Zadana temp. pok. ogrz. s 2
+    10: 421,    // Tryb zasilania
+    12: 423,    // Dezynfekcja
+    13: 424,    // Temp. dezynfekcji
+    14: 425,    // Max. cykl dezynfekcji
+    15: 426,    // Czas wysokiej temp. dezynf.
+    25: 436,    // Krzywa chłod. strefy 1
+    26: 437,    // Krzywa ogrz. strefy 1
+    27: 438,    // Krzywa chłod. strefy 2
+    28: 439,    // Krzywa ogrz. strefy 2
+    29: 440,    // Krzywa#9_TA_C1
+    30: 441,    // Krzywa#9_TA_C2
+    31: 442,    // Krzywa#9_TWout2_C1
+    32: 443,    // Krzywa#9_TWout2_C2
+    33: 444,    // Krzywa#9_TA_H1
+    34: 445,    // Krzywa#9_TA_H2
+    35: 446,    // Krzywa#9_TWout2_H1
+    36: 447,    // Krzywa#9_TWout2_H2
+    37: 448,    // 00#Ustawienia modułu
+  },
+  "01": {   // Parametry systemu
+    6: 465,     // Wyłącznik pamięci zasilania
+    7: 466,     // Aut. start poł. przych.
+    16: 475,    // Funkcja CWU
+    17: 476,    // Różnica na powrocie CWU
+    20: 479,    // Tryb chłodzenia
+    21: 480,    // Tryb grzania
+    26: 485,    // Priorytet CWU
+    27: 486,    // Grzałka TBH
+    28: 487,    // Dolny powrót do pompy
+    33: 492,    // Termostat
+    34: 493,    // Sterownik przewodowy
+  },
+  "0a": {   // Wejście i czujniki
+    19: 910,    // Czujnik temp. TFLin
+    20: 911,    // Czujnik temp. TWout3
+    32: 923,    // Czujnik temp. Tbt1
+    33: 924,    // Czujnik temp. Tbt2
+  },
+  "0c": {   // Kontrola energii
+    1: 988,     // dT_WŁ_CHŁOD.
+    2: 989,     // dT_WYŁ_CHŁOD.
+    3: 990,     // dT_WŁ_OGRZ.
+    4: 991,     // dT_WYŁ_OGRZ.
+    5: 992,     // Różnica temp. pokojowej
+    21: 1008,   // Grzałka IBH
+    25: 1012,   // Stopień grzałki IBH
+    27: 1014,   // Temp. TA uruch. grzałki IBH
+    30: 1017,   // Temp. TA uruch. grzałki TBH
+    35: 1022,   // Maks. czas podgrz. CWU
+    36: 1023,   // Limit priorytetu CWU
+  },
+  "0d": {   // Ustawienia inż.
+    0: 1035,    // Ster. pompą wody PUMPf
+    2: 1037,    // Docelowa pręd. pompy wody
+    4: 1039,    // Docelowy przepł. pompy wody
+    11: 1046,   // dT wody ogrz. podł.
+    12: 1047,   // dT powietrza ogrz. podł.
+    17: 1052,   // Odbiornik chło. strefy 1
+    18: 1053,   // Odbiornik ogrz. strefy 1
+    39: 1074,   // Ilość jedn. w kaskadzie
+    40: 1075,   // Nr jedn. MASTER w kaskadzie
+  },
+};
 // Dodatkowe, węższe granice panelu dla dwóch nastaw (decyzja z 20.12.2026).
 const LIMITY_PANELU = {
   "00/2": { pid: 0x019d, min: 25, max: 45 },   // Zadana temp. grzania (CO)
@@ -468,15 +539,15 @@ const PBKDF2_ITER = 100000;       // najwyższa liczba powtórzeń, jaką dopusz
 
 const hex2 = (n) => n.toString(16).padStart(2, "0");
 
+// Grupy z pozycjami do zmiany. Zmienna ZAPIS_GRUPY może ten zbiór tylko zmniejszyć.
 export function writableGroups(env) {
-  const raw = typeof env.ZAPIS_GRUPY === "string" && env.ZAPIS_GRUPY.trim() ? env.ZAPIS_GRUPY.split(",") : GRUPY_ZAPIS_DOMYSLNE;
-  const out = [];
-  for (const g of raw) {
-    const k = String(g).trim().toLowerCase();
-    if (/^[0-9a-f]{2}$/.test(k) && GRUPY_ODCZYT.includes(parseInt(k, 16)) && !out.includes(k)) out.push(k);
-  }
-  return out;
+  const wszystkie = Object.keys(POZYCJE_ZAPIS).sort();
+  if (typeof env.ZAPIS_GRUPY !== "string" || !env.ZAPIS_GRUPY.trim()) return wszystkie;
+  const wybrane = env.ZAPIS_GRUPY.split(",").map((g) => g.trim().toLowerCase());
+  return wszystkie.filter((k) => wybrane.includes(k));
 }
+// Identyfikator pozycji, którą wolno zmienić, albo undefined.
+const pozycjaDoZapisu = (grp, idx) => (POZYCJE_ZAPIS[hex2(grp)] || {})[idx];
 
 function buildParamPayload(sess, bytes) {
   const p = new Uint8Array(RAW_LEN);
@@ -494,10 +565,11 @@ export function readPayload(sess, grp) {
 }
 
 // Zapis jednej pozycji: 01 + sesja + 04 00 00 GG PP WW WW (jak aplikacja 18.12.2026).
-// Tylko grupy odblokowane i tylko wartości nieujemne.
+// Tylko pozycje z listy POZYCJE_ZAPIS w odblokowanych grupach i tylko wartości nieujemne.
 export function writePayload(sess, grp, idx, raw, allowed) {
   if (!allowed.includes(hex2(grp)) || !GRUPY_ODCZYT.includes(grp)) throw new Error("grupa zablokowana do zapisu");
   if (!Number.isInteger(idx) || idx < 0 || idx > 0x7f) throw new Error("zły numer pozycji");
+  if (!pozycjaDoZapisu(grp, idx)) throw new Error("pozycja zablokowana do zapisu");
   if (!Number.isInteger(raw) || raw < 0 || raw > 0x7fff) throw new Error("niedozwolona wartość");
   const p = buildParamPayload(sess, [0x04, 0x00, 0x00, grp, idx, (raw >> 8) & 0xff, raw & 0xff]);
   if (p.length !== RAW_LEN || p[0] !== 0x01 || p[4] !== 0x04 || p[5] !== 0 || p[6] !== 0 ||
@@ -648,6 +720,7 @@ async function writeInfo(env) {
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
     wymus_pin: !!env.PANEL_KV && ps.src === "sekret",   // najpierw własny PIN, potem zmiany parametrów
     grupy_zapis: writableGroups(env),
+    pozycje_zapis: Object.fromEntries(writableGroups(env).map((g) => [g, POZYCJE_ZAPIS[g]])),
     grupy_odczyt: GRUPY_ODCZYT.map(hex2),
     limity: LIMITY_PANELU,
     pin_min: PIN_MIN,
@@ -688,6 +761,8 @@ async function handleWrite(request, env) {
     return [403, { error: "Ta grupa parametrów jest w panelu tylko do odczytu." }];
   if (!Number.isInteger(idx) || idx < 0 || idx > 0x7f || !Number.isInteger(pid) || pid <= 0)
     return [400, { error: "Zły numer pozycji." }];
+  if (pozycjaDoZapisu(grp, idx) !== pid)
+    return [403, { error: "Ta pozycja jest w panelu tylko do odczytu." }];
   const value = Number(body.value);
   if (!Number.isInteger(value)) return [400, { error: "Wartość musi być liczbą całkowitą (surową, jak w pompie)." }];
   if (value < 0)

@@ -1609,6 +1609,8 @@
     function writeAllowed(k, idx, it, g) {
       if (!writeGroupOpen(k) || g.kompletna === false || it.niedostepny) return false;
       if (writeInfo.stary && !WRITE_LEGACY[k + '/' + idx]) return false;
+      // nowszy serwer podaje dokładną listę pozycji; starszy (bez niej) otwiera całe grupy
+      if (writeInfo.pozycje_zapis && (writeInfo.pozycje_zapis[k] || {})[idx] !== it.pid) return false;
       const r = itemRawRange(it);
       return r[1] > r[0] && r[1] >= 0;
     }
@@ -1667,7 +1669,9 @@
         document.getElementById('pinBox').open = true;
       } else {
         const gr = (writeInfo.grupy_zapis || []).map(groupLabel).join(', ') || 'żadna';
-        el.textContent = 'Kliknij „Zmień” przy pozycji na liście poniżej. Odblokowane grupy: ' + gr + '. Pozostałe są tylko do odczytu. '
+        const ile = writeInfo.pozycje_zapis ? Object.values(writeInfo.pozycje_zapis).reduce((s, p) => s + Object.keys(p).length, 0) : 0;
+        el.textContent = 'Kliknij „Zmień” przy pozycji na liście poniżej. '
+          + (ile ? 'Pozycje do zmiany: ' + ile + ', w grupach: ' : 'Odblokowane grupy: ') + gr + '. Pozostałe są tylko do odczytu. '
           + 'Serwer najpierw czyta aktualną wartość z pompy, sprawdza zakres, zapisuje i odczytuje wynik. '
           + 'Najwyżej jedna zmiana na ' + (writeInfo.odstep_s || 20) + ' s, po 5 błędnych PIN-ach blokada na 15 minut.';
         if (!writeInfo.zmiana_pinu) {
