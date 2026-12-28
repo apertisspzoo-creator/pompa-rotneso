@@ -2,7 +2,7 @@
  "grupy": {
   "00": {
    "tytul": "Parametry",
-   "czas": "2026-12-28T17:00:56Z",
+   "czas": "2026-12-28T20:15:53Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -42,11 +42,11 @@
     {
      "pid": 413,
      "nazwa": "Zadana temp. grzania",
-     "wartosc": 30,
+     "wartosc": 29,
      "jedn": "°C",
      "min": 25,
      "max": 65,
-     "raw": 30,
+     "raw": 29,
      "flaga": 0,
      "typ": 1,
      "rmin": 25,
@@ -56,11 +56,11 @@
     {
      "pid": 414,
      "nazwa": "Zadana temp. CWU",
-     "wartosc": 51,
+     "wartosc": 50,
      "jedn": "°C",
      "min": 20,
      "max": 60,
-     "raw": 51,
+     "raw": 50,
      "flaga": 0,
      "typ": 1,
      "rmin": 20,
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798488045690,
-  "grupa": "0d",
-  "sesja": "320766",
-  "wyslano": "01 32 07 66 03 00 00 0d",
+  "t": 1798488944916,
+  "grupa": "00",
+  "sesja": "4b705b",
+  "wyslano": "01 4b 70 5b 03 00 00 00",
   "send_ok": true,
   "blokow": 10
  },
