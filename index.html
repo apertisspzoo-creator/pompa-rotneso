@@ -2757,8 +2757,10 @@
       try { const a = JSON.parse(localStorage.getItem(ADV_ROOM_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
     }
     function advLastRoom() {
-      const log = advRoomLog();
-      return log.length ? log[log.length - 1] : null;
+      const log = advRoomLog(), reczny = log.length ? log[log.length - 1] : null;
+      // czujnik w salonie przysyła odczyt co kilka minut, a do historii trafia raz na godzinę
+      const s = czDane && czDane.salon;
+      return s && (!reczny || s.ts >= reczny.ts) ? { ts: s.ts, room: s.t, rh: s.rh, bat: s.bat, a: 1 } : reczny;
     }
     function onAdvisorInput() {
       const st = advSettings();
@@ -2805,7 +2807,7 @@
       const ta = typeof d.TA_SYS === 'number' ? d.TA_SYS : (typeof d.TA === 'number' ? d.TA : null);
       const log = advRoomLog();
       log.push({ ts: Date.now(), room: v, ta: ta, set: typeof d.SET_CO === 'number' ? d.SET_CO : null });
-      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log.slice(-500))); } catch (e) {}
+      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(log.slice(-1500))); } catch (e) {}
       el.value = '';
       renderAdvisor();
       showToast('Zapisano odczyt z salonu.');
@@ -2817,11 +2819,11 @@
     let advSyncState = 'local';   // 'local' | 'ok' | 'error'
     let advSyncBusy = false;
     function advApplyServerLog(serverLog) {
-      const server = serverLog.filter(r => r && typeof r.ts === 'number' && typeof r.room === 'number').map(r => ({ ts: r.ts, room: r.room, ta: r.ta, set: r.set, s: 1 }));
+      const server = serverLog.filter(r => r && typeof r.ts === 'number' && typeof r.room === 'number').map(r => ({ ts: r.ts, room: r.room, ta: r.ta, set: r.set, s: 1, ...(r.a ? { a: 1 } : {}) }));
       const known = new Set(server.map(r => r.ts));
       const pending = advRoomLog().filter(r => r && !r.s && !known.has(r.ts));
       const merged = server.concat(pending).sort((a, b) => a.ts - b.ts);
-      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(merged.slice(-500))); } catch (e) {}
+      try { localStorage.setItem(ADV_ROOM_KEY, JSON.stringify(merged.slice(-1500))); } catch (e) {}
       return pending;
     }
     async function advSalonFetch(body) {
@@ -2972,9 +2974,10 @@
       document.getElementById('advHistEmpty').classList.toggle('hidden', log.length > 0);
       document.getElementById('advHistWrap').classList.toggle('hidden', log.length === 0);
       const num = (v, d) => typeof v === 'number' ? `${fmt(v, d)} °C` : '—';
-      body.innerHTML = log.slice().reverse().map(r => `<tr class="border-t border-[#1b2b3c] text-slate-200">
+      // czujnik dopisuje 24 odczyty na dobę: w tabeli jest ostatnie 100, liczba w nagłówku obejmuje wszystkie
+      body.innerHTML = log.slice(-100).reverse().map(r => `<tr class="border-t border-[#1b2b3c] text-slate-200">
         <td class="py-1.5 pr-3">${advFullDate(r.ts)}</td>
-        <td class="py-1.5 pr-3 text-right font-bold text-orange-300">${num(r.room, 1)}</td>
+        <td class="py-1.5 pr-3 text-right font-bold text-orange-300">${num(r.room, 1)}${r.a ? '<span class="font-normal text-slate-400"> czujnik</span>' : ''}</td>
         <td class="py-1.5 pr-3 text-right">${num(r.ta, 1)}</td>
         <td class="py-1.5 pr-3 text-right">${num(r.set, 0)}</td>
         <td class="py-1.5 text-right"><button onclick="advisorDeleteRoom(${Number(r.ts)})" class="px-2 py-0.5 rounded bg-red-500/10 text-red-300 border border-red-500/30 font-sans font-semibold">Usuń</button></td>
@@ -3004,7 +3007,8 @@
       const info = document.getElementById('advRoomInfo');
       if (room) {
         const old = (Date.now() - room.ts) >= ADV_ROOM_MAX_AGE_MS;
-        info.textContent = `Ostatni odczyt: ${fmt(room.room, 1)} °C, ${advClock(room.ts)}${old ? ' (za stary, nie liczę go)' : ''}.`;
+        const wiecej = (typeof room.rh === 'number' ? `, wilgotność ${room.rh} %` : '') + (typeof room.bat === 'number' ? `, bateria ${room.bat} %` : '');
+        info.textContent = `${room.a ? 'Czujnik w salonie' : 'Ostatni odczyt'}: ${fmt(room.room, 1)} °C${wiecej}, ${advClock(room.ts)}${old ? ' (za stary, nie liczę go)' : ''}.`;
         info.className = old ? 'text-[11px] text-amber-400' : 'text-[11px] text-slate-400';
       } else {
         info.textContent = 'Brak odczytu z salonu.';
@@ -3818,7 +3822,7 @@
         if (!r.ok || !Array.isArray(j.log) || !Array.isArray(j.adr)) throw new Error(j.error || 'Serwer odpowiedział błędem ' + r.status + '.');
         const bylo = czPunkt === null || !czDane ? null : czDane.log[czPunkt][0];
         const nazwy = Date.now() < czNazwyDo && czDane ? czDane.nazwy : (j.nazwy || {});
-        czDane = { adr: j.adr, log: j.log, nazwy, roznica: j.teraz - Date.now() };
+        czDane = { adr: j.adr, log: j.log, nazwy, salon: j.salon && typeof j.salon.t === 'number' ? j.salon : null, roznica: j.teraz - Date.now() };
         czPunkt = bylo === null ? null : czDane.log.findIndex(w => w[0] === bylo);
         if (czPunkt === -1) czPunkt = null;
         czKomunikat = j.log.length ? '' : (j.klucz ? 'Sterownik nie przysłał jeszcze żadnego odczytu.' : 'Na serwerze brakuje klucza czujników (sekret CZUJNIKI_KLUCZ).');
@@ -3836,6 +3840,7 @@
       Object.keys(CZ_POLA).forEach(m => { pola[CZ_POLA[m]] = czWartosc(m, w); });
       if (!demoMode && Object.keys(pola).some(k => (currentData[k] ?? null) !== pola[k])) renderDashboard(pola);
       else evaluateBufferBalance();
+      renderAdvisor();
     }
     function czStart() {
       document.getElementById('czSuwak').addEventListener('input', e => { const i = Number(e.target.value); czPunkt = i >= czDane.log.length - 1 ? null : i; czOdswiez(); });
