@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const kod = html.split("// >>> DORADCA CO")[1].split("// <<< DORADCA CO")[0].replace(/^.*\n/, "");
-const { advLicz, advDoba, advZPogody } = new Function(kod + "; return { advLicz, advDoba, advZPogody };")();
+const { advLicz, advDoba, advZPogody, advZPompy } = new Function(kod + "; return { advLicz, advDoba, advZPogody, advZPompy };")();
 const krzywa = ta => 28 + (10 - Math.max(-15, Math.min(10, ta))) * 0.4;     // krzywa #9 z panelu
 const bliskie = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 
@@ -57,4 +57,15 @@ test("średnia z doby przed odczytem, a przy małej liczbie odczytów brak", () 
 });
 test("rozpoznaje, czy zmiana bierze się z pogody", () => {
   assert.deepEqual([[4, 4], [3, 4], [-2, 0], [-2, 1.5], [2, 0.4]].map(([dlt, p]) => advZPogody(dlt, p)), [true, true, false, false, false]);
+});
+test("wpis z czujnika dostaje pogodę i nastawę z najbliższego świeżego odczytu pompy", () => {
+  const t0 = Date.parse("2026-12-29T17:00:00Z"), min = 60000;
+  const w = (m, x) => ({ ts: new Date(t0 + m * min).toISOString(), fresh: true, TA: 5, TA_SYS: 5.5, SET_CO: 29, ...x });
+  const h = [w(0), w(15, { TA_SYS: 6, SET_CO: 30 }), w(30, { TA_SYS: 9, fresh: false }), w(120, { TA_SYS: undefined, SET_CO: null })];
+  assert.deepEqual(advZPompy(h, t0 + 5 * min), { ta: 5.5, set: 29 });
+  assert.deepEqual(advZPompy(h, t0 + 18 * min), { ta: 6, set: 30 });
+  assert.deepEqual(advZPompy(h, t0 + 29 * min), { ta: 6, set: 30 });      // nieświeży odczyt pominięty
+  assert.equal(advZPompy(h, t0 + 70 * min), null);                       // w pobliżu nic nie ma
+  assert.deepEqual(advZPompy(h, t0 + 125 * min), { ta: 5, set: null });
+  assert.equal(advZPompy([], t0), null);
 });

@@ -2734,6 +2734,19 @@
       const ta = sr('TA'), set = sr('SET_CO');
       return ta === null ? null : { ta, set };
     }
+    // Odczyt pompy najbliższy chwili ts: { ta, set }; null, gdy w ciągu pół godziny od niej nie ma świeżego.
+    // Czujnik w salonie nie zna pogody ani nastawy, więc w tabeli bierzemy je z historii pompy (hist rośnie w czasie).
+    function advZPompy(hist, ts) {
+      let lo = 0, hi = hist.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (Date.parse(hist[m].ts) < ts) lo = m + 1; else hi = m; }
+      let naj = null, odl = 30 * 60000;
+      for (let i = Math.max(0, lo - 4); i < Math.min(hist.length, lo + 4); i++) {
+        const d = Math.abs(Date.parse(hist[i].ts) - ts);
+        if (hist[i].fresh !== false && d <= odl) { naj = hist[i]; odl = d; }
+      }
+      const l = v => typeof v === 'number' ? v : null;
+      return naj && { ta: l(naj.TA_SYS) ?? l(naj.TA), set: l(naj.SET_CO) };
+    }
     // Czy zmiana wody o dlt °C bierze się głównie z pogody (pogoda: o tyle zmieniła się sama krzywa)?
     const advZPogody = (dlt, pogoda) => Math.abs(pogoda) >= 1 && Math.abs(dlt - pogoda) <= ADV_KROK;
     // <<< DORADCA CO
@@ -2975,7 +2988,8 @@
       document.getElementById('advHistWrap').classList.toggle('hidden', log.length === 0);
       const num = (v, d) => typeof v === 'number' ? `${fmt(v, d)} °C` : '—';
       // czujnik dopisuje 24 odczyty na dobę: w tabeli jest ostatnie 100, liczba w nagłówku obejmuje wszystkie
-      body.innerHTML = log.slice(-100).reverse().map(r => `<tr class="border-t border-[#1b2b3c] text-slate-200">
+      const zPompy = r => (r.a && isRealCloudHistory && advZPompy(cloudHistory, r.ts)) || {};
+      body.innerHTML = log.slice(-100).reverse().map(r => ({ ...r, ...zPompy(r) })).map(r => `<tr class="border-t border-[#1b2b3c] text-slate-200">
         <td class="py-1.5 pr-3">${advFullDate(r.ts)}</td>
         <td class="py-1.5 pr-3 text-right font-bold text-orange-300">${num(r.room, 1)}${r.a ? '<span class="font-normal text-slate-400"> czujnik</span>' : ''}</td>
         <td class="py-1.5 pr-3 text-right">${num(r.ta, 1)}</td>
@@ -3988,6 +4002,7 @@
             updateHistorySourceBadge(`Chmura GitHub (${histJson.length} próbek)`, true);
             renderHistoryTab();
             updateCostCalculator();
+            renderAdvisor();
             if (czPoziomo !== null) czOdswiez();
           }
         }
