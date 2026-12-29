@@ -4917,7 +4917,7 @@
   },
   "09": {
    "tytul": "Ustawienia ochrony",
-   "czas": "2026-12-29T15:00:52Z",
+   "czas": "2026-12-29T18:15:47Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,12 +8815,12 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798567249031,
-  "grupa": "08",
-  "sesja": "dca161",
-  "wyslano": "01 dc a1 61 03 00 00 08",
+  "t": 1798568141927,
+  "grupa": "09",
+  "sesja": "1ed40e",
+  "wyslano": "01 1e d4 0e 03 00 00 09",
   "send_ok": true,
-  "blokow": 3
+  "blokow": 6
  },
  "uwaga": "Stan startowy: odpowiedzi pompy na zapytania aplikacji Smart Life z 19.12.2026 23:41-23:43 PL."
 }
