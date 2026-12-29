@@ -3260,6 +3260,9 @@
     const OC_SPADEK = 1.5;                 // K, mniejszy spadek mieści się w błędzie czujników na rurach
     const OC_MIESZA = 1;                   // K, tak blisko powrotu do pompy ciepła jest woda z bufora wymieszanego w całości
     const OC_PIETRA = [['g2', 'Piętro'], ['g3', 'Parter'], ['g1', 'Piwnica']];
+    // Rotametry na rozdzielaczach odczytane przez właściciela, l/min: piętro 8 × 1, parter 8 × 1, piwnica 3 × 0,8.
+    // Po zmianie rotametrów albo biegu pomp wpisz tu nowe wartości i datę.
+    const OC_ROTAMETRY = { odMs: Date.parse('2026-12-29T18:24:00+01:00'), data: '29.12.2026', lh: Math.round((8 * 1 + 8 * 1 + 3 * 0.8) * 60) };
     const ocF = v => v.toFixed(1).replace('.', ',');
     const ocSr = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
     const ocMediana = l => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
@@ -3274,8 +3277,24 @@
       return { stan: 'uwaga', slowo: 'za duża', rada: 'Wody płynie za mało. Sprawdź, czy obiegi są otwarte i odpowietrzone, potem rozważ wyższy bieg pompy.' };
     }
 
-    // p: { zas, pow, przeplyw } z pompy ciepła, sup i ret: listy z pięter, dt: różnice pięter, buf: środek bufora albo null
-    function ocenaBufora(p, sup, ret, dt, buf) {
+    // Gdy podłoga nie grzeje, w buforze i w rurach krąży ta sama woda, więc bufor nie może być wyraźnie zimniejszy od najzimniejszej rury.
+    // Jeśli jest, jego czujnik nie dotyka dobrze tulei. Oddaje { buf, rura } z ostatnich 3 takich odczytów albo null.
+    function ocBuforZaniza(log, wartosc) {
+      const l = [];
+      for (let i = log.length - 1; i >= 0 && l.length < 3; i--) {
+        const buf = wartosc('buf', log[i]), rury = OC_PIETRA.flatMap(([g]) => [wartosc(g + 'z', log[i]), wartosc(g + 'p', log[i])]);
+        if (buf == null || rury.some(x => x == null) || Math.max(...rury) - Math.min(...rury) >= 2) continue;
+        l.push({ buf, rura: Math.min(...rury) });
+      }
+      if (l.length < 3) return null;
+      const o = { buf: ocMediana(l.map(x => x.buf)), rura: ocMediana(l.map(x => x.rura)) };
+      return o.rura - o.buf > 1 ? o : null;
+    }
+
+    // p: { zas, pow, przeplyw } z pompy ciepła, sup i ret: listy z pięter, dt: różnice pięter, buf: środek bufora albo null,
+    // rot: OC_ROTAMETRY, jeśli odczyty są z czasu po ich ustawieniu, zaniza: wynik ocBuforZaniza
+    function ocenaBufora(p, sup, ret, dt, buf, rot = null, zaniza = null) {
+      if (zaniza) buf = null;
       const zas = ocSr(sup), pow = ocSr(ret);
       if (zas == null) return { stan: 'brak', tytul: 'Nie wiem, czy bufor miesza wodę', tekst: 'Potrzebne są spokojne odczyty zasilania i powrotu co najmniej jednego piętra.' };
       const spadek = p.zas - zas;
@@ -3286,8 +3305,12 @@
       // bilans ciepła: przepływ × różnica jest taki sam przed buforem i za nim
       const sr = dt.length === 3 && dt.every(x => x > .5) ? ocSr(dt) : null;
       const za = sr && p.przeplyw > 0 && p.zas - p.pow > .5 ? p.przeplyw * (p.zas - p.pow) / sr : null;
-      const zaDuzo = za != null && za > 1.1 * p.przeplyw;
-      if (za != null) t.push(zaDuzo
+      const zmierzone = rot && p.przeplyw > 0 ? rot.lh : null;
+      const zaDuzo = (zmierzone ?? za ?? 0) > 1.1 * p.przeplyw;
+      if (zmierzone != null) {
+        t.push(`Według rotametrów z ${rot.data} piętra biorą razem ${zmierzone} l/h, a pompa ciepła tłoczy ${Math.round(p.przeplyw)} l/h, więc pompy pięter ` + (zaDuzo ? 'mogą wciągać chłodny powrót.' : 'nie powinny wciągać chłodnego powrotu.'));
+        if (za != null && Math.abs(za / zmierzone - 1) > .25) t.push(`Z temperatur wychodzi jednak około ${Math.round(za / 100) * 100} l/h. Rotametry pokazują teraz co innego albo mylą się czujniki na rurach.`);
+      } else if (za != null) t.push(zaDuzo
         ? `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, więcej niż ${Math.round(p.przeplyw)} l/h z pompy ciepła, więc mogą wciągać chłodny powrót. Zanim ktokolwiek zmieni biegi, potwierdź to czujnikiem bufora.`
         : `Pompy pięter biorą razem około ${Math.round(za / 100) * 100} l/h, nie więcej niż pompa ciepła (${Math.round(p.przeplyw)} l/h), więc za wysoki bieg raczej nie jest przyczyną.`);
       // w buforze wymieszanym w całości ta sama woda idzie do pięter i wraca do pompy ciepła
@@ -3295,7 +3318,9 @@
       if (buf == null) t.push((jakPowrot
         ? `To prawie tyle, ile wraca do pompy ciepła (${ocF(p.pow)} °C), a tak zachowuje się bufor, w którym cała woda się miesza.`
         : 'Grupy pompowe nie mają zaworów mieszających, więc woda miesza się najpewniej w buforze albo czujniki słabo przylegają do rur.')
-        + ' Bufor jest podłączony prawidłowo, z zasilaniem u góry po obu stronach (sprawdzone 27.12.2026). Rozstrzygnie to czujnik w buforze. Do tego czasu sprawdź, czy czujniki zasilania pięter dobrze przylegają do rur i są pod izolacją.');
+        + ' Bufor jest podłączony prawidłowo, z zasilaniem u góry po obu stronach (sprawdzone 27.12.2026). ' + (zaniza
+          ? `Czujnika bufora nie biorę do oceny, bo zaniża: gdy podłoga nie grzała, pokazywał ${ocF(zaniza.buf)} °C, a najzimniejsza rura miała ${ocF(zaniza.rura)} °C. Wsuń go do samego końca tulei i osłoń izolacją.`
+          : 'Rozstrzygnie to czujnik w buforze. Do tego czasu sprawdź, czy czujniki zasilania pięter dobrze przylegają do rur i są pod izolacją.'));
       else if (p.zas - buf < OC_SPADEK) t.push(`Środek bufora ma ${ocF(buf)} °C, więc bufor jej nie miesza. Sprawdź, czy czujniki zasilania pięter dobrze przylegają do rur i są pod izolacją.`);
       else t.push(`Środek bufora ma tylko ${ocF(buf)} °C, więc woda miesza się w buforze.` + (zaDuzo ? '' : ' Przyłącza są prawidłowe (sprawdzone 27.12.2026), więc miesza ją najpewniej szybki strumień z pompy ciepła w małym zbiorniku. Zapytaj instalatora, czy zasilanie pięter można wziąć trójnikiem sprzed bufora.'));
       return { stan: 'uwaga', spadek, tytul: `Do pięter idzie woda o ${ocF(spadek)} K chłodniejsza`, tekst: t.join(' ') };
@@ -3334,7 +3359,8 @@
       const jest = l => l.filter(x => x != null);
       return { od: punkty.at(-1).t, do: punkty[0].t, pietra,
         bufor: ocenaBufora({ zas: pompa('TWwy1'), pow: pompa('TWW1'), przeplyw: pompa('FLOW') },
-          jest(pietra.map(x => x.z)), jest(pietra.map(x => x.p)), jest(pietra.map(x => x.dt)), ocMediana(jest(punkty.map(q => wChwili('buf', q))))) };
+          jest(pietra.map(x => x.z)), jest(pietra.map(x => x.p)), jest(pietra.map(x => x.dt)), ocMediana(jest(punkty.map(q => wChwili('buf', q)))),
+          punkty.at(-1).t >= OC_ROTAMETRY.odMs ? OC_ROTAMETRY : null, ocBuforZaniza(log, wartosc)) };
     }
     // <<< OCENA BUFORA I PIĘTER
 
@@ -3392,7 +3418,8 @@
           <p class="text-xs text-slate-300 mt-1">Porównanie ma sens, gdy sprężarka od co najmniej kilku minut grzeje podłogówkę. Ocena pojawi się wtedy sama.</p>`);
       } else {
         const o = ocenaBufora({ zas: supPC, pow: retPC, przeplyw: currentData.FLOW }, sups, rets,
-          groups.filter(g => g.sup != null && g.ret != null).map(g => g.sup - g.ret), currentData.BUF_T ?? null);
+          groups.filter(g => g.sup != null && g.ret != null).map(g => g.sup - g.ret), currentData.BUF_T ?? null,
+          OC_ROTAMETRY, czDane && !demoMode ? ocBuforZaniza(czDane.log, czWartosc) : null);
         level = o.stan === 'uwaga' ? 'warn' : o.stan === 'ok' ? 'ok' : 'info';
         msgs.push(`<div class="text-xs font-bold ${CZ_STANY[o.stan][1]}">${o.tytul}</div><p class="text-xs text-slate-300 mt-1">${o.tekst}</p>`);
         if (riseRet != null && riseRet <= -2.0) {
@@ -3617,7 +3644,7 @@
         <div class="mt-2 grid gap-2 md:grid-cols-3">${OC_PIETRA.map(([g, nazwa]) => {
           const z = czWartosc(g + 'z', w), p = czWartosc(g + 'p', w);
           return `<p class="text-sm text-slate-300"><span class="font-bold text-slate-100">${nazwa}:</span> ${czF(z)} → ${czF(p)} °C${z == null || p == null ? '' : ', różnica ' + czF(z - p) + ' K'}</p>`;
-        }).join('')}${buf == null ? '' : `<p class="text-sm text-slate-300"><span class="font-bold text-slate-100">Bufor:</span> ${czF(buf)} °C</p>`}</div>`;
+        }).join('')}${buf == null ? '' : `<p class="text-sm text-slate-300"><span class="font-bold text-slate-100">Bufor:</span> ${czF(buf)} °C${ocBuforZaniza(czDane.log, czWartosc) ? ', czujnik zaniża' : ''}</p>`}</div>`;
       const o = isRealCloudHistory ? ocenZHistorii(cloudHistory, czDane.log, czWartosc, w[0]) : null;
       let ocena;
       if (!o) ocena = `<p class="text-sm font-bold text-slate-100">Ocena</p><p class="text-sm text-slate-300">${isRealCloudHistory
