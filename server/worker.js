@@ -40,8 +40,11 @@
 //   CZUJNIKI_KLUCZ                      - sekret: klucz, którym sterownik czujników podpisuje swoje
 //                                         odczyty (min. 24 znaki, wpisuje właściciel; ten sam klucz jest
 //                                         w pliku sekretów sterownika; bez niego odczyty są odrzucane)
+//   TUYA_CYRK_ID                        - opcjonalnie: numer gniazdka pompy cyrkulacyjnej w projekcie Tuya
+//                                         (bez niego sterowanie cyrkulacją jest wyłączone)
 // Powiązania (Settings -> Bindings):
-//   PANEL_KV                            - pamięć KV: skrót PIN-u, dzienny licznik, stan strażnika
+//   PANEL_KV                            - pamięć KV: skrót PIN-u, dzienny licznik, stan strażnika,
+//                                         harmonogram i stan cyrkulacji
 //
 // Harmonogram (Settings -> Trigger Events -> Cron Triggers): */15 * * * *
 // Co 15 minut Worker uruchamia w GitHub workflow loggera (logger.yml), bo
@@ -51,6 +54,10 @@
 // STRAŻNIK (ten sam harmonogram): sprawdza wiek ostatniego zapisu. Po 60 minutach bez
 // nowych danych wysyła jedną wiadomość na Telegram, przypomnienie co 24 godziny i
 // wiadomość, gdy dane wrócą. Niczego nie wysyła do pompy.
+//
+// CYRKULACJA (GET i POST /cyrkulacja): włącza i wyłącza gniazdko pompy cyrkulacyjnej ciepłej wody.
+// To osobne urządzenie, do pompy ciepła nic stąd nie idzie. Zmiany wymagają PIN-u panelu.
+// Harmonogram wykonuje drugi Cron Trigger: */5 * * * * (bez niego działa tylko ręczne przełączanie).
 
 const GH_REPO = "apertisspzoo-creator/pompa-rotneso";
 const GH_WORKFLOW = "logger.yml";
@@ -715,6 +722,7 @@ async function writeInfo(env) {
   return {
     wersja: 3,
     czujniki: !!env.PANEL_KV,             // serwer zna adres /czujniki
+    cyrkulacja: !!env.PANEL_KV,           // serwer zna adres /cyrkulacja
     zapis: !!ps.src,
     pin: ps.src,                          // "panel", "sekret" albo null
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
@@ -961,6 +969,137 @@ async function czujnikiNazwij(request, env) {
   return [200, { ok: true, nazwy }];
 }
 
+// ------------------------------------------------- pompa cyrkulacyjna ciepłej wody
+// Gniazdko Wi-Fi w tym samym projekcie Tuya co pompa ciepła. Serwer zna tylko dwa polecenia: włącz i wyłącz.
+// Harmonogram działa na zmianach: polecenie idzie raz, gdy plan przechodzi z „włączona” na „wyłączona” albo
+// odwrotnie. Ręczne przełączenie (z panelu, aplikacji albo przyciskiem) trwa więc do najbliższej zmiany planu.
+const CYRK_CRON = "*/5 * * * *";
+const CYRK_KODY = ["switch_1", "switch"];      // tak Tuya nazywa przekaźnik gniazdka
+const CYRK_MAX = 12;                           // tyle przedziałów na dobę
+const CYRK_SPRAWDZ_MS = 2 * 3600 * 1000;       // co tyle sprawdzamy stan, gdy nic się nie zmienia
+const CYRK_PROBY = 3;                          // po tylu nieudanych próbach pytamy rzadziej
+const CYRK_PRZERWA_MS = 30 * 60 * 1000;
+const cyrkId = (env) => {
+  const id = String(env.TUYA_CYRK_ID || "").trim();
+  return id && id !== String(env.TUYA_DEVICE_ID || "").trim() ? id : null;   // nigdy pompa ciepła
+};
+
+// "05:50-09:00, 14:00-23:30" -> [[350, 540], [840, 1410]] (minuty od północy); błąd opisuje, co poprawić
+export function cyrkPrzedzialy(tekst) {
+  const czesci = String(tekst ?? "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+  if (czesci.length > CYRK_MAX) throw new Error(`Najwyżej ${CYRK_MAX} przedziałów na dobę.`);
+  const lista = czesci.map((c) => {
+    const m = /^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/.exec(c);
+    if (!m) throw new Error(`Nie rozumiem „${c.slice(0, 30)}”. Wpisz na przykład 06:00-09:00.`);
+    const [a, b, d, e] = m.slice(1).map(Number);
+    const od = a * 60 + b, doo = d * 60 + e;
+    if (b > 59 || e > 59 || od >= 1440 || doo > 1440) throw new Error(`Zła godzina w „${c}”.`);
+    if (od % 5 || doo % 5) throw new Error(`Minuty muszą być wielokrotnością 5 („${c}”).`);
+    if (od >= doo) throw new Error(`Koniec musi być po początku („${c}”). Przez północ wpisz dwa przedziały.`);
+    return [od, doo];
+  }).sort((x, y) => x[0] - y[0]);
+  for (let i = 1; i < lista.length; i++) if (lista[i][0] < lista[i - 1][1]) throw new Error("Przedziały nachodzą na siebie.");
+  return lista;
+}
+// Czy według planu cyrkulacja ma teraz działać (czas polski, sobota i niedziela mają osobną listę).
+export function cyrkWedlugPlanu(plan, teraz) {
+  const cz = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", weekday: "short",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(teraz)).map((x) => [x.type, x.value]));
+  const min = Number(cz.hour) * 60 + Number(cz.minute);
+  return (["Sat", "Sun"].includes(cz.weekday) ? plan.wolne : plan.robocze).some(([a, b]) => min >= a && min < b);
+}
+
+async function cyrkToken(env) {
+  const tok = await tuya(env, "GET", "/v1.0/token", { query: { grant_type: 1 } });
+  if (!tok || !tok.success) throw new Error("Chmura Tuya odmówiła dostępu: " + (tok && tok.msg));
+  return tok.result.access_token;
+}
+async function cyrkOdczyt(env, token) {
+  const r = await tuya(env, "GET", `/v1.0/devices/${cyrkId(env)}`, { token });
+  if (!r || !r.success || !r.result) throw new Error("Chmura Tuya nie widzi gniazdka: " + (r && r.msg));
+  if (r.result.online === false) throw new Error("Gniazdko jest bez zasilania albo bez Wi-Fi.");
+  const dp = (r.result.status || []).find((x) => CYRK_KODY.includes(x.code) && typeof x.value === "boolean");
+  if (!dp) throw new Error("To urządzenie nie wygląda na gniazdko (brak przełącznika).");
+  return { kod: dp.code, wl: dp.value };
+}
+// Przełącza i sprawdza wynik. Zwraca stan potwierdzony przez gniazdko.
+async function cyrkPrzelacz(env, wl) {
+  const token = await cyrkToken(env);
+  const przed = await cyrkOdczyt(env, token);
+  if (przed.wl === wl) return wl;
+  const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${cyrkId(env)}/commands`,
+    { token, body: { commands: [{ code: przed.kod, value: wl }] } });
+  if (!cmd || !cmd.success) throw new Error("Chmura Tuya nie przyjęła polecenia: " + (cmd && cmd.msg));
+  for (let n = 0; n < 2; n++) {
+    await sleep(1500);
+    if ((await cyrkOdczyt(env, token)).wl === wl) return wl;
+  }
+  throw new Error("Gniazdko nie potwierdziło przełączenia.");
+}
+const cyrkPlanDaj = (env) => kvJson(env, "cyrk-plan", { wl: false, robocze: [], wolne: [] });
+const cyrkStanDaj = (env) => kvJson(env, "cyrk-stan", {});
+const cyrkStanZapisz = (env, st) => env.PANEL_KV.put("cyrk-stan", JSON.stringify(st));
+const cyrkOpis = (env, plan, st, teraz) => ({
+  teraz, polaczona: !!cyrkId(env), wl: st.wl ?? null, t: st.t ?? null, zrodlo: st.zrodlo ?? null,
+  blad: st.blad ?? null, harmonogram: !!plan.wl,
+});
+
+// Drugi Cron Trigger (co 5 minut). Tuya jest pytana tylko przy zmianie planu i raz na 2 godziny.
+export async function cyrkulacjaCron(env, teraz = Date.now()) {
+  if (!env.PANEL_KV || !cyrkId(env)) return "niepodłączona";
+  const [plan, st] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
+  const ma = plan.wl ? cyrkWedlugPlanu(plan, teraz) : null;
+  if (ma === null && st.plan != null) st.plan = null;   // po ponownym włączeniu plan ruszy od razu
+  const zmiana = ma !== null && ma !== st.plan;
+  if (!zmiana && st.t && teraz - st.t < CYRK_SPRAWDZ_MS) return "bez zmian";
+  if (st.blad && st.blad.n >= CYRK_PROBY && teraz - st.blad.t < CYRK_PRZERWA_MS) return "czekam po błędach";
+  try {
+    if (zmiana) {
+      const wl = await cyrkPrzelacz(env, ma);
+      await cyrkStanZapisz(env, { plan: ma, wl, t: teraz, zrodlo: "harmonogram", blad: null });
+      return ma ? "włączona" : "wyłączona";
+    }
+    const { wl } = await cyrkOdczyt(env, await cyrkToken(env));
+    await cyrkStanZapisz(env, { ...st, wl, t: teraz, zrodlo: wl === st.wl ? st.zrodlo : "gniazdko", blad: null });
+    return "sprawdzona";
+  } catch (e) {
+    const txt = String(e && e.message || e);
+    await cyrkStanZapisz(env, { ...st, blad: { t: teraz, n: ((st.blad && st.blad.n) || 0) + 1, txt } });
+    return "błąd: " + txt;
+  }
+}
+
+async function handleCyrkulacja(request, env, teraz = Date.now()) {
+  if (!env.PANEL_KV) return [503, { error: "Cyrkulacja wymaga pamięci KV (powiązanie PANEL_KV w Cloudflare)." }];
+  if (request.method === "GET") {
+    const [plan, st] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
+    return [200, cyrkOpis(env, plan, st, teraz)];   // godziny planu dopiero po podaniu PIN-u
+  }
+  let body;
+  try { body = await request.json(); } catch { return [400, { error: "Zły format zapytania." }]; }
+  const gate = await pinGate(env, await pinSource(env), body && body.pin);
+  if (gate) return gate;
+  const [plan, st] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
+  const zGodzinami = (p, s) => ({ ...cyrkOpis(env, p, s, teraz), robocze: p.robocze, wolne: p.wolne });
+  if (body.akcja === "pokaz") return [200, zGodzinami(plan, st)];
+  if (body.akcja === "harmonogram") {
+    let nowy;
+    try { nowy = { wl: body.wl === true, robocze: cyrkPrzedzialy(body.robocze), wolne: cyrkPrzedzialy(body.wolne) }; }
+    catch (e) { return [400, { error: e.message }]; }
+    if (nowy.wl && !nowy.robocze.length && !nowy.wolne.length) return [400, { error: "Wpisz co najmniej jeden przedział." }];
+    await env.PANEL_KV.put("cyrk-plan", JSON.stringify(nowy));
+    return [200, zGodzinami(nowy, st)];
+  }
+  if (body.akcja !== "wlacz" && body.akcja !== "wylacz") return [400, { error: "Nieznana czynność." }];
+  if (!cyrkId(env)) return [503, { error: "Gniazdko nie jest jeszcze podłączone do serwera (zmienna TUYA_CYRK_ID)." }];
+  try {
+    const wl = await cyrkPrzelacz(env, body.akcja === "wlacz");
+    const nowy = { ...st, wl, t: teraz, zrodlo: "panel", blad: null };
+    await cyrkStanZapisz(env, nowy);
+    return [200, zGodzinami(plan, nowy)];
+  } catch (e) { return [502, { error: String(e && e.message || e) }]; }
+}
+
 // ------------------------------------------------------------ limit odczytów na żywo
 // Limit jest przybliżony: pamięć KV nie liczy niepodzielnie, więc odczyty z kilku miejsc świata
 // naraz mogą go przekroczyć. Chroni pakiet Tuya przed zwykłym nadużyciem, nie jest zabezpieczeniem.
@@ -1119,6 +1258,16 @@ export default {
       }
     }
 
+    // pompa cyrkulacyjna (gniazdko): stan, przełączanie i harmonogram; zmiany z PIN-em
+    if (path === "/cyrkulacja" && (request.method === "GET" || request.method === "POST")) {
+      try {
+        const [status, data] = await handleCyrkulacja(request, env);
+        return json(status, data);
+      } catch (e) {
+        return json(502, { error: String(e && e.message || e) });
+      }
+    }
+
     // zmiana parametru albo PIN-u (zawsze z PIN-em)
     if (request.method === "POST" && (path === "/zapis" || path === "/pin")) {
       try {
@@ -1180,8 +1329,12 @@ export default {
     }
   },
 
-  // Wywoływane przez Cron Trigger co 15 minut: uruchamia logger w GitHub Actions.
+  // Cron Trigger co 15 minut uruchamia logger w GitHub Actions, a drugi, co 5 minut, prowadzi cyrkulację.
   async scheduled(controller, env, ctx) {
+    if (controller && controller.cron === CYRK_CRON) {
+      console.log("Cyrkulacja: " + await cyrkulacjaCron(env));
+      return;
+    }
     // Strażnik i logger są niezależne: błąd jednego nie zatrzymuje drugiego.
     const [str, log] = await Promise.allSettled([straznik(env), uruchomLogger(env)]);
     console.log("Strażnik: " + (str.status === "fulfilled" ? str.value : "błąd: " + (str.reason && str.reason.message)));

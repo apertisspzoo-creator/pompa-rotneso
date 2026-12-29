@@ -729,6 +729,27 @@
         <div id="czKarta" class="cz-karta p-4"></div>
       </div>
       <div id="czOcena" class="cz-karta p-4"></div>
+      <!-- Gniazdko pompy cyrkulacyjnej: widoczne dopiero, gdy serwer zna adres /cyrkulacja -->
+      <div id="cyKarta" class="cz-karta p-4 flex flex-col gap-3" style="display:none">
+        <div>
+          <h2 class="text-sm font-bold text-slate-100">Cyrkulacja ciepłej wody</h2>
+          <p id="cyStan" class="text-sm text-slate-300" role="status"></p>
+          <p id="cyBlad" class="text-sm text-orange-300"></p>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-sm text-slate-300">PIN panelu<br><input id="cyPin" type="password" autocomplete="off" class="cz-pole mt-1"></label>
+          <button type="button" class="cz-btn" data-cy="wlacz">Włącz</button>
+          <button type="button" class="cz-btn" data-cy="wylacz">Wyłącz</button>
+          <button type="button" class="cz-btn" data-cy="pokaz">Pokaż harmonogram</button>
+        </div>
+        <form id="cyPlan" class="flex flex-col gap-3" style="display:none">
+          <label class="text-sm text-slate-300">Poniedziałek–piątek<br><textarea id="cyRob" rows="2" class="cz-pole mt-1 w-full py-2" placeholder="06:00-09:00, 16:00-22:00"></textarea></label>
+          <label class="text-sm text-slate-300">Sobota i niedziela<br><textarea id="cyWol" rows="2" class="cz-pole mt-1 w-full py-2" placeholder="08:00-22:00"></textarea></label>
+          <label class="text-sm text-slate-200 flex items-center gap-2"><input id="cyWl" type="checkbox" class="w-5 h-5"> Harmonogram włączony</label>
+          <div><button class="cz-btn">Zapisz harmonogram</button></div>
+        </form>
+        <p id="cyWynik" class="text-sm" role="status"></p>
+      </div>
       <details id="czMiejsca" class="cz-karta p-4" style="display:none">
         <summary class="cursor-pointer text-sm font-bold text-slate-100">Przypisz czujniki do miejsc</summary>
         <p class="mt-2 text-sm text-slate-300">Ogrzej czujnik dłonią i sprawdź, który odczyt rośnie. Tutaj odczyt zmienia się co 5 minut, a na stronie sterownika w domowym Wi-Fi co 10 sekund.</p>
@@ -1472,7 +1493,7 @@
       if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); advisorSync(); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); loadWnioski(false); }
       if (tabId === 'params') loadParamGroups(false);
-      if (tabId === 'sensors') { czRysuj(); czOdswiez(); czWczytaj(); }
+      if (tabId === 'sensors') { czRysuj(); czOdswiez(); czWczytaj().then(cyWczytaj); }
     }
 
     // =========================================================================
@@ -3754,6 +3775,63 @@
         say('Brak odpowiedzi serwera. Odśwież panel i sprawdź, czy miejsca się zapisały.', 'text-rose-300');
       } finally { btn.disabled = false; pin.value = ''; }
     }
+    // ---- pompa cyrkulacyjna (gniazdko Wi-Fi). Stan pochodzi z pamięci serwera, więc otwarcie zakładki nie zużywa limitu Tuya.
+    function cyPokaz(d) {
+      const kiedy = d.t ? new Date(d.t).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      const kto = { harmonogram: 'harmonogram', panel: 'zmiana z panelu', gniazdko: 'zmiana poza panelem' }[d.zrodlo];
+      let t = !d.polaczona ? 'Gniazdko nie jest jeszcze podłączone do serwera.'
+        : typeof d.wl !== 'boolean' ? 'Stan gniazdka nie jest jeszcze znany.'
+        : (d.wl ? 'Włączona' : 'Wyłączona') + ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
+      if (d.polaczona) t += d.harmonogram ? ' Harmonogram działa.' : ' Harmonogram jest wyłączony.';
+      document.getElementById('cyStan').textContent = t;
+      // serwer sprawdza gniazdko najrzadziej co 2 godziny; dłuższa cisza znaczy, że nie działa jego drugi Cron Trigger
+      const cisza = d.polaczona && d.harmonogram && !d.blad && d.t && d.teraz - d.t > 3 * 3600000;
+      document.getElementById('cyBlad').textContent = d.blad ? 'Ostatnia próba się nie udała: ' + d.blad.txt
+        : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.' : '';
+      document.getElementById('cyKarta').style.display = '';
+    }
+    function cyGodziny(lista) {
+      const g = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      return lista.map(p => g(p[0]) + '-' + g(p[1])).join(', ');
+    }
+    async function cyWczytaj() {
+      if (!writeInfo || !writeInfo.cyrkulacja) return;   // starszy serwer odpowiedziałby odczytem pompy
+      try {
+        const r = await fetch(LIVE_URL + 'cyrkulacja', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+        const j = await r.json();
+        if (r.ok) cyPokaz(j);
+      } catch (e) { /* karta zostaje z ostatnim stanem */ }
+    }
+    async function cyWyslij(akcja) {
+      const pin = document.getElementById('cyPin'), out = document.getElementById('cyWynik'), plan = document.getElementById('cyPlan');
+      const say = (t, c) => { out.textContent = t; out.className = 'text-sm ' + c; };
+      if (!pin.value) return say('Wpisz PIN panelu.', 'text-orange-300');
+      const body = { pin: pin.value, akcja };
+      if (akcja === 'harmonogram') Object.assign(body, { wl: document.getElementById('cyWl').checked, robocze: document.getElementById('cyRob').value, wolne: document.getElementById('cyWol').value });
+      const guziki = document.querySelectorAll('#cyKarta button');
+      guziki.forEach(b => { b.disabled = true; });
+      say(akcja === 'pokaz' ? 'Wczytuję…' : 'Wysyłam i sprawdzam…', 'text-sky-300');
+      try {
+        const r = await fetch(LIVE_URL + 'cyrkulacja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+        const j = await r.json();
+        if (!r.ok) { if (r.status === 403) pin.value = ''; return say(j.error || 'HTTP ' + r.status, 'text-rose-300'); }
+        cyPokaz(j);
+        if (akcja === 'pokaz' || akcja === 'harmonogram') {
+          document.getElementById('cyRob').value = cyGodziny(j.robocze);
+          document.getElementById('cyWol').value = cyGodziny(j.wolne);
+          document.getElementById('cyWl').checked = j.harmonogram;
+          plan.style.display = '';
+        }
+        // PIN zostaje w polu po pokazaniu harmonogramu, żeby nie wpisywać go drugi raz przy zapisie
+        if (akcja !== 'pokaz') pin.value = '';
+        say({ pokaz: '', harmonogram: j.harmonogram ? 'Zapisano. Harmonogram zacznie działać w ciągu 5 minut.' : 'Zapisano. Harmonogram jest wyłączony.',
+          wlacz: 'Cyrkulacja włączona.', wylacz: 'Cyrkulacja wyłączona.' }[akcja] + ((akcja === 'wlacz' || akcja === 'wylacz') && j.harmonogram ? ' Tak zostanie do najbliższej zmiany w harmonogramie.' : ''), 'text-emerald-300');
+      } catch (e) {
+        say('Brak odpowiedzi serwera. Sprawdź stan za chwilę.', 'text-rose-300');
+      } finally { guziki.forEach(b => { b.disabled = false; }); }
+    }
+    document.querySelectorAll('#cyKarta [data-cy]').forEach(b => b.addEventListener('click', () => cyWyslij(b.dataset.cy)));
+    document.getElementById('cyPlan').addEventListener('submit', e => { e.preventDefault(); cyWyslij('harmonogram'); });
     let czNazwyDo = 0;   // po zapisie pamięć serwera przez chwilę oddaje stare nazwy, więc trzymamy nowe
 
     // ---- pobieranie
