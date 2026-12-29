@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-29T23:28:14Z",
+  "timestamp": "2026-12-29T23:30:25Z",
   "groups": {
     "system": {
-      "time": "2026-12-29T23:28:22Z",
+      "time": "2026-12-29T23:30:33Z",
       "fresh": true
     },
     "module": {
-      "time": "2026-12-29T23:28:32Z",
+      "time": "2026-12-29T23:30:43Z",
       "fresh": true
     }
   },
-  "data_time": "2026-12-29T23:28:32Z",
+  "data_time": "2026-12-29T23:30:43Z",
   "fresh": true,
-  "fresh_time": "2026-12-29T23:28:32Z",
+  "fresh_time": "2026-12-29T23:30:43Z",
   "TA": 5.8,
   "TR": 21.1,
   "T5": 42.3,
@@ -24,16 +24,16 @@
   "PWM": 38.0,
   "COMP": 0.0,
   "FAN": 0,
-  "TD": 24.1,
-  "TS": 15.1,
+  "TD": 23.9,
+  "TS": 14.9,
   "TCS": 4.8,
-  "TF": 4.9,
+  "TF": 4.8,
   "PRSd": 8.4,
   "EEV": 336,
-  "SHPV": 10.2,
-  "TPRZECH": 10.6,
+  "SHPV": 10.1,
+  "TPRZECH": 10.5,
   "INVT_KW": 0.0,
-  "INVT_I": 0.1,
+  "INVT_I": 0.0,
   "INVT_V": 0.0,
   "INVT_INFO": 7,
   "PUMP_ERR": 0,
@@ -50,7 +50,7 @@
   "FAN_SET": 0,
   "SET_CWU": 45,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-29T23:28:14Z",
+  "SET_CWU_TIME": "2026-12-29T23:30:25Z",
   "SET_CO": 29,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -112,19 +112,19 @@
     },
     {
       "label": "Temp. lameli TF",
-      "value": 4.9,
+      "value": 4.8,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TD temp. tłoczenia",
-      "value": 24.1,
+      "value": 23.9,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TS temp. ssania",
-      "value": 15.1,
+      "value": 14.9,
       "unit": "°C",
       "module": true
     },
@@ -148,7 +148,7 @@
     },
     {
       "label": "SHPV.EEVm temp.",
-      "value": 10.2,
+      "value": 10.1,
       "unit": "°C",
       "module": true
     },
@@ -178,13 +178,13 @@
     },
     {
       "label": "INVT.I prąd wyjściowy",
-      "value": 0.1,
+      "value": 0.0,
       "unit": "A",
       "module": true
     },
     {
       "label": "Temp.T.PRZECH.",
-      "value": 10.6,
+      "value": 10.5,
       "unit": "°C",
       "module": true
     },
