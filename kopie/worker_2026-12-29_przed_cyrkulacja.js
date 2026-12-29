@@ -820,9 +820,10 @@ async function handleWrite(request, env) {
 
 // ------------------------------------------------- historia odczytów z salonu
 // Wspólna dla wszystkich przeglądarek panelu: jeden wpis "salon" w pamięci KV (PANEL_KV).
-// Odczyt wpisuje się ręcznie w doradcy zadanej CO. Do pompy nic stąd nie idzie.
+// Odczyt wpisuje się ręcznie w doradcy zadanej CO albo raz na godzinę dopisuje go czujnik (pole a: 1).
+// Do pompy nic stąd nie idzie.
 // Bez PIN-u (to tylko temperatury z pokoju), ale z dziennym limitem zapisów i kontrolą wartości.
-const SALON_MAX = 500;          // tyle odczytów trzymamy, starsze odpadają
+const SALON_MAX = 1500;         // tyle odczytów trzymamy, starsze odpadają
 const SALON_DZIENNIE = 100;     // tyle zmian na dobę (limit KV w darmowym planie: 1000 zapisów na dobę)
 function salonEntry(e) {
   if (!e || typeof e !== "object") return null;
@@ -874,6 +875,9 @@ async function handleSalon(request, env) {
 // ------------------------------------------------- czujniki temperatury na rurach
 // Sterownik w domu wysyła co 5 minut POST /czujniki z nagłówkiem X-Klucz (sekret CZUJNIKI_KLUCZ).
 // Treść: { "0x<adres czujnika>": temperatura albo null }. Panel czyta GET /czujniki.
+// Pole "salon" to czujnik pokojowy Shelly BLU H&T Display ZB, który sterownik odbiera przez Bluetooth:
+// { t: temperatura, rh: wilgotność, bat: bateria }. Ostatni odczyt jest w GET /czujniki, a raz na godzinę
+// temperatura trafia do historii salonu.
 // Miejsca przypisuje się do adresów w panelu (POST /czujniki-nazwy, z PIN-em).
 // Do pompy nic stąd nie idzie, a sterownik nie dostaje żadnych poleceń.
 const CZ_KLUCZ_MIN = 24;
@@ -890,6 +894,19 @@ async function kvJson(env, k, pusty) {
 function czTemp(v) {
   return typeof v === "number" && Number.isFinite(v) && v >= -30 && v <= 110 && v !== 85 ? Math.round(v * 10) / 10 : null;
 }
+const CZ_SALON_CO_MS = 59 * 60 * 1000;  // co tyle temperatura z salonu trafia do wspólnej historii
+function czSalon(s) {
+  if (!s || typeof s !== "object") return null;
+  const l = (v, lo, hi, d) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * d) / d : null;
+  const t = l(s.t, 5, 35, 10);
+  return t === null ? null : { t, rh: l(s.rh, 0, 100, 1), bat: l(s.bat, 0, 100, 1) };
+}
+async function salonZCzujnika(env, ts, t) {
+  // błąd odczytu przerywa zapis, żeby nie nadpisać historii pustą
+  const rec = await kvJson(env, "salon", { log: [], dzien: "", n: 0 });
+  rec.log = [...(Array.isArray(rec.log) ? rec.log : []), { ts, room: t, ta: null, set: null, a: 1 }].sort((a, b) => a.ts - b.ts).slice(-SALON_MAX);
+  await env.PANEL_KV.put("salon", JSON.stringify(rec));
+}
 export async function czujnikiOdbierz(request, env, teraz = Date.now()) {
   const klucz = String(env.CZUJNIKI_KLUCZ || "");
   if (!env.PANEL_KV || klucz.length < CZ_KLUCZ_MIN) return [503, { error: "Odbiór czujników wyłączony: brak pamięci KV albo sekretu CZUJNIKI_KLUCZ." }];
@@ -899,7 +916,8 @@ export async function czujnikiOdbierz(request, env, teraz = Date.now()) {
   let body;
   try { body = JSON.parse(tekst); } catch { return [400, { error: "Zły format." }]; }
   const nowe = Object.entries(body && typeof body === "object" && !Array.isArray(body) ? body : {}).filter(([a]) => CZ_ADRES.test(a));
-  if (!nowe.length || nowe.length > CZ_MAX) return [400, { error: "Brak czujników albo za dużo." }];
+  const salon = czSalon(body && body.salon);
+  if ((!nowe.length && !salon) || nowe.length > CZ_MAX) return [400, { error: "Brak czujników albo za dużo." }];
   // błąd odczytu KV przerywa zapis, żeby nie nadpisać historii pustą
   const rec = await kvJson(env, "czujniki", { adr: [], log: [] });
   const ostatni = rec.log.at(-1);
@@ -911,13 +929,20 @@ export async function czujnikiOdbierz(request, env, teraz = Date.now()) {
   const wiersze = log.map((w) => [w[0], ...adr.map((a) => w[rec.adr.indexOf(a) + 1] ?? null)]);
   for (const a of wart.keys()) if (!adr.includes(a)) { adr.push(a); wiersze.forEach((w) => w.push(null)); }
   wiersze.push([teraz, ...adr.map((a) => wart.get(a) ?? null)]);
-  await env.PANEL_KV.put("czujniki", JSON.stringify({ adr, log: wiersze }));
+  const nowy = { adr, log: wiersze, salon: salon ? { ts: teraz, ...salon } : rec.salon || null, salonHist: rec.salonHist || 0 };
+  const doHistorii = salon && teraz - nowy.salonHist >= CZ_SALON_CO_MS;
+  if (doHistorii) nowy.salonHist = teraz;
+  await env.PANEL_KV.put("czujniki", JSON.stringify(nowy));
+  if (doHistorii) {
+    // temperatury z rur są już zapisane, więc kłopot z historią salonu ich nie cofa
+    try { await salonZCzujnika(env, teraz, salon.t); } catch (e) { console.log("salon z czujnika: " + (e && e.message)); }
+  }
   return [200, { ok: true, zapisano: true }];
 }
 async function czujnikiDaj(env) {
   if (!env.PANEL_KV) return [503, { error: "Czujniki wymagają pamięci KV (powiązanie PANEL_KV w Cloudflare)." }];
   const [rec, nazwy] = await Promise.all([kvJson(env, "czujniki", { adr: [], log: [] }), kvJson(env, "czujniki-nazwy", {})]);
-  return [200, { teraz: Date.now(), klucz: String(env.CZUJNIKI_KLUCZ || "").length >= CZ_KLUCZ_MIN, adr: rec.adr, log: rec.log, nazwy }];
+  return [200, { teraz: Date.now(), klucz: String(env.CZUJNIKI_KLUCZ || "").length >= CZ_KLUCZ_MIN, adr: rec.adr, log: rec.log, nazwy, salon: rec.salon || null }];
 }
 async function czujnikiNazwij(request, env) {
   if (!env.PANEL_KV) return [503, { error: "Czujniki wymagają pamięci KV (powiązanie PANEL_KV w Cloudflare)." }];
