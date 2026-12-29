@@ -2,7 +2,7 @@
  "grupy": {
   "00": {
    "tytul": "Parametry",
-   "czas": "2026-12-29T16:16:07Z",
+   "czas": "2026-12-29T19:30:52Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -56,11 +56,11 @@
     {
      "pid": 414,
      "nazwa": "Zadana temp. CWU",
-     "wartosc": 46,
+     "wartosc": 45,
      "jedn": "°C",
      "min": 20,
      "max": 60,
-     "raw": 46,
+     "raw": 45,
      "flaga": 0,
      "typ": 1,
      "rmin": 20,
@@ -800,7 +800,7 @@
   },
   "01": {
    "tytul": "Parametry systemu",
-   "czas": "2026-12-29T16:30:52Z",
+   "czas": "2026-12-29T19:45:50Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -2936,7 +2936,7 @@
   },
   "04": {
    "tytul": "Ustawienia EEV",
-   "czas": "2026-12-29T14:00:52Z",
+   "czas": "2026-12-29T17:15:48Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -3440,7 +3440,7 @@
   },
   "05": {
    "tytul": "Ustawienia EEVm",
-   "czas": "2026-12-29T14:15:45Z",
+   "czas": "2026-12-29T17:30:49Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -4121,7 +4121,7 @@
   },
   "07": {
    "tytul": "Ustawienia rozmrażania",
-   "czas": "2026-12-29T14:31:09Z",
+   "czas": "2026-12-29T17:45:53Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -4706,7 +4706,7 @@
   },
   "08": {
    "tytul": "Antifreeze & KON",
-   "czas": "2026-12-29T14:46:18Z",
+   "czas": "2026-12-29T18:00:52Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -4917,7 +4917,7 @@
   },
   "09": {
    "tytul": "Ustawienia ochrony",
-   "czas": "2026-12-29T15:00:52Z",
+   "czas": "2026-12-29T18:15:47Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -5565,7 +5565,7 @@
   },
   "0a": {
    "tytul": "Wejście i czujniki",
-   "czas": "2026-12-29T15:15:53Z",
+   "czas": "2026-12-29T18:31:06Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -6152,7 +6152,7 @@
   },
   "0b": {
    "tytul": "Testowanie",
-   "czas": "2026-12-29T15:30:52Z",
+   "czas": "2026-12-29T18:46:06Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -6846,7 +6846,7 @@
   },
   "0c": {
    "tytul": "Kontrola energii",
-   "czas": "2026-12-29T15:45:50Z",
+   "czas": "2026-12-29T19:01:09Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -7541,7 +7541,7 @@
   },
   "0d": {
    "tytul": "Ustawienia inż.",
-   "czas": "2026-12-29T16:01:00Z",
+   "czas": "2026-12-29T19:15:54Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798563643859,
-  "grupa": "03",
-  "sesja": "cd58fe",
-  "wyslano": "01 cd 58 fe 03 00 00 03",
+  "t": 1798573544294,
+  "grupa": "01",
+  "sesja": "a97f1e",
+  "wyslano": "01 a9 7f 1e 03 00 00 01",
   "send_ok": true,
   "blokow": 7
  },

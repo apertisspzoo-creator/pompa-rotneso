@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const kod = html.split("// >>> OCENA BUFORA I PIĘTER")[1].split("// <<< OCENA BUFORA I PIĘTER")[0].replace(/^.*\n/, "");
-const { ocenaRoznicy, ocenaBufora, ocenZHistorii } = new Function("isDefrostRow", kod + "; return { ocenaRoznicy, ocenaBufora, ocenZHistorii };")(r => r.ROZMRAZANIE === true);
+const { ocenaRoznicy, ocenaBufora, ocenZHistorii, ocBuforZaniza, OC_ROTAMETRY } = new Function("isDefrostRow", kod + "; return { ocenaRoznicy, ocenaBufora, ocenZHistorii, ocBuforZaniza, OC_ROTAMETRY };")(r => r.ROZMRAZANIE === true);
 
 const T0 = Date.parse("2026-12-26T09:30:00Z"), MIN = 60000;
 const pompa = (min, x = {}) => ({ ts: new Date(T0 - min * MIN).toISOString(), COMP: 39, S3V1: true, MOD_OK: true, fresh: true, TWwy1: 30.2, TWW1: 27.1, FLOW: 1606, ...x });
@@ -69,4 +69,35 @@ test("czujnik ogrzany dłonią nie psuje oceny, nawet gdy jest chłodniejszy ni�
   }
   const l = log(); l.forEach((w, i) => { w[4] = i % 2 ? 21 : 27; });
   assert.equal(ocenZHistorii(bieg(), l, wartosc, T0).pietra[0].stan, "brak");
+});
+
+// odczyty z 29.12 o 18:18: podłoga nie grzeje, rury mają 21,2–22,4 °C, a czujnik bufora 18,9 °C
+const POSTOJ = [21.9, 21.2, 22.4, 21.8, 22.1, 22.3];
+test("czujnik bufora zimniejszy od wszystkich rur przy postoju podłogi zaniża", () => {
+  assert.deepEqual(ocBuforZaniza(log([...POSTOJ, 18.9]), wartosc), { buf: 18.9, rura: 21.2 });
+  assert.equal(ocBuforZaniza(log([...POSTOJ, 21.5]), wartosc), null);
+  assert.equal(ocBuforZaniza(log([...POSTOJ, null]), wartosc), null);
+  assert.equal(ocBuforZaniza(log([...RANO.slice(0, 6), 19]), wartosc), null);   // podłoga grzeje: nie rozstrzyga
+  const l = log([...POSTOJ, 18.9]); l.slice(-3).forEach(w => { w[7] = 21.6; });     // poprawiony czujnik od razu wraca do oceny
+  assert.equal(ocBuforZaniza(l, wartosc), null);
+});
+test("zaniżający czujnik bufora nie przesądza o mieszaniu ani o wzywaniu instalatora", () => {
+  const l = log([...RANO.slice(0, 6), 23.1]);
+  l.unshift(...log([...POSTOJ, 18.9]).map(w => [w[0] - 3 * 60 * MIN, ...w.slice(1)]));
+  const t = ocenZHistorii(bieg(), l, wartosc, T0).bufor.tekst;
+  assert.match(t, /Czujnika bufora nie biorę do oceny, bo zaniża.*18,9 °C.*21,2 °C/);
+  assert.doesNotMatch(t, /instalator|23,1|Rozstrzygnie/);
+});
+test("rotametry: 1104 l/h razem, liczone tylko dla grzania po ich ustawieniu", () => {
+  assert.equal(OC_ROTAMETRY.lh, 1104);
+  assert.doesNotMatch(ocenZHistorii(bieg(), log(), wartosc, T0).bufor.tekst, /rotametr/i);
+  const d = OC_ROTAMETRY.odMs + 120 * MIN - T0;
+  const o = ocenZHistorii(bieg().map(r => ({ ...r, ts: new Date(Date.parse(r.ts) + d).toISOString() })), log().map(w => [w[0] + d, ...w.slice(1)]), wartosc, T0 + d);
+  assert.match(o.bufor.tekst, /Według rotametrów z 29\.12\.2026 piętra biorą razem 1104 l\/h.*nie powinny wciągać/);
+  assert.doesNotMatch(o.bufor.tekst, /Z temperatur wychodzi/);   // szacunek około 1100 l/h się zgadza
+});
+test("rotametry: niezgodność z temperaturami jest pokazana, a za duży przepływ pięter zgłoszony", () => {
+  const p = { zas: 29.2, pow: 26, przeplyw: 1612 }, s = [26.1, 25.3, 24.9], r = [21.9, 23.1, 21.2], dt = [4.2, 2.2, 3.7];
+  assert.match(ocenaBufora(p, s, r, dt, null, OC_ROTAMETRY).tekst, /1104 l\/h.*Z temperatur wychodzi jednak około 1500 l\/h/);
+  assert.match(ocenaBufora({ ...p, przeplyw: 900 }, s, r, dt, null, OC_ROTAMETRY).tekst, /mogą wciągać chłodny powrót/);
 });
