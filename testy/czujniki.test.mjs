@@ -67,3 +67,28 @@ test("czujniki: miejsca tylko z PIN-em, każde raz", async () => {
 test("czujniki: obca strona nie czyta", async () => {
   assert.equal((await worker.fetch(new Request("https://s/czujniki", { headers: { Origin: "https://obca.pl" } }), env, {})).status, 403);
 });
+test("salon: czujnik pokojowy trafia do panelu, a raz na godzinę do historii", async () => {
+  const S = { t: 21.84, rh: 45, bat: 90 }, hist = async () => JSON.parse(await env.PANEL_KV.get("salon") || '{"log":[]}').log;
+  await env.PANEL_KV.put("salon", JSON.stringify({ log: [{ ts: T0 - 1000, room: 21, ta: 3, set: 30 }], dzien: "", n: 0 }));
+  await czujnikiOdbierz(post({ [A]: 20, salon: S }), env, T0);
+  assert.deepEqual((await daj()).salon, { ts: T0, t: 21.8, rh: 45, bat: 90 });
+  assert.deepEqual((await daj()).adr, [A]);
+  for (let i = 1; i < 12; i++) await czujnikiOdbierz(post({ [A]: 20, salon: S }), env, T0 + i * 300000);
+  assert.equal((await hist()).length, 2);
+  await czujnikiOdbierz(post({ [A]: 20, salon: { t: 22 } }), env, T0 + 3600000);
+  assert.deepEqual((await hist()).at(-1), { ts: T0 + 3600000, room: 22, ta: null, set: null, a: 1 });
+  assert.equal((await hist()).length, 3);
+  // cisza w Bluetooth: zostaje ostatni znany odczyt ze swoim czasem, historia nie rośnie
+  await czujnikiOdbierz(post({ [A]: 20 }), env, T0 + 3 * 3600000);
+  assert.equal((await daj()).salon.ts, T0 + 3600000);
+  assert.equal((await hist()).length, 3);
+});
+test("salon: działa bez czujników na rurach, śmieci odpadają, błąd historii nie psuje reszty", async () => {
+  assert.equal((await czujnikiOdbierz(post({ salon: { t: 21 } }), env, T0))[0], 200);
+  for (const zle of [{ salon: { t: 80 } }, { salon: { t: "21" } }, { salon: 21 }, { salon: null }]) assert.equal((await czujnikiOdbierz(post(zle), env, T0 + 9e6))[0], 400);
+  const get = env.PANEL_KV.get;
+  env.PANEL_KV.get = async (k, t) => { if (k === "salon") throw new Error("KV"); return get(k, t); };
+  assert.equal((await czujnikiOdbierz(post({ [A]: 25, salon: { t: 21 } }), env, T0 + 9e6))[0], 200);
+  env.PANEL_KV.get = get;
+  assert.equal((await daj()).log.at(-1).at(-1), 25);
+});
