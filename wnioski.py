@@ -39,7 +39,15 @@ POBOR_SKOK_K = 2.0          # taki spadek między odczytami w ostatniej godzinie
 SZRON_START_K = 6.5         # hipoteza z czterech rozmrażań 23-25.12.2026
 SZRON_MIN_N = 8             # od tylu rozmrażań system liczy własny próg
 POBOR_K_H = 2.4             # szybszy spadek temperatury zasobnika uznajemy za pobór wody
+# Pierwsze pełne doby kolejnych okresów porównawczych ciepłej wody. Dób z różnych okresów nie uśredniamy
+# ani nie porównujemy ze sobą. Nowy okres: dopisz datę na końcu (sama data, bez powodu: repozytorium jest publiczne).
+OKRESY_WODY = ("2026-12-29",)
 OCENA = "ocena inżynierska"
+
+
+def okres_wody(dzien):
+    """Pierwsza doba okresu, do którego należy dzień (RRRR-MM-DD); "" = przed pierwszą datą."""
+    return max((o for o in OKRESY_WODY if o <= dzien), default="")
 
 
 def _pewne(history):
@@ -395,14 +403,19 @@ def _stopien(v, dobre, dopuszczalne):
     return "dobrze" if w(dobre) else "srednio" if w(dopuszczalne) else "zle"
 
 
-def policz_wskazniki(okno, okno_rozm=None):
-    e, er = _energia(okno), _energia(okno_rozm or okno)
+def policz_wskazniki(okno, okno_rozm=None, okno_wody=None):
+    """okno_wody: część okna z bieżącego okresu ciepłej wody; bez niej woda liczy się z całego okna."""
+    woda = okno if okno_wody is None else okno_wody
+    e, er, ew = _energia(okno), _energia(okno_rozm or okno), _energia(woda)
     h = e["h_pewne"]
     starty, biegi = _biegi(okno)
-    dogrz = _dogrzania(okno)
+    dogrz = _dogrzania(woda)
     # krótkie dogrzania ciepłej wody mają własny wskaźnik, tu liczy się tylko taktowanie podłogówki
     na_co = [b[2] for b in biegi if b[0]["w"].get("S3V1") is True]
-    skad = _przyczyny(okno, starty, biegi, dogrz)
+    skad = _przyczyny(okno, starty, biegi, _dogrzania(okno))
+    if woda is not okno:
+        z_wody = _przyczyny(woda, [], [], dogrz)
+        skad.update({k: z_wody[k] for k in ("dogrzania", "po_poborze", "przelaczenia")})
     noce = list(_stygniecie_noca(okno).values())
     # pojedynczy niski odczyt bywa chwilą przełączania zaworu, dlatego liczy się dopiero para z rzędu
     przeplyw = [max(a["w"]["FLOW"], b["w"]["FLOW"]) for a, b in zip(okno, okno[1:])
@@ -410,7 +423,7 @@ def policz_wskazniki(okno, okno_rozm=None):
     dt = [r["w"]["TWwy1"] - r["w"]["TWW1"] for r in okno
           if r["pracuje"] and not r["rozm"] and r["w"].get("S3V1") is True
           and liczba(r["w"].get("TWwy1")) and liczba(r["w"].get("TWW1"))]
-    na_dobe = lambda n: round(n / h * 24, 1) if h >= MIN_OKNO_H else None
+    na_dobe = lambda n, g=h: round(n / g * 24, 1) if g >= MIN_OKNO_H else None
     lista = [
         ("starty", "Starty sprężarki na dobę", na_dobe(len(starty)), "", (None, 6), (None, 15),
          "do 6 / 6–15 / ponad 15", OCENA),
@@ -419,7 +432,7 @@ def policz_wskazniki(okno, okno_rozm=None):
         ("krotkie", "Biegi na podłogówkę krótsze niż 20 min",
          round(sum(m < KROTKI_BIEG_MIN for m in na_co) * 100 / len(na_co)) if len(na_co) >= 10 else None,
          "%", (None, 10), (None, 20), "do 10 / 10–20 / ponad 20", OCENA),
-        ("dogrzania", "Dogrzania ciepłej wody na dobę", na_dobe(len(dogrz)), "", (None, 2),
+        ("dogrzania", "Dogrzania ciepłej wody na dobę", na_dobe(len(dogrz), ew["h_pewne"]), "", (None, 2),
          (None, 4), "do 2 / 2–4 / ponad 4", OCENA),
         ("stygniecie", "Nocne stygnięcie zasobnika", round(st.median(noce), 2) if noce else None, "K/h",
          (None, 0.35), (None, 0.6), "do 0,35 / 0,35–0,6 / ponad 0,6", OCENA),
@@ -434,10 +447,10 @@ def policz_wskazniki(okno, okno_rozm=None):
     ]
     wsk = [{"id": i, "nazwa": n, "wartosc": v, "jedn": j, "ocena": _stopien(v, a, b), "progi": p, "zrodlo": z}
            for i, n, v, j, a, b, p, z in lista]
-    prad = e["co_kwh"] + e["cwu_kwh"]
+    prad = ew["co_kwh"] + ew["cwu_kwh"]
     energia = {
         "prad_co": round(e["co_kwh"], 1), "prad_cwu": round(e["cwu_kwh"], 1),
-        "udzial_cwu": round(e["cwu_kwh"] * 100 / prad) if prad > 0.05 else None,
+        "udzial_cwu": round(ew["cwu_kwh"] * 100 / prad) if prad > 0.05 else None,
         "sprawnosc_co": _iloraz(er["co_cieplo"], er["co_spr_kwh"]),
         "sprawnosc_cwu": _iloraz(er["cwu_cieplo"], er["cwu_spr_kwh"]),
         "sprawnosc": _iloraz(er["co_cieplo"] + er["cwu_cieplo"], er["co_spr_kwh"] + er["cwu_spr_kwh"]),
@@ -523,8 +536,10 @@ def ucz_szronu(zdarzenia, wiersze):
 
 
 def ucz_wody(cechy, dzis):
-    dni = [c for d, c in cechy.items() if d < dzis and c.get("h_pewne", 0) >= PELNA_DOBA_H]
-    wyn = {"dni": len(dni), "potrzeba": 7, "gotowe": len(dni) >= 7}
+    """Średnie dobowe ciepłej wody, tylko z bieżącego okresu porównawczego."""
+    od = okres_wody(dzis)
+    dni = [c for d, c in cechy.items() if od <= d < dzis and c.get("h_pewne", 0) >= PELNA_DOBA_H]
+    wyn = {"dni": len(dni), "potrzeba": 7, "gotowe": len(dni) >= 7, "od": od or None}
     if wyn["gotowe"]:
         ost = dni[-28:]
         wyn["dogrzania"] = round(st.mean(c["dogrzania"] for c in ost), 1)
@@ -543,7 +558,8 @@ def ucz_skutkow(cechy, zdarzenia, dzis, sygnatura=None):
     Dzień zmiany i następny pomijamy, bo jastrych i zasobnik dochodzą jeszcze do nowej temperatury.
 
     Prąd podłogówki poprawiamy o resztę różnicy temperatur według sygnatury domu. Dopóki jej nie ma,
-    a doby po zmianie są średnio o ponad 0,5 K cieplejsze lub zimniejsze, wynik jest niejednoznaczny."""
+    a doby po zmianie są średnio o ponad 0,5 K cieplejsze lub zimniejsze, wynik jest niejednoznaczny.
+    Obie doby pary muszą być z tego samego okresu ciepłej wody, bo woda zmienia też liczbę startów."""
     na_k = sygnatura["kwh_na_k"] if (sygnatura or {}).get("gotowe") else None
     wyniki, czekaja = [], 0
     pola = {"SET_CO": "set_co", "SET_CWU": "set_cwu", "TRYB_CO": "tryb"}
@@ -560,20 +576,20 @@ def ucz_skutkow(cechy, zdarzenia, dzis, sygnatura=None):
                 if d >= dzis or c is None or c.get(pola[z["pole"]]) != wartosc:
                     break
                 if c.get("h_pewne", 0) >= PELNA_DOBA_H and liczba(c.get("ta_sr")):
-                    lista.append(c)
+                    lista.append((okres_wody(d), c))
             return lista
         przed, po = dni(-1, z["z"]), dni(1, z["na"])
         # zadana CO w trybie krzywej zmienia się sama, więc nie musi być równa
-        bez_co = z["pole"] == "TRYB_CO" or any(c.get("tryb") == "krzywa" for c in przed + po)
+        bez_co = z["pole"] == "TRYB_CO" or any(c.get("tryb") == "krzywa" for _, c in przed + po)
         inne = [p for k, p in pola.items() if k != z["pole"] and not (p == "set_co" and bez_co)]
         pary, wolne = [], list(przed)
-        for c in po:
-            kand = [p for p in wolne if abs(p["ta_sr"] - c["ta_sr"]) <= 2
+        for okres, c in po:
+            kand = [(o, p) for o, p in wolne if o == okres and abs(p["ta_sr"] - c["ta_sr"]) <= 2
                     and all(p.get(k) is not None and p.get(k) == c.get(k) for k in inne)]
             if kand:
-                p = min(kand, key=lambda p: abs(p["ta_sr"] - c["ta_sr"]))
-                wolne.remove(p)
-                pary.append((p, c))
+                naj = min(kand, key=lambda x: abs(x[1]["ta_sr"] - c["ta_sr"]))
+                wolne.remove(naj)
+                pary.append((naj[1], c))
         if len(pary) < 3:
             if (datetime.fromisoformat(dzis).date() - d0).days <= 9:
                 czekaja += 1
@@ -801,7 +817,9 @@ def policz(history, cechy_stare=None, plik_zdarzen=None):
     okno = [r for r in wiersze if r["t"] > teraz - timedelta(hours=OKNO_H)]
     h_okna = min(OKNO_H, (teraz - wiersze[0]["t"]).total_seconds() / 3600)
     okno_rozm = [r for r in wiersze if r["t"] > teraz - timedelta(hours=OKNO_ROZM_H)]
-    wsk, energia, h_pewne, skad = policz_wskazniki(okno, okno_rozm)
+    od_wody = okres_wody(dzis)
+    okno_wody = [r for r in okno if r["pl"].strftime("%Y-%m-%d") >= od_wody]
+    wsk, energia, h_pewne, skad = policz_wskazniki(okno, okno_rozm, okno_wody if len(okno_wody) < len(okno) else None)
 
     nauka, bledy = {}, []
     for nazwa, fn in (("sygnatura", lambda: ucz_sygnatury(cechy, dzis, zd)), ("pasmo", lambda: ucz_pasma(wiersze)),
@@ -817,7 +835,7 @@ def policz(history, cechy_stare=None, plik_zdarzen=None):
     do_zrobienia = [w for w in lista if w["poziom"] in ("alarm", "uwaga")]
     ost = wiersze[-1]["w"]
     wynik = {
-        "wersja": 1, "dane_do": ost["ts"],
+        "wersja": 1, "dane_do": ost["ts"], "woda_od": od_wody or None,
         "okno_h": round(h_okna), "pewne_h": round(h_pewne, 1),
         "poziom": lista[0]["poziom"] if lista else "ok",
         "propozycja": do_zrobienia[0]["id"] if do_zrobienia else None,

@@ -3084,7 +3084,9 @@
       // Doba i miesiąc tylko z prawdziwej historii: chwilowa moc razy 24 h zawyżała koszt,
       // bo sprężarka pracuje średnio około połowy doby.
       const day = isRealCloudHistory ? periodTotals(lastHours(cloudHistory, 24)) : null;
-      const week = isRealCloudHistory ? periodTotals(lastHours(cloudHistory, 168)) : null;
+      // Koszt miesiąca tylko z bieżącego okresu ciepłej wody (woda_od z wnioski.json), bez dób o innym zużyciu.
+      const okresOd = wnioskiData && wnioskiData.woda_od ? Date.parse(wnioskiData.woda_od + 'T00:00') : 0;
+      const week = isRealCloudHistory ? periodTotals(lastHours(cloudHistory, 168).filter(x => Date.parse(x.ts) >= okresOd)) : null;
       if (!day || day.sureH < 12) {
         ['calcDay', 'calcSave', 'calcSaveMonth', 'calcKwhHeat'].forEach(id => set(id, '—'));
         set('calcBasis', 'Czekam na co najmniej 12 godzin pewnych danych.');
@@ -3095,7 +3097,7 @@
       set('calcKwhHeat', day.heat > 0.5 ? `${fmt(day.elec * price / day.heat, 2)} zł` : '—');
       set('calcSaveMonth', week && week.sureH >= 48
         ? `koszt przy tej pogodzie: ok. ${Math.round(week.elec / week.sureH * 720 * price)} zł / 30 dni` : '');
-      set('calcBasis', `Policzone z ${fmt(day.sureH, 1)} h pewnych danych${week ? `; miesiąc ze średniej z ostatnich ${Math.round(week.sureH)} h pewnych danych` : ''}.`);
+      set('calcBasis', `Policzone z ${fmt(day.sureH, 1)} h pewnych danych${week && week.sureH >= 48 ? `; miesiąc ze średniej z ostatnich ${Math.round(week.sureH)} h pewnych danych` : '; koszt miesiąca pojawi się po 48 h pewnych danych'}.`);
     }
 
     function renderDiagnostics() {
@@ -3213,7 +3215,7 @@
       if (k.sygnatura) li.push(`<strong>Zużycie podłogówki a pogoda:</strong> ${k.sygnatura.gotowe ? `każdy stopień mniej na dworze to ok. ${plNum(k.sygnatura.kwh_na_k)} kWh na dobę więcej` : step(k.sygnatura, 'dni') + ' (dób)'}.`);
       if (k.pasmo) li.push(`<strong>Kiedy pompa rusza i staje:</strong> ${k.pasmo.gotowe ? `rusza ok. ${plNum(Math.abs(k.pasmo.start))} K ${k.pasmo.start < 0 ? 'poniżej' : 'powyżej'} nastawy, staje ok. ${plNum(Math.abs(k.pasmo.stop))} K ${k.pasmo.stop < 0 ? 'poniżej' : 'powyżej'}` : step(k.pasmo, 'biegi') + ' (biegów)'}.`);
       if (k.szron) li.push(`<strong>Próg szronu:</strong> ${k.szron.gotowe ? `własny próg ${plNum(k.szron.prog)} K` : `na razie hipoteza ${plNum(k.szron.prog)} K, ` + step(k.szron, 'rozmrazania') + ' (rozmrażań)'}.`);
-      if (k.woda) li.push(`<strong>Ciepła woda:</strong> ${k.woda.gotowe ? `średnio ${plNum(k.woda.dogrzania)} dogrzań na dobę` : step(k.woda, 'dni') + ' (dób)'}${drawHours() ? `; najwięcej wody ubywa około: ${drawHours()}` : ''}.`);
+      if (k.woda) li.push(`<strong>Ciepła woda:</strong> ${k.woda.gotowe ? `średnio ${plNum(k.woda.dogrzania)} dogrzań na dobę` : step(k.woda, 'dni') + ' (dób)'}${k.woda.od ? `, liczone od ${k.woda.od.slice(8, 10)}.${k.woda.od.slice(5, 7)}` : ''}${drawHours() ? `; najwięcej wody ubywa około: ${drawHours()}` : ''}.`);
       if (k.skutki) li.push(`<strong>Skutki zmian nastaw:</strong> ${k.skutki.wyniki && k.skutki.wyniki.length ? k.skutki.wyniki.map(z => `${esc(z.co)} ${esc(z.z)} → ${esc(z.na)}: ${z.kwh > 0 ? '+' : ''}${plNum(z.kwh)} kWh na dobę`).join('; ') : k.skutki.czekaja ? 'zbieram doby po ostatniej zmianie' : 'żadna zmiana nie ma jeszcze po 3 podobne doby przed i po'}.`);
       if (k.mapa) li.push(`<strong>Mapa sprawności:</strong> ${k.mapa.gotowe ? (k.mapa.pola || []).map(m => `${m.obieg === 'cwu' ? 'woda' : 'podłoga'} przy ${m.ta_od}…${m.ta_od + 5} °C i wodzie ${m.woda_od}…${m.woda_od + 5} °C: ${plNum(m.sprawnosc)}`).join('; ') || 'za mało próbek w polach' : step(k.mapa, 'dni') + ' (dób)'}.`);
       li.push('<strong>Strata na buforze:</strong> bieżącą ocenę pokazuje zakładka „Czujniki”.');

@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 KATALOG = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(KATALOG))
@@ -231,6 +232,39 @@ class Nauka(unittest.TestCase):
             w.update(TWwy1=22.0, TWwy2=22.0, TWW1=27.0, FAN=0, ROZMRAZANIE=True)
         # 5 % czasu przy −5 K zamiast +3 K: ciepło mniejsze o 0,05 × 8 / 3
         self.assertAlmostEqual(W.policz(h)[0]["energia"]["sprawnosc_co"], pelna * (1 - 0.05 * 8 / 3), delta=0.05)
+
+    def test_woda_uczy_sie_tylko_z_biezacego_okresu(self):
+        c = {f"2026-12-{d:02d}": cecha(3, 10, dogrzania=8 if d < 10 else 3) for d in range(1, 20)}
+        with mock.patch.object(W, "OKRESY_WODY", ("2026-12-10",)):
+            self.assertEqual(W.ucz_wody(c, "2026-12-09")["dogrzania"], 8)       # przed datą: jak dotąd
+            w = W.ucz_wody(c, "2026-12-12")
+            self.assertEqual((w["dni"], w["gotowe"], w["od"]), (2, False, "2026-12-10"))
+            self.assertEqual(W.ucz_wody(c, "2026-12-17")["dogrzania"], 3)       # bez starych ośmiu
+
+    def test_skutek_nie_laczy_dob_z_roznych_okresow_wody(self):
+        c = {f"2026-12-{d:02d}": cecha(3, 10, cwu_kwh=12.0 if d < 8 else 6.0, set_cwu=46.0 if d < 8 else 44.0)
+             for d in range(1, 16)}
+        zd = [{"ts": "2026-12-08T10:00:00Z", "typ": "zmiana_nastawy", "pole": "SET_CWU", "z": 46.0, "na": 44.0}]
+        with mock.patch.object(W, "OKRESY_WODY", ()):
+            self.assertEqual(len(W.ucz_skutkow(c, zd, "2026-12-16")["wyniki"]), 1)
+        with mock.patch.object(W, "OKRESY_WODY", ("2026-12-09",)):
+            self.assertEqual(W.ucz_skutkow(c, zd, "2026-12-16")["wyniki"], [])
+
+    def test_wskaznik_dogrzan_od_poczatku_okresu(self):
+        ids = lambda w: {x["id"]: x["wartosc"] for x in w["wskazniki"]}
+        with mock.patch.object(W, "OKRESY_WODY", ()):
+            calosc = W.policz(TRZY_DOBY)[0]
+        with mock.patch.object(W, "OKRESY_WODY", ("2026-12-24",)):      # ostatnia z trzech dób
+            ostatnia = W.policz(TRZY_DOBY)[0]
+        with mock.patch.object(W, "OKRESY_WODY", ("2026-12-24",)):      # dopiero 12 godzin nowego okresu
+            krotko = W.policz([w for w in TRZY_DOBY if w["ts"] < "2026-12-24T11:00"])[0]
+        self.assertEqual(ostatnia["skad"]["dogrzania"], 10)              # tyle ma doba 24.12 w cechach
+        self.assertLess(ostatnia["skad"]["dogrzania"], calosc["skad"]["dogrzania"])
+        self.assertIsNone(ids(krotko)["dogrzania"])
+        self.assertNotIn("dogrzania", [x["id"] for x in krotko["wnioski"]])
+        for i in ("starty", "bieg", "przeplyw", "rozmrazanie"):         # reszta nadal z całego okna
+            self.assertEqual(ids(ostatnia)[i], ids(calosc)[i])
+        self.assertEqual((calosc["woda_od"], ostatnia["woda_od"]), (None, "2026-12-24"))
 
     def test_przyczyny_dogrzan(self):
         def h(pobor):
