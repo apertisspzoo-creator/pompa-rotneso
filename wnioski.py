@@ -41,7 +41,7 @@ SZRON_MIN_N = 8             # od tylu rozmrażań system liczy własny próg
 POBOR_K_H = 2.4             # szybszy spadek temperatury zasobnika uznajemy za pobór wody
 # Pierwsze pełne doby kolejnych okresów porównawczych ciepłej wody. Dób z różnych okresów nie uśredniamy
 # ani nie porównujemy ze sobą. Nowy okres: dopisz datę na końcu (sama data, bez powodu: repozytorium jest publiczne).
-OKRESY_WODY = ("2026-12-29",)
+OKRESY_WODY = ("2026-12-30",)
 OCENA = "ocena inżynierska"
 
 
