@@ -1,56 +1,56 @@
 {
-  "timestamp": "2026-12-29T09:30:28Z",
+  "timestamp": "2026-12-29T09:45:23Z",
   "groups": {
     "system": {
-      "time": "2026-12-29T09:30:35Z",
+      "time": "2026-12-29T09:45:30Z",
       "fresh": true
     },
     "module": {
-      "time": "2026-12-29T09:30:47Z",
+      "time": "2026-12-29T09:45:40Z",
       "fresh": true
     }
   },
-  "data_time": "2026-12-29T09:30:47Z",
+  "data_time": "2026-12-29T09:45:40Z",
   "fresh": true,
-  "fresh_time": "2026-12-29T09:30:47Z",
-  "TA": 5.2,
-  "TR": 21.9,
-  "T5": 42.7,
+  "fresh_time": "2026-12-29T09:45:40Z",
+  "TA": 5.6,
+  "TR": 21.8,
+  "T5": 42.6,
   "TWwy1": 29.1,
-  "TWwy2": 28.9,
+  "TWwy2": 29.0,
   "TWW1": 25.8,
   "FLOW": 1612,
   "PUMP_RPM": 3056,
   "PWM": 38.0,
-  "COMP": 41.3,
-  "FAN": 500,
-  "TD": 59.5,
-  "TS": 0.4,
+  "COMP": 40.3,
+  "FAN": 495,
+  "TD": 59.4,
+  "TS": -0.5,
   "TCS": 29.2,
-  "TF": -1.0,
+  "TF": -0.8,
   "PRSd": 17.9,
   "EEV": 76,
-  "SHPV": 1.4,
+  "SHPV": 0.3,
   "TPRZECH": 13.7,
-  "INVT_KW": 0.85,
-  "INVT_I": 3.4,
-  "INVT_V": 142.7,
+  "INVT_KW": 0.83,
+  "INVT_I": 3.5,
+  "INVT_V": 138.7,
   "INVT_INFO": 0,
   "PUMP_ERR": 0,
   "S3V1": true,
   "S3V2": false,
   "S3V3": true,
-  "TA_SYS": 5.2,
+  "TA_SYS": 5.6,
   "TWOUT2": 29.0,
   "PWM_IN": 25.3,
   "WSSW": 2.0,
   "TAFD": 5.8,
-  "COMP_SET": 41.0,
-  "INVT_I_IN": 4.3,
-  "FAN_SET": 495,
+  "COMP_SET": 40.2,
+  "INVT_I_IN": 4.2,
+  "FAN_SET": 493,
   "SET_CWU": 46,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2026-12-29T09:30:28Z",
+  "SET_CWU_TIME": "2026-12-29T09:45:23Z",
   "SET_CO": 29,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -64,19 +64,19 @@
   "params": [
     {
       "label": "TR temp. pokojowa",
-      "value": 21.9,
+      "value": 21.8,
       "unit": "",
       "module": false
     },
     {
       "label": "TA' temp. otoczenia",
-      "value": 5.2,
+      "value": 5.6,
       "unit": "",
       "module": false
     },
     {
       "label": "T5 temp. CWU",
-      "value": 42.7,
+      "value": 42.6,
       "unit": "",
       "module": false
     },
@@ -112,19 +112,19 @@
     },
     {
       "label": "Temp. lameli TF",
-      "value": -1.0,
+      "value": -0.8,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TD temp. tłoczenia",
-      "value": 59.5,
+      "value": 59.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TS temp. ssania",
-      "value": 0.4,
+      "value": -0.5,
       "unit": "°C",
       "module": true
     },
@@ -148,7 +148,7 @@
     },
     {
       "label": "SHPV.EEVm temp.",
-      "value": 1.4,
+      "value": 0.3,
       "unit": "°C",
       "module": true
     },
@@ -160,25 +160,25 @@
     },
     {
       "label": "COMPf.SET pręd. docelowa",
-      "value": 41.0,
+      "value": 40.2,
       "unit": "rps",
       "module": true
     },
     {
       "label": "COMPf.CUR aktualna pręd.",
-      "value": 41.3,
+      "value": 40.3,
       "unit": "rps",
       "module": true
     },
     {
       "label": "INVT.Vout napięcia",
-      "value": 142.7,
+      "value": 138.7,
       "unit": "V",
       "module": true
     },
     {
       "label": "INVT.I prąd wyjściowy",
-      "value": 3.4,
+      "value": 3.5,
       "unit": "A",
       "module": true
     },
@@ -196,25 +196,25 @@
     },
     {
       "label": "INVT.I w prądzie",
-      "value": 4.3,
+      "value": 4.2,
       "unit": "A",
       "module": true
     },
     {
       "label": "INVT. Moc wyjściowa",
-      "value": 0.85,
+      "value": 0.83,
       "unit": "",
       "module": true
     },
     {
       "label": "FAN1.SET pręd. docelowa",
-      "value": 495,
+      "value": 493,
       "unit": "rpm",
       "module": true
     },
     {
       "label": "FAN1.CUR aktualna pręd.",
-      "value": 500,
+      "value": 495,
       "unit": "rpm",
       "module": true
     },
@@ -232,13 +232,13 @@
     },
     {
       "label": "TWwy2 temp.",
-      "value": 28.9,
+      "value": 29.0,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TA temp. otoczenia",
-      "value": 5.2,
+      "value": 5.6,
       "unit": "°C",
       "module": true
     },
