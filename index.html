@@ -743,6 +743,7 @@
           <button type="button" class="cz-btn" data-cy="pokaz">Pokaż harmonogram</button>
         </div>
         <form id="cyPlan" class="flex flex-col gap-3" style="display:none">
+          <p id="cyWskazowka" class="text-sm text-slate-400" style="display:none">Wpisz godziny i PIN, potem kliknij „Zapisz harmonogram”. Jeśli godziny były już kiedyś zapisane, wczytasz je przyciskiem „Pokaż harmonogram”.</p>
           <label class="text-sm text-slate-300">Poniedziałek–piątek<br><textarea id="cyRob" rows="2" class="cz-pole mt-1 w-full py-2" placeholder="06:00-09:00, 16:00-22:00"></textarea></label>
           <label class="text-sm text-slate-300">Sobota i niedziela<br><textarea id="cyWol" rows="2" class="cz-pole mt-1 w-full py-2" placeholder="08:00-22:00"></textarea></label>
           <label class="text-sm text-slate-200 flex items-center gap-2"><input id="cyWl" type="checkbox" class="w-5 h-5"> Harmonogram włączony</label>
@@ -3803,6 +3804,13 @@
       document.getElementById('cyBlad').textContent = d.blad ? 'Ostatnia próba się nie udała: ' + d.blad.txt
         : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.' : '';
       document.getElementById('cyKarta').style.display = '';
+      // bez działającego harmonogramu pola godzin są widoczne od razu; działający wczytuje dopiero „Pokaż harmonogram”
+      const plan = document.getElementById('cyPlan');
+      document.getElementById('cyWskazowka').style.display = d.harmonogram ? 'none' : '';
+      if (d.polaczona && !d.harmonogram && plan.style.display === 'none') {
+        plan.style.display = '';
+        document.getElementById('cyWl').checked = true;
+      }
     }
     function cyGodziny(lista) {
       const g = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -3830,15 +3838,17 @@
         const j = await r.json();
         if (!r.ok) { if (r.status === 403) pin.value = ''; return say(j.error || 'HTTP ' + r.status, 'text-rose-300'); }
         cyPokaz(j);
-        if (akcja === 'pokaz' || akcja === 'harmonogram') {
+        const pusty = !j.robocze.length && !j.wolne.length;
+        // gdy nic nie jest zapisane, „Pokaż harmonogram” nie kasuje godzin wpisanych już w pola
+        if (akcja === 'harmonogram' || (akcja === 'pokaz' && !pusty)) {
           document.getElementById('cyRob').value = cyGodziny(j.robocze);
           document.getElementById('cyWol').value = cyGodziny(j.wolne);
           document.getElementById('cyWl').checked = j.harmonogram;
-          plan.style.display = '';
         }
-        // PIN zostaje w polu po pokazaniu harmonogramu, żeby nie wpisywać go drugi raz przy zapisie
-        if (akcja !== 'pokaz') pin.value = '';
-        say({ pokaz: '', harmonogram: j.harmonogram ? 'Zapisano. Harmonogram zacznie działać w ciągu 5 minut.' : 'Zapisano. Harmonogram jest wyłączony.',
+        if (akcja === 'pokaz') plan.style.display = '';
+        // PIN zostaje w polu, dopóki harmonogram czeka na zapis, żeby nie wpisywać go drugi raz
+        if (akcja === 'harmonogram' || (akcja !== 'pokaz' && j.harmonogram)) pin.value = '';
+        say({ pokaz: pusty ? 'Nie ma jeszcze zapisanych godzin.' : '', harmonogram: j.harmonogram ? 'Zapisano. Harmonogram zacznie działać w ciągu 5 minut.' : 'Zapisano. Harmonogram jest wyłączony.',
           wlacz: 'Cyrkulacja włączona.', wylacz: 'Cyrkulacja wyłączona.' }[akcja] + ((akcja === 'wlacz' || akcja === 'wylacz') && j.harmonogram ? ' Tak zostanie do najbliższej zmiany w harmonogramie.' : ''), 'text-emerald-300');
       } catch (e) {
         say('Brak odpowiedzi serwera. Sprawdź stan za chwilę.', 'text-rose-300');
