@@ -1755,6 +1755,15 @@
       pinBtn.disabled = !pinOk;
       pinBtn.classList.toggle('opacity-40', !pinOk);
     }
+    // >>> ODPOWIEDŹ ZAPIS-INFO
+    // Czysta logika (testy/cyrkulacja-panel.test.mjs): co panel wie o serwerze po pytaniu o jego możliwości.
+    // Starszy serwer nie zna tego adresu i odpowiada zwykłym odczytem pompy (bez pola "wersja"). Odpowiedź
+    // z błędem to co innego: serwer jest ten sam, tylko teraz nie odpowiedział, więc panel zapyta jeszcze raz.
+    function infoSerwera(ok, status, j) {
+      if (!ok) return { blad: (j && j.error) || 'błąd serwera ' + status };
+      return (j && j.wersja >= 3) ? j : { stary: true, zapis: true };
+    }
+    // <<< ODPOWIEDŹ ZAPIS-INFO
     async function loadWriteInfo(force) {
       if (writeInfoBusy || (writeInfo && !writeInfo.blad && !force)) return;
       writeInfoBusy = true;
@@ -1763,9 +1772,9 @@
         const tm = setTimeout(() => ctl.abort(), 45000);
         const r = await fetch(LIVE_URL + 'zapis-info', { cache: 'no-store', signal: ctl.signal });
         clearTimeout(tm);
-        const j = await r.json();
-        // starszy serwer nie zna tego adresu i odpowiada zwykłym odczytem (bez pola "wersja")
-        writeInfo = (j && j.wersja >= 3) ? j : { stary: true, zapis: true };
+        let j = null;
+        try { j = await r.json(); } catch (e) { if (r.ok) throw e; }   // błąd serwera bywa bez treści
+        writeInfo = infoSerwera(r.ok, r.status, j);
       } catch (e) {
         writeInfo = { blad: e.name === 'AbortError' ? 'brak odpowiedzi' : e.message };
       } finally {
@@ -3872,12 +3881,29 @@
       if (przecinek) return `${dm}, ${hm}`;
       return d.toDateString() === new Date(teraz).toDateString() ? hm : `${dm} ${hm}`;
     }
+    // Serwer sprawdza gniazdko co 29 minut, a jego zegar chodzi co 5, więc zwykły stan ma najwyżej 34 minuty
+    // (39, gdy jeden przebieg zegara wypadnie). Stan starszy niż 40 minut znaczy, że sprawdzenia nie było albo
+    // serwer nie umiał go zapisać, więc nie jest to już stan pompy. Liczy się czas serwera (d.teraz), bo zegar
+    // telefonu może chodzić inaczej.
+    const CY_PEWNY_MS = 40 * 60000;
+    function cyNiepewny(d) {
+      return d.niepewny === true || (typeof d.wl === 'boolean' && !!d.t && d.teraz - d.t > CY_PEWNY_MS);
+    }
+    // Kiedy (czas serwera, ms) harmonogram następny raz zmieni stan pompy; null, gdy serwer tego nie podał.
+    function cyNastepnaMs(d) {
+      const n = d && d.nastepna;
+      if (!n || !d.teraz) return null;
+      const [g, m] = new Date(d.teraz).toLocaleTimeString('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).split(':').map(Number);
+      return Math.floor(d.teraz / 60000) * 60000 + (n.za * 1440 + n.min - g * 60 - m) * 60000;
+    }
     // Napis przy pompie na schematach i w kartach. Bez połączenia z serwerem stan z pamięci nie jest
     // stanem pompy: zostaje godzina ostatniego sprawdzenia, bez zielonego „pracuje” i bez ruchu w rurze.
+    // To samo, gdy serwer odpowiada, ale stanu dawno nie potwierdził.
     function cyStanNapis(d, o) {
       const wl = typeof d.wl === 'boolean' ? d.wl : null;
       if (o.wysylam) return { slowo: 'wysyłam…', dalej: '', kolor: '#7dd3fc', pracuje: wl === true };
       if (o.brakOd) return { slowo: 'brak połączenia', dalej: d.t ? 'sprawdzone ' + cyCzas(d.t, o.teraz) : '', kolor: '#fdba74', pracuje: false };
+      if (cyNiepewny(d)) return { slowo: 'nie wiadomo', dalej: 'sprawdzone ' + cyCzas(d.t, o.teraz), kolor: '#fdba74', pracuje: false };
       const slowo = wl === null ? 'nie wiadomo' : wl ? 'pracuje' : 'stoi';
       if (d.niezapisany) return { slowo, dalej: 'nie zapisano na serwerze', kolor: '#fdba74', pracuje: wl === true };
       return { slowo, dalej: d.blad ? 'brak łączności' : o.do ? 'do ' + o.do : '', kolor: d.blad ? '#fdba74' : wl ? '#34d399' : '#cbd5e1', pracuje: wl === true };
@@ -3892,23 +3918,43 @@
           + (znany && d.t ? 'Ostatni znany stan: ' + (d.wl ? 'pracowała' : 'stała') + ', sprawdzone ' + kiedy + '. ' : '')
           + 'Nie wiadomo, czy teraz pracuje.',
         blad: '' };
+      const niepewny = d.polaczona && znany && cyNiepewny(d);
+      const zKiedy = ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
       let stan = !d.polaczona ? 'Gniazdko nie jest jeszcze podłączone do serwera.'
         : !znany ? 'Stan gniazdka nie jest jeszcze znany.'
-        : (d.wl ? 'Pracuje' : 'Stoi') + ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
-      if (d.polaczona) stan += ' ' + (d.nastepna ? o.coDalej : d.harmonogram ? 'Harmonogram działa.' : 'Harmonogram jest wyłączony.');
+        : niepewny ? 'Nie wiadomo, czy pompa teraz pracuje. Ostatni znany stan: ' + (d.wl ? 'pracowała' : 'stała') + zKiedy
+        : (d.wl ? 'Pracuje' : 'Stoi') + zKiedy;
+      // przy niepewnym stanie zapowiedź „harmonogram wyłączy ją o …” też nie jest pewna
+      if (d.polaczona) stan += ' ' + (niepewny ? (d.harmonogram ? 'Harmonogram jest włączony.' : 'Harmonogram jest wyłączony.')
+        : d.nastepna ? o.coDalej : d.harmonogram ? 'Harmonogram działa.' : 'Harmonogram jest wyłączony.');
       // serwer sprawdza gniazdko co pół godziny; dłuższa cisza znaczy, że nie działa jego drugi Cron Trigger
       const cisza = d.polaczona && d.harmonogram && !d.blad && d.t && d.teraz - d.t > 3 * 3600000;
-      const blad = d.niezapisany ? 'Serwer nie zapisał tej zmiany. Stan wyżej potwierdziło gniazdko, ale inne urządzenia zobaczą go dopiero, gdy serwer sam sprawdzi gniazdko (do 30 minut).'
+      const godz = d.t ? cyCzas(d.t, d.teraz || d.t) : '';
+      const blad = d.niezapisany && niepewny ? 'Serwer nie zapisał tej zmiany. Gniazdko potwierdziło ją o ' + godz + ', ale od tej pory nikt nie sprawdził jego stanu, więc nie jest już pewny. Sprawdź pompę albo przełącz ją jeszcze raz.'
+        : d.niezapisany ? 'Serwer nie zapisał tej zmiany. Gniazdko potwierdziło ten stan o ' + godz + '; inne urządzenia mogą jeszcze widzieć poprzedni.'
         : d.blad ? 'Ostatnia próba się nie udała: ' + d.blad.txt
-        : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.' : '';
+        : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.'
+        : niepewny ? 'Serwer powinien sprawdzać gniazdko co pół godziny, a ostatnio zrobił to o ' + godz + '.' : '';
       return { stan, blad };
     }
-    // Po odświeżeniu strony serwer oddaje stan sprzed niezapisanej zmiany. nz = { wl, t } z pamięci
-    // przeglądarki: obowiązuje, dopóki serwer nie sprawdzi gniazdka później niż ta zmiana.
+    // Po odświeżeniu strony serwer oddaje stan sprzed niezapisanej zmiany. nz = { wl, t, do } z pamięci
+    // przeglądarki: obowiązuje, dopóki serwer nie sprawdzi gniazdka później niż ta zmiana. Gniazdko
+    // potwierdziło ją o godzinie nz.t, więc po 40 minutach jest niepewna jak każdy stary stan, a po zmianie
+    // w harmonogramie (nz.do) od razu: zegar mógł wtedy przełączyć gniazdko.
     function cyZNiezapisanym(d, nz) {
       if (!nz || typeof nz.wl !== 'boolean' || !nz.t) return { d, czysc: false };
       if ((d.t || 0) >= nz.t) return { d, czysc: !d.niezapisany };
-      return { d: { ...d, wl: nz.wl, t: nz.t, zrodlo: 'panel', blad: null, nastepna: null, niezapisany: true }, czysc: false };
+      const z = { ...d, wl: nz.wl, t: nz.t, zrodlo: 'panel', blad: null, nastepna: null, niezapisany: true };
+      if (nz.do && d.teraz >= nz.do) z.niepewny = true;
+      return { d: z, czysc: false };
+    }
+    // Pamięć serwera przez chwilę oddaje stary stan, a przy awarii zapisu inna kopia serwera oddaje stan sprzed
+    // zmiany, więc starsza odpowiedź nie zastępuje nowszej. Czas serwera idzie jednak naprzód: bez tego stan,
+    // którego nikt już nie potwierdza, wyglądałby na świeży bez końca.
+    function cyNowszy(byl, nowy) {
+      const wiek = x => Math.max(x.t || 0, x.blad ? x.blad.t : 0);
+      if (!byl || wiek(nowy) >= wiek(byl)) return nowy;
+      return { ...byl, teraz: Math.max(byl.teraz || 0, nowy.teraz || 0) };
     }
     // <<< STAN CYRKULACJI
     function cyNiezapisany(nowy) {
@@ -3963,18 +4009,20 @@
       document.getElementById('cyZapomnij').style.display = cyKlucz() ? '' : 'none';
     }
     function cyPokaz(d) {
-      // pamięć serwera przez chwilę oddaje stary stan, więc starszy nie zastępuje nowszego
-      const wiek = x => Math.max(x.t || 0, x.blad ? x.blad.t : 0);
       // zmiana, której serwer nie zapisał, jest pamiętana w przeglądarce: po odświeżeniu strony serwer
       // oddałby stan sprzed niej bez żadnego śladu błędu
-      if (d.niezapisany && typeof d.wl === 'boolean') cyNiezapisany({ wl: d.wl, t: d.t });
+      if (d.niezapisany && typeof d.wl === 'boolean') {
+        // godzinę następnej zmiany w harmonogramie zna tylko odpowiedź na przełączenie; zwykły odczyt jej nie kasuje
+        const byl = cyNiezapisany();
+        cyNiezapisany({ wl: d.wl, t: d.t, do: cyNastepnaMs(d) ?? (byl && byl.t === d.t ? byl.do : null) });
+      }
       const z = cyZNiezapisanym(d, cyNiezapisany());
       if (z.czysc) cyNiezapisany(null);
       d = z.d;
       cyBrakOd = 0;                               // serwer właśnie odpowiedział
-      if (cyDane && wiek(d) < wiek(cyDane)) return cyOpisz();
-      cyDane = d;
+      cyDane = cyNowszy(cyDane, d);
       cyOpisz();
+      if (cyDane !== d) return;                   // starsza odpowiedź: zostaje to, co było, z nowym czasem serwera
       document.getElementById('cyKarta').style.display = '';
       // bez działającego harmonogramu pola godzin są widoczne od razu; działający wczytuje dopiero „Pokaż harmonogram”
       const plan = document.getElementById('cyPlan');
@@ -4035,7 +4083,7 @@
           dobrze = !niezapisany;
           cyPokaz(j);
           wynik = (j.wl ? 'Pompa cyrkulacyjna włączona' : 'Pompa cyrkulacyjna wyłączona')
-            + (j.niezapisany ? ' (potwierdziło gniazdko), ale serwer nie zapisał tej zmiany. Inne urządzenia zobaczą ją z opóźnieniem do 30 minut.' : '. ' + cyCoDalej(j));
+            + (j.niezapisany ? ' (potwierdziło gniazdko), ale serwer nie zapisał tej zmiany. Inne urządzenia mogą jeszcze widzieć poprzedni stan.' : '. ' + cyCoDalej(j));
         } else if (r.status === 401) {          // klucz nieważny, na przykład po zmianie PIN-u
           cyKluczUstaw('');
           pytaj = 'To urządzenie trzeba zapamiętać od nowa, na przykład po zmianie PIN-u.';
@@ -4217,12 +4265,22 @@
       const ms = dt ? new Date(dt).getTime() : NaN;
       return isNaN(ms) ? 0 : ms;
     }
+    // Czy odczyt, który jest na ekranie, ma za sobą nieudaną próbę odczytu na żywo. stan to wynik ostatniej
+    // próby: 'failed' (serwer nie odpowiedział), 'silent' (pompa nie odpowiedziała), 'limit' (serwer odmówił).
+    // Samo pytanie ('pending') i odświeżenie bez pytania pompy ('') niczego nie zmieniają: nieudaną próbę
+    // kasują dopiero nowe dane na ekranie.
+    function probaNieudana(byla, stan) {
+      return stan === 'failed' || stan === 'silent' || stan === 'limit' ? true : !!byla;
+    }
     // src: 'live' | 'cloud' | 'saved'. „NA ŻYWO” tylko dla odpowiedzi pompy sprzed chwili;
     // stare dane dostają swoją godzinę (z datą, gdy są z innego dnia), a tryb pracy jest nieznany.
-    function swiezosc(j, src, teraz) {
+    // nieudany: po tym odczycie była nieudana próba odczytu na żywo. Odczyt na żywo i dane zapamiętane
+    // w przeglądarce przestają wtedy uchodzić za bieżące, choćby były sprzed kilku minut. Zapis loggera
+    // zostaje „POMPA gg:mm”, bo nigdy nie był podpisany jako odczyt na żywo.
+    function swiezosc(j, src, teraz, nieudany) {
       const ms = pewnyCzasMs(j);
       const wiekMin = ms ? Math.round((teraz - ms) / 60000) : null;
-      const stare = !ms || j.fresh === false || wiekMin > STARE_PO_MIN;
+      const stare = !ms || j.fresh === false || wiekMin > STARE_PO_MIN || (!!nieudany && src !== 'cloud');
       const d = new Date(ms), dzis = new Date(teraz), p2 = (n) => String(n).padStart(2, '0');
       const hm = ms ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : '';
       const innyDzien = ms && (teraz - ms >= 86400000 || d.toDateString() !== dzis.toDateString());
@@ -4345,7 +4403,11 @@
     // src: 'live' (pompa odpytana teraz), 'cloud' (ostatni zapis loggera), 'saved' (zapamiętane w tej przeglądarce)
     function setCloudStatus(latestJson, src, state) {
       const statusEl = document.getElementById('cloudStatusText');
-      const sw = swiezosc(latestJson, src, Date.now());
+      // nieudana próba odczytu na żywo trzyma się danych z ekranu także przy następnych rysowaniach
+      const ten = lastShown && lastShown.json === latestJson ? lastShown : null;
+      const nieudany = probaNieudana(ten && ten.nieudany, state);
+      if (ten) ten.nieudany = nieudany;
+      const sw = swiezosc(latestJson, src, Date.now(), nieudany);
       const dtMs = sw.ms;
       const dtTxt = dtMs ? new Date(dtMs).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
       const old = sw.stare;
@@ -4358,7 +4420,8 @@
       const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
       const zrodlo = src === 'live' ? 'Serwer na żywo' : src === 'cloud' ? 'Ostatni zapis z chmury' : 'Zapamiętane z ostatniego otwarcia';
       const head = src === 'live' ? 'Na żywo z pompy: ' : zrodlo + ': ';
-      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'limit' ? ' • dzienny limit odczytów na żywo wykorzystany, dane z zapisu automatycznego' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : state === 'silent' ? ' • pompa nie odpowiedziała na pytanie o aktualne dane' : '';
+      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'limit' ? ' • dzienny limit odczytów na żywo wykorzystany, dane z zapisu automatycznego' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : state === 'silent' ? ' • pompa nie odpowiedziała na pytanie o aktualne dane'
+        : nieudany ? ' • ostatni odczyt na żywo się nie udał' : '';
       statusEl.textContent = (!old ? head + dtTxt + ` (${sw.wiek})`
         : dtMs ? `${zrodlo}: ostatnie potwierdzone dane pompy z ${dtTxt} (${sw.wiek})`
         : `${zrodlo}: pompa nie odpowiedziała i nie wiadomo, z kiedy są pokazane wartości`) + modTxt + tail;
@@ -4383,15 +4446,17 @@
     }
 
     function showLatest(latestJson, src, state) {
+      // te same dane narysowane jeszcze raz (np. „pytam pompę…”) pamiętają nieudaną próbę odczytu
+      const nowe = { json: latestJson, src, nieudany: !!(lastShown && lastShown.json === latestJson && lastShown.nieudany) };
       if (demoMode) {   // odpowiedź przyszła po wybraniu presetu: zapamiętaj, ale nie nadpisuj ekranu
-        lastShown = { json: latestJson, src };
+        lastShown = nowe;
         return;
       }
       if (simTimer) toggleSimulation();
       currentData = {};
       trybNieznany = null;                // o tym, czy tryb wolno pokazać, decyduje niżej setCloudStatus
       renderDashboard(latestJson);
-      lastShown = { json: latestJson, src };
+      lastShown = nowe;
       setCloudStatus(latestJson, src, state || '');
       if (src !== 'saved') {
         try { localStorage.setItem(LAST_KEY, JSON.stringify({ json: latestJson, src })); } catch (e) {}
