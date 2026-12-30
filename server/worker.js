@@ -45,6 +45,9 @@
 // Powiązania (Settings -> Bindings):
 //   PANEL_KV                            - pamięć KV: skrót PIN-u, dzienny licznik, stan strażnika,
 //                                         harmonogram i stan cyrkulacji
+//   PANEL_DB                            - baza D1: licznik błędnych PIN-ów (tabelę pin_proby serwer zakłada sam).
+//                                         Bez niej licznik jest tylko w pamięci jednej kopii serwera i w KV,
+//                                         a adres /zapis-info podaje licznik_pin: "pamiec" zamiast "baza".
 //
 // Harmonogram (Settings -> Trigger Events -> Cron Triggers): */15 * * * *
 // Co 15 minut Worker uruchamia w GitHub workflow loggera (logger.yml), bo
@@ -282,19 +285,31 @@ async function liveReading(env) {
 
   // bloki odpowiedzi: pompa ma na nie 6 miejsc, więc zbieramy je przy każdym sprawdzeniu stanu
   const bySess = {};
+  const klucz = (blk) => `${blk.b4}/${blk.chunk}/${blk.kind}`;
   const add = (b, t) => {
     const blk = parseBlock(b);
     if (!blk) return;
-    const key = `${blk.b4}/${blk.chunk}/${blk.kind}`;
     const s = (bySess[blk.session] ||= {});
-    if (!s[key] || s[key].t <= t) s[key] = { t, blk };
+    if (!s[klucz(blk)] || s[klucz(blk)].t <= t) s[klucz(blk)] = { t, blk };
   };
   const kinds = (sessHex) => Object.values(bySess[sessHex] || {}).map((x) => x.blk);
+  // Stan z chmury nie podaje czasu wartości. Czas „teraz” dostają więc tylko odpowiedzi na moje
+  // zapytania (sesja wysłana przed chwilą); bloki z dawnych sesji mają czas nieznany (0),
+  // dopóki nie poda go historia urządzenia (krok 4).
+  const mojeSesje = [];
+  const bezCzasu = (b) => {
+    const blk = parseBlock(b);
+    const x = blk && bySess[blk.session] && bySess[blk.session][klucz(blk)];
+    return !!x && x.t === 0;
+  };
   let dp = {};
   const poll = async () => {
     dp = await readStatus(env, token);
     const t = Date.now();
-    for (const [c, v] of Object.entries(dp)) if (c.startsWith("mod_stat")) add(b64ToBytes(v), t);
+    for (const [c, v] of Object.entries(dp)) if (c.startsWith("mod_stat")) {
+      const b = b64ToBytes(v);
+      add(b, mojeSesje.includes(sessOf(b)) ? t : 0);
+    }
   };
 
   // 1. zapytanie o status systemu - identyczne jak w aplikacji
@@ -304,6 +319,7 @@ async function liveReading(env) {
   const cmd = await tuya(env, "POST", `/v1.0/iot-03/devices/${env.TUYA_DEVICE_ID}/commands`,
     { token, body: { commands: [{ code: "sys_sta_cmd", value: toB64(payload) }] } });
   const mySess = hex(sess);
+  mojeSesje.push(mySess);
 
   // 2. czekaj na odpowiedź (co 1,5 s, maks. ok. 15 s)
   let got = false;
@@ -331,6 +347,7 @@ async function liveReading(env) {
       modul.wyslano = !!(mc && mc.success);
       if (modul.wyslano) {
         modSess = hex(ms);
+        mojeSesje.push(modSess);
         // odpowiedź: blok 0e, 8 bloków opisów (06) i blok wartości (07) - ok. 8 s
         for (let n = 0; n < 12; n++) {
           await sleep(1500);
@@ -349,7 +366,8 @@ async function liveReading(env) {
 
   // 4. gdy brak świeżych danych modułu - ostatnie z logów (12 h), jak dotąd.
   //    Logi idą od najnowszych, po 100 wpisów na stronę; przewijamy strony, aż trafimy
-  //    na bloki modułu (+1 strona zapasu).
+  //    na bloki modułu (+1 strona zapasu). Przy okazji logi podają godzinę zapamiętanych
+  //    bloków statusu, których czasu stan z chmury nie zna.
   if (!modul.odpowiedz) try {
     const codes = Array.from({ length: 16 }, (_, i) => `mod_stat_data_${String(i).padStart(2, "0")}`).join(",");
     let rowKey = null, extra = -1;
@@ -362,6 +380,7 @@ async function liveReading(env) {
       for (const e of (res.logs || [])) {
         const b = b64ToBytes(e.value);
         if (b.length > 6 && (b[6] === 0x06 || b[6] === 0x07)) { add(b, e.event_time || 0); found = true; }
+        else if (e.event_time && bezCzasu(b)) add(b, e.event_time);
       }
       if (found && extra < 0) extra = 1;
       else if (extra > 0) extra--;
@@ -428,14 +447,16 @@ async function liveReading(env) {
   const grp = (mod) => {
     const ps = params.filter((p) => p.module === mod);
     if (!ps.length) return { time: null, fresh: false };
-    return { time: iso(Math.max(...ps.map((p) => p.t))), fresh: ps.some((p) => mine.includes(p.session)) };
+    const t = Math.max(...ps.map((p) => p.t));
+    return { time: t ? iso(t) : null, fresh: ps.some((p) => mine.includes(p.session)) };
   };
   const groups = { system: grp(false), module: grp(true) };
   return {
     source: "live",
-    timestamp: iso(now),
-    data_time: groups.system.time || groups.module.time,
+    timestamp: iso(now),                    // kiedy pytano
+    data_time: groups.system.time || groups.module.time,   // z kiedy są wartości; null = nie wiadomo
     fresh: got,
+    fresh_time: groups.system.time,         // ostatnia potwierdzona odpowiedź pompy; null = nie wiadomo
     groups,
     modul,
     ...toValues(params),
@@ -689,13 +710,70 @@ async function pinOk(env, ps, pin) {
   if (ps.src === "sekret") return sameText(await sha256Hex(given), await sha256Hex(String(env.PANEL_PIN)));
   return false;
 }
+// ------------------------------------------------------- licznik błędnych PIN-ów
+// Każda próba najpierw zajmuje miejsce w liczniku, a dopiero potem PIN jest sprawdzany; po dobrym
+// PIN-ie miejsce wraca. Dzięki temu próby wysłane naraz nie widzą tego samego, starego stanu.
+// Pamięć KV nie liczy niepodzielnie, więc licznik leży w bazie D1 (powiązanie PANEL_DB): zajęcie
+// miejsca to jedno zapytanie, a baza wykonuje zapytania po kolei, także z różnych kopii serwera.
+// Wiersz: n = błędne próby i próby w toku, t = chwila ostatniej błędnej próby (od niej 15 minut).
+const PIN_SQL_TABELA = "CREATE TABLE IF NOT EXISTS pin_proby (id TEXT PRIMARY KEY, n INTEGER NOT NULL, t INTEGER NOT NULL)";
+// excluded.t = chwila tej próby; parametry po kolei: teraz, okno, okno, okno, najwyżej prób.
+const PIN_SQL_ZAJMIJ = `INSERT INTO pin_proby (id, n, t) VALUES ('pin', 1, ?)
+  ON CONFLICT(id) DO UPDATE SET
+    n = CASE WHEN excluded.t - pin_proby.t >= ? THEN 1 ELSE pin_proby.n + 1 END,
+    t = CASE WHEN excluded.t - pin_proby.t >= ? THEN excluded.t ELSE pin_proby.t END
+  WHERE excluded.t - pin_proby.t >= ? OR pin_proby.n < ?
+  RETURNING n`;
+const PIN_SQL_BLEDNY = "UPDATE pin_proby SET t = ? WHERE id = 'pin'";
+const PIN_SQL_DOBRY = "UPDATE pin_proby SET n = MAX(n - 1, 0) WHERE id = 'pin'";
+const pinTabele = new WeakSet();     // bazy, w których tabela już na pewno jest
+// Bez bazy: licznik w pamięci tej kopii serwera (sprawdzenie i zajęcie miejsca bez przerwy między
+// nimi) oraz, jak dotąd, w pamięci KV. Chroni jedną kopię serwera; kilka kopii naraz liczy osobno.
+const pinPamiec = new WeakMap();     // powiązanie KV -> { bledy, wToku, t }
+const pinPamiecBezKV = { bledy: 0, wToku: 0, t: 0 };
+
+// Zajmuje miejsce dla jednej próby. Zwraca null (blokada) albo funkcję rozliczenia: rozlicz(dobry).
+async function pinZajmij(env, teraz) {
+  const okno = PIN_FAIL_WINDOW_S * 1000;
+  if (env.PANEL_DB) {
+    const db = env.PANEL_DB;
+    if (!pinTabele.has(db)) { await db.prepare(PIN_SQL_TABELA).run(); pinTabele.add(db); }
+    if (!(await db.prepare(PIN_SQL_ZAJMIJ).bind(teraz, okno, okno, okno, PIN_MAX_FAILS).first())) return null;
+    return (dobry) => (dobry ? db.prepare(PIN_SQL_DOBRY) : db.prepare(PIN_SQL_BLEDNY).bind(Date.now())).run();
+  }
+  const zapisane = await numGet(env, "pin-fail");
+  // od tego miejsca do zajęcia miejsca nie ma żadnego oczekiwania
+  let p = env.PANEL_KV ? pinPamiec.get(env.PANEL_KV) : pinPamiecBezKV;
+  if (!p) pinPamiec.set(env.PANEL_KV, p = { bledy: 0, wToku: 0, t: 0 });
+  if (teraz - p.t >= okno) p.bledy = 0;
+  if (Math.max(p.bledy, zapisane) + p.wToku >= PIN_MAX_FAILS) return null;
+  p.wToku++;
+  return async (dobry) => {
+    p.wToku--;
+    if (dobry) return;
+    p.bledy = Math.max(p.bledy, zapisane) + 1;
+    p.t = Date.now();
+    await numPut(env, "pin-fail", p.bledy, PIN_FAIL_WINDOW_S);
+  };
+}
+
 // Wspólna bramka: PIN ustawiony, brak blokady po błędach, PIN poprawny. Zwraca [status, błąd] albo null.
 async function pinGate(env, ps, pin) {
   if (!ps.src) return [503, { error: "Zapis wyłączony: brak PIN-u (sekret PANEL_PIN, min. 8 znaków, w Cloudflare)." }];
-  const fails = await numGet(env, "pin-fail");
-  if (fails >= PIN_MAX_FAILS) return [429, { error: "Za dużo błędnych PIN-ów. Spróbuj za 15 minut." }];
-  if (!(await pinOk(env, ps, pin))) {
-    await numPut(env, "pin-fail", fails + 1, PIN_FAIL_WINDOW_S);
+  let rozlicz;
+  try { rozlicz = await pinZajmij(env, Date.now()); } catch (e) {
+    // bez licznika PIN nie jest sprawdzany: inaczej awaria licznika zdejmowałaby blokadę
+    console.log("licznik PIN-u: " + (e && e.message));
+    return [503, { error: "Licznik prób PIN-u chwilowo nie odpowiada. Spróbuj za chwilę." }];
+  }
+  if (!rozlicz) return [429, { error: "Za dużo błędnych PIN-ów. Spróbuj za 15 minut." }];
+  let dobry = false;
+  try { dobry = await pinOk(env, ps, pin); }
+  finally {
+    // nieudane rozliczenie zostawia miejsce zajęte, czyli liczy się jak błędna próba
+    try { await rozlicz(dobry); } catch (e) { console.log("licznik PIN-u: " + (e && e.message)); }
+  }
+  if (!dobry) {
     await sleep(1500);
     return [403, { error: "Błędny PIN." }];
   }
@@ -728,6 +806,7 @@ async function writeInfo(env) {
     cyrk_klucz: !!env.PANEL_KV,           // serwer pamięta urządzenia, które włączają cyrkulację bez PIN-u
     zapis: !!ps.src,
     pin: ps.src,                          // "panel", "sekret" albo null
+    licznik_pin: env.PANEL_DB ? "baza" : "pamiec",   // gdzie liczone są błędne PIN-y (baza = powiązanie PANEL_DB)
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
     wymus_pin: !!env.PANEL_KV && ps.src === "sekret",   // najpierw własny PIN, potem zmiany parametrów
     grupy_zapis: writableGroups(env),
@@ -1144,14 +1223,22 @@ async function handleCyrkulacja(request, env, teraz = Date.now()) {
   if (!cyrkId(env)) return [503, { error: "Gniazdko nie jest jeszcze podłączone do serwera (zmienna TUYA_CYRK_ID)." }];
   // klucz wraca także wtedy, gdy gniazdko nie odpowie: PIN był dobry, więc nie trzeba go wpisywać drugi raz
   const klucz = !zKluczem && body.zapamietaj === true ? { klucz: await cyrkNowyKlucz(env, ps) } : {};
-  try {
-    const wl = await cyrkPrzelacz(env, body.akcja === "wlacz");
-    // Ręczna zmiana trwa do następnej zmiany planu. Zapisujemy, co plan mówi teraz, bo stan z pamięci KV
-    // może być sprzed minuty i zegar powtórzyłby poprzednią zmianę.
-    const nowy = { ...st, plan: plan.wl ? cyrkWedlugPlanu(plan, teraz) : null, wl, t: teraz, zrodlo: "panel", blad: null };
-    await cyrkStanZapisz(env, nowy);
-    return [200, { ...(zKluczem ? zeZmiana : zGodzinami)(plan, nowy), ...klucz }];
-  } catch (e) { return [502, { error: String(e && e.message || e), ...klucz }]; }
+  let wl;
+  try { wl = await cyrkPrzelacz(env, body.akcja === "wlacz"); }
+  catch (e) { return [502, { error: String(e && e.message || e), ...klucz }]; }
+  // Od tej chwili gniazdko jest przełączone i potwierdzone. Ręczna zmiana trwa do następnej zmiany planu.
+  // Zapisujemy, co plan mówi teraz, bo stan z pamięci KV może być sprzed minuty i zegar powtórzyłby
+  // poprzednią zmianę.
+  const nowy = { ...st, plan: plan.wl ? cyrkWedlugPlanu(plan, teraz) : null, wl, t: teraz, zrodlo: "panel", blad: null };
+  // Nieudany zapis stanu nie cofa przełączenia, więc nie może wyglądać jak nieudane przełączenie:
+  // odpowiedź podaje stan z gniazdka i osobno mówi, że pamięć serwera została przy starym.
+  let bladZapisu = null;
+  for (let n = 0; n < 2; n++) {
+    try { await cyrkStanZapisz(env, nowy); bladZapisu = null; break; }
+    catch (e) { bladZapisu = String(e && e.message || e); if (n === 0) await sleep(500); }
+  }
+  return [200, { ...(zKluczem ? zeZmiana : zGodzinami)(plan, nowy), ...klucz,
+    ...(bladZapisu ? { niezapisany: true, blad_zapisu: bladZapisu } : {}) }];
 }
 
 // ------------------------------------------------------------ limit odczytów na żywo
