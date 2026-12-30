@@ -91,7 +91,8 @@ test("na żywo: do pompy idzie tylko zapytanie o status, bez nowych adresów chm
 // Blok wycięty z index.html: z czego panel bierze godzinę danych i kiedy wolno napisać „NA ŻYWO”.
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const wytnij = (nazwa) => (html.split("// >>> " + nazwa)[1] || "").split("// <<< " + nazwa)[0].replace(/^.*\n/, "");
-const { pewnyCzasMs, swiezosc } = new Function(wytnij("ŚWIEŻOŚĆ DANYCH") + "; return { pewnyCzasMs, swiezosc };")();
+const { pewnyCzasMs, swiezosc, probaNieudana } = new Function(wytnij("ŚWIEŻOŚĆ DANYCH")
+  + "; return { pewnyCzasMs, swiezosc, probaNieudana: typeof probaNieudana === 'function' ? probaNieudana : null };")();
 const TERAZ = Date.parse("2026-12-30T20:21:00+01:00"), MIN = 60000, GODZ = 3600000;
 const kiedy = (ms) => new Date(ms).toISOString();
 
@@ -141,4 +142,51 @@ test("panel: po 45 minutach nawet potwierdzony odczyt jest stary", () => {
   const s = swiezosc({ fresh: true, data_time: kiedy(TERAZ - 46 * MIN) }, "live", TERAZ);
   assert.equal(s.stare, true);
   assert.equal(s.napis, "DANE Z 19:35");
+});
+
+// ------------------------------------------------------------------ po nieudanym odczycie na żywo
+// Jeden dobry odczyt, potem pompa milczy albo serwer nie odpowiada, a logger nie zapisał nic nowszego.
+// Na ekranie zostaje tamten odczyt: jest sprzed kilku minut, ale nie wolno go już podpisać „NA ŻYWO”.
+const dobry = { fresh: true, data_time: kiedy(TERAZ - 3 * MIN), fresh_time: kiedy(TERAZ - 3 * MIN), timestamp: kiedy(TERAZ - 3 * MIN) };
+
+test("panel: nieudana próba odczytu zostaje zapamiętana, dopóki na ekranie jest ten sam odczyt", () => {
+  assert.equal(typeof probaNieudana, "function");
+  // 'failed' - serwer nie odpowiedział, 'silent' - pompa nie odpowiedziała, 'limit' - serwer odmówił odczytu
+  for (const stan of ["failed", "silent", "limit"]) assert.equal(probaNieudana(false, stan), true, stan);
+  // samo pytanie ('pending') ani odświeżenie bez pytania pompy ('') nie cofają tego, co już wiadomo
+  for (const stan of ["pending", ""]) {
+    assert.equal(probaNieudana(true, stan), true, stan);
+    assert.equal(probaNieudana(false, stan), false, stan);
+  }
+});
+
+test("panel: po nieudanym odczycie nagłówek podaje godzinę danych, bez „NA ŻYWO” i bez trybu pracy", () => {
+  assert.equal(swiezosc(dobry, "live", TERAZ).napis, "NA ŻYWO 20:18");          // przed nieudaną próbą
+  for (const stan of ["failed", "silent", "limit"]) {
+    const s = swiezosc(dobry, "live", TERAZ, probaNieudana(false, stan));
+    assert.equal(s.napis, "DANE Z 20:18", stan);
+    assert.equal(s.stare, true, stan);                                          // pomarańczowy, nie zielony
+    assert.equal(s.tryb, "dane z 20:18", stan);                                 // tryb pracy: NIEZNANY
+  }
+});
+
+test("panel: tak samo po powrocie do karty i przy następnym pytaniu - aż do udanego odczytu", () => {
+  let nieudany = probaNieudana(false, "failed");                                // powrót do karty, bez dymka
+  nieudany = probaNieudana(nieudany, "pending");                                // następne pytanie w toku
+  assert.equal(swiezosc(dobry, "live", TERAZ + MIN, nieudany).napis, "DANE Z 20:18");
+  nieudany = probaNieudana(nieudany, "");                                       // samo odświeżenie z zapisu loggera
+  assert.equal(swiezosc(dobry, "live", TERAZ + 6 * MIN, nieudany).napis, "DANE Z 20:18");
+  // udany odczyt to nowe dane na ekranie, bez zapamiętanej nieudanej próby
+  const nowy = { fresh: true, data_time: kiedy(TERAZ + 7 * MIN), timestamp: kiedy(TERAZ + 7 * MIN) };
+  assert.equal(swiezosc(nowy, "live", TERAZ + 7 * MIN, false).napis, "NA ŻYWO 20:28");
+});
+
+test("panel: dane zapamiętane w przeglądarce po nieudanym odczycie też nie są zielone", () => {
+  const s = swiezosc(dobry, "saved", TERAZ, true);
+  assert.deepEqual([s.napis, s.stare], ["DANE Z 20:18", true]);
+});
+
+test("panel: zapis loggera zostaje „POMPA gg:mm” - to nie jest odczyt na żywo i nigdy tak się nie nazywał", () => {
+  const s = swiezosc(dobry, "cloud", TERAZ, true);
+  assert.deepEqual([s.napis, s.stare, s.tryb], ["POMPA 20:18", false, ""]);
 });

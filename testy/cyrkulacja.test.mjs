@@ -1,6 +1,7 @@
 // Testy pompy cyrkulacyjnej (gniazdko): bez sieci, chmura Tuya i pamięć KV podstawione.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import worker, { cyrkPrzedzialy, cyrkWedlugPlanu, cyrkNastepna, cyrkulacjaCron } from "../server/worker.js";
 
 const PANEL = "https://apertisspzoo-creator.github.io", PIN = "pin-testowy";
@@ -217,4 +218,142 @@ test("cyrkulacja: udany zapis nie zgłasza braku zapisu, a głuche gniazdko nada
   bezZapisuStanu();
   gniazdko.glucha = true;
   assert.equal((await zap("POST", { pin: PIN, akcja: "wylacz" })).status, 502);
+});
+
+// ------------------------------------------------------------------ zapisy do pamięci KV przestają działać
+// Odczyty z KV działają dalej, więc serwer widzi stan sprzed awarii. Baza D1 jest podstawiona przez SQLite z Node.
+function baza(zepsuta = () => false) {
+  const db = new DatabaseSync(":memory:");
+  const pytanie = (sql, args = []) => ({
+    bind: (...a) => pytanie(sql, a),
+    async first() { if (zepsuta(sql)) throw new Error("D1: baza nie odpowiada"); return db.prepare(sql).get(...args) ?? null; },
+    async run() { if (zepsuta(sql)) throw new Error("D1: baza nie odpowiada"); db.prepare(sql).run(...args); return { success: true }; },
+  });
+  return { prepare: (sql) => pytanie(sql) };
+}
+const bezZapisuKV = () => { env.PANEL_KV.put = async () => { throw new Error("KV: zapis odrzucony"); }; };
+// Inna kopia serwera: własna pamięć procesu, wspólna pamięć KV i baza. Tak Cloudflare obsługuje kolejne
+// zapytania i przebiegi zegara - nie ma gwarancji, że trafią do tej samej kopii.
+let nrKopii = 0;
+const kopia = () => import("../server/worker.js?kopia=cyrk" + ++nrKopii);
+const zapK = (k, method, body) => k.default.fetch(new Request("https://s/cyrkulacja",
+  { method, headers: { Origin: PANEL }, body: body && JSON.stringify(body) }), env, {});
+const D = "2026-12-29T";                               // wtorek
+const oGodzinie = async (g, f) => { const org = Date.now; Date.now = () => T(D + g); try { return await f(); } finally { Date.now = org; } };
+const pilot = (g, akcja, serwer) => oGodzinie(g, async () => (await (serwer ? zapK(serwer, "POST", { pin: PIN, akcja }) : zap("POST", { pin: PIN, akcja }))).json());
+const stanO = (g, serwer) => oGodzinie(g, async () => (await (serwer ? zapK(serwer, "GET") : zap("GET"))).json());
+
+test("awaria zapisu KV, baza D1 działa: drugie urządzenie w innej kopii serwera widzi stan potwierdzony przez gniazdko", async () => {
+  env.PANEL_DB = baza();
+  await pilot("09:00", "wlacz");
+  bezZapisuKV();
+  const j = await pilot("09:01", "wylacz");
+  assert.equal(gniazdko.wl, false);
+  assert.deepEqual([j.wl, j.niezapisany], [false, undefined]);     // stan jest zapisany w bazie, więc nie ma czego ostrzegać
+  const d = await stanO("09:02", await kopia());
+  assert.deepEqual([d.wl, d.t, d.zrodlo, d.niezapisany], [false, T(D + "09:01"), "panel", undefined]);
+  // 31 minut później: zegar (jeszcze inna kopia) sprawdził gniazdko i to też jest zapisane
+  assert.equal(await (await kopia()).cyrkulacjaCron(env, T(D + "09:32")), "sprawdzona");
+  const p = await stanO("09:33", await kopia());
+  assert.deepEqual([p.wl, p.t], [false, T(D + "09:32")]);
+});
+
+test("awaria zapisu KV bez bazy: ta sama kopia serwera oddaje drugiemu urządzeniu stan z gniazdka i mówi, że nie jest zapisany", async () => {
+  await pilot("09:00", "wlacz");
+  bezZapisuKV();
+  assert.equal((await pilot("09:01", "wylacz")).niezapisany, true);
+  const d = await stanO("09:02");
+  assert.deepEqual([d.wl, d.t, d.niezapisany], [false, T(D + "09:01"), true]);
+  // 31 minut później zegar sprawdza gniazdko; nie umie tego zapisać, ale przebieg nie kończy się wyjątkiem
+  assert.match(await cyrkulacjaCron(env, T(D + "09:32")), /^sprawdzona, stan niezapisany: .*zapis odrzucony/);
+  const p = await stanO("09:33");
+  assert.deepEqual([p.wl, p.t, p.niezapisany], [false, T(D + "09:32"), true]);
+  // Inna kopia serwera nie ma skąd tego wiedzieć: oddaje stan sprzed awarii, ale z jego godziną (09:00),
+  // po której panel po 40 minutach sam uznaje go za niepewny (testy/cyrkulacja-panel.test.mjs). Do tego służy baza D1.
+  const obca = await stanO("09:42", await kopia());
+  assert.deepEqual([obca.wl, obca.t, obca.teraz], [true, T(D + "09:00"), T(D + "09:42")]);
+});
+
+test("awaria zapisu KV i bazy naraz: zmiana jest potwierdzona przez gniazdko, ale niezapisana", async () => {
+  env.PANEL_DB = baza((sql) => /cyrk_stan/.test(sql));
+  await pilot("09:00", "wlacz");                                   // baza nie działa, KV wystarcza
+  assert.equal((await stanO("09:00", await kopia())).wl, true);
+  bezZapisuKV();
+  const j = await pilot("09:01", "wylacz");
+  assert.deepEqual([j.wl, j.niezapisany], [false, true]);
+  assert.match(j.blad_zapisu, /zapis odrzucony/);
+  assert.deepEqual([(await stanO("09:02")).wl, (await stanO("09:02")).niezapisany], [false, true]);
+});
+
+test("baza D1 nie odpowiada, KV działa: wszystko jak dotąd, bez ostrzeżeń", async () => {
+  env.PANEL_DB = baza((sql) => /cyrk_stan/.test(sql));
+  const j = await pilot("09:00", "wlacz");
+  assert.deepEqual([j.wl, j.niezapisany], [true, undefined]);
+  await plan("10:00-12:00");
+  assert.equal(await (await kopia()).cyrkulacjaCron(env, T(D + "10:00")), "włączona");
+  assert.equal((await stanO("10:01", await kopia())).zrodlo, "harmonogram");
+});
+
+// Kroki z kontroli: zegar, „Włącz”, „Wyłącz”, zapisy przestają działać, zegar włącza według planu,
+// „Wyłącz”, kolejne przebiegi zegara. Każdy przebieg w innej kopii serwera, czyli bez pamięci procesu.
+for (const [nazwa, zBaza] of [["bez bazy", false], ["z bazą D1", true]]) {
+  test(`awaria zapisu KV ${nazwa}: ręczne „Wyłącz” trwa do następnej zmiany w harmonogramie`, async () => {
+    if (zBaza) env.PANEL_DB = baza();
+    await plan("10:00-12:00");
+    assert.equal(await cyrkulacjaCron(env, T(D + "09:00")), "wyłączona");
+    await pilot("09:10", "wlacz");
+    await pilot("09:11", "wylacz");
+    bezZapisuKV();
+    assert.match(await (await kopia()).cyrkulacjaCron(env, T(D + "10:00")), /^włączona/);
+    assert.equal(gniazdko.wl, true);
+    const j = await pilot("10:01", "wylacz", await kopia());
+    assert.deepEqual([j.wl, j.niezapisany], [false, zBaza ? undefined : true]);
+    const ile = polecenia.length;
+    for (const g of ["10:05", "10:10", "10:40"]) {
+      await (await kopia()).cyrkulacjaCron(env, T(D + g));
+      assert.equal(gniazdko.wl, false, "zegar nie włącza ponownie o " + g);
+    }
+    assert.equal(polecenia.length, ile);
+    // następna zmiana w harmonogramie działa: koniec przedziału wyłącza pompę włączoną ręcznie…
+    await pilot("11:00", "wlacz", await kopia());
+    assert.match(await (await kopia()).cyrkulacjaCron(env, T(D + "12:00")), /^wyłączona/);
+    assert.equal(gniazdko.wl, false);
+    // …a początek przedziału następnego dnia ją włącza
+    assert.match(await (await kopia()).cyrkulacjaCron(env, T("2026-12-30T10:00")), /^włączona/);
+    assert.equal(gniazdko.wl, true);
+  });
+}
+
+test("awaria zapisu KV bez bazy: zegar bez pamięci nie przełącza poza granicami planu i nie kończy się wyjątkiem", async () => {
+  await plan("10:00-12:00");
+  await cyrkulacjaCron(env, T(D + "09:00"));
+  bezZapisuKV();
+  // przebieg o 10:00 nie doszedł do skutku; o 10:05 pamięć mówi „zaległa zmiana”, ale zapis nie działa
+  assert.match(await (await kopia()).cyrkulacjaCron(env, T(D + "10:05")), /^pamięć serwera nie zapisuje/);
+  assert.equal(polecenia.length, 0);
+  // gniazdko bez Wi-Fi i brak zapisu naraz: opis błędu zamiast wyjątku
+  gniazdko.online = false;
+  assert.match(await (await kopia()).cyrkulacjaCron(env, T("2026-12-30T10:00")), /^błąd: .*Wi-Fi/);
+});
+
+test("zaległa zmiana planu przy działającej pamięci jest nadrabiana jak dotąd", async () => {
+  await plan("10:00-12:00");
+  await cyrkulacjaCron(env, T(D + "09:00"));
+  assert.equal(await (await kopia()).cyrkulacjaCron(env, T(D + "10:20")), "włączona");   // przebiegi 10:00-10:15 nie doszły do skutku
+  assert.equal(gniazdko.wl, true);
+});
+
+test("awaria zapisu KV: nowe urządzenie z dobrym PIN-em nadal przełącza, tylko nie zostaje zapamiętane", async () => {
+  bezZapisuKV();
+  const r = await zap("POST", { pin: PIN, akcja: "wlacz", zapamietaj: true });
+  const j = await r.json();
+  assert.deepEqual([r.status, j.wl, "klucz" in j, j.niezapisany], [200, true, false, true]);
+  assert.equal(gniazdko.wl, true);
+});
+
+test("serwer mówi, gdzie trzyma stan cyrkulacji", async () => {
+  const info = async () => (await worker.fetch(new Request("https://s/zapis-info", { headers: { Origin: PANEL } }), env, {})).json();
+  assert.equal((await info()).cyrk_stan, "kv");
+  env.PANEL_DB = baza();
+  assert.equal((await info()).cyrk_stan, "baza");
 });

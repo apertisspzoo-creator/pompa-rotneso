@@ -7,7 +7,10 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const kod = (html.split("// >>> STAN CYRKULACJI")[1] || "").split("// <<< STAN CYRKULACJI")[0].replace(/^.*\n/, "");
-const { cyStanNapis, cyStanKarty, cyZNiezapisanym } = new Function(kod + "; return { cyStanNapis, cyStanKarty, cyZNiezapisanym };")();
+const { cyStanNapis, cyStanKarty, cyZNiezapisanym, cyNastepnaMs, cyNowszy } = new Function(kod
+  + "; const jest = (f) => { try { return eval(f); } catch (e) { return null; } };"
+  + " return { cyStanNapis, cyStanKarty, cyZNiezapisanym, cyNastepnaMs: jest('cyNastepnaMs'), cyNowszy: jest('cyNowszy') };")();
+const wytnij = (nazwa) => (html.split("// >>> " + nazwa)[1] || "").split("// <<< " + nazwa)[0].replace(/^.*\n/, "");
 
 const T = (s) => Date.parse(s + "+01:00");
 const ZIELONY = "#34d399";
@@ -71,4 +74,102 @@ test("cyrkulacja w panelu: po odświeżeniu strony niezapisana zmiana nie znika"
   assert.deepEqual([b.d, b.czysc], [pozniej, true]);
   // bez zapamiętanej zmiany nic się nie dzieje
   assert.deepEqual(cyZNiezapisanym(pracuje, null), { d: pracuje, czysc: false });
+});
+
+// ------------------------------------------------------------------ serwer nie zapisuje stanu
+// Serwer sprawdza gniazdko co 29 minut (zegar chodzi co 5). Stan starszy niż 40 minut znaczy, że sprawdzenia
+// nie ma albo nie dało się go zapisać: drugie urządzenie nie może wtedy pokazać zielonego „pracuje”.
+test("cyrkulacja w panelu: stan, którego serwer od 40 minut nie potwierdził, jest niepewny", () => {
+  const o = { do: "12:40", coDalej: "Harmonogram sam ją wyłączy o 12:40." };
+  // 39 minut po sprawdzeniu: zwykły odstęp między sprawdzeniami plus jeden pominięty przebieg zegara
+  const jeszcze = { ...pracuje, teraz: T("2026-12-30T12:44") };
+  assert.equal(cyStanNapis(jeszcze, { ...o, teraz: jeszcze.teraz }).slowo, "pracuje");
+  const stary = { ...pracuje, teraz: T("2026-12-30T12:46") };
+  const n = cyStanNapis(stary, { ...o, teraz: stary.teraz });
+  assert.deepEqual([n.slowo, n.dalej, n.pracuje], ["nie wiadomo", "sprawdzone 12:05", false]);
+  assert.notEqual(n.kolor, ZIELONY);
+  const k = cyStanKarty(stary, { ...o, teraz: stary.teraz });
+  assert.match(k.stan, /^Nie wiadomo, czy pompa teraz pracuje\. Ostatni znany stan: pracowała, sprawdzone 30\.12, 12:05 \(harmonogram\)\./);
+  assert.doesNotMatch(k.stan, /12:40/);                // zapowiedź z harmonogramu też nie jest już pewna
+  assert.match(k.blad, /co pół godziny/);
+  assert.match(k.blad, /12:05/);
+});
+
+test("cyrkulacja w panelu: drugie urządzenie dostaje od serwera stan z gniazdka z ostrzeżeniem, że nie jest zapisany", () => {
+  // tak odpowiada serwer, który przełączył gniazdko, ale nie zdołał tego zapisać
+  const odp = { teraz: T("2026-12-30T12:12"), polaczona: true, wl: false, t: T("2026-12-30T12:10"), zrodlo: "panel", blad: null, harmonogram: true, niezapisany: true };
+  const z = cyZNiezapisanym(odp, null).d;
+  const n = cyStanNapis(z, { teraz: odp.teraz });
+  assert.deepEqual([n.slowo, n.dalej, n.pracuje], ["stoi", "nie zapisano na serwerze", false]);
+  assert.notEqual(n.kolor, ZIELONY);
+  assert.match(cyStanKarty(z, { teraz: odp.teraz, coDalej: "" }).blad, /Gniazdko potwierdziło ten stan o 12:10/);
+});
+
+// Zmiana, której serwer nie zapisał, jest pamiętana w przeglądarce. Gniazdko potwierdziło ją o konkretnej
+// godzinie: po 40 minutach albo po zmianie w harmonogramie nie wolno jej dalej pokazywać jako stanu pompy.
+const nz = { wl: false, t: T("2026-12-30T12:10") };
+const zSerwera = (g) => ({ ...pracuje, teraz: T("2026-12-30T" + g) });   // serwer nadal pamięta „pracuje” z 12:05
+
+test("cyrkulacja w panelu: niezapisana zmiana ma godzinę potwierdzenia, a nie „stan wyżej potwierdziło gniazdko”", () => {
+  const d = cyZNiezapisanym(zSerwera("12:30"), nz).d;
+  assert.equal(cyStanNapis(d, { teraz: d.teraz }).slowo, "stoi");
+  const k = cyStanKarty(d, { teraz: d.teraz, coDalej: "" });
+  assert.match(k.blad, /Gniazdko potwierdziło ten stan o 12:10/);
+  assert.doesNotMatch(k.blad, /Stan wyżej potwierdziło gniazdko/);
+});
+
+test("cyrkulacja w panelu: po 40 minutach niezapisana zmiana nie jest już stanem pompy", () => {
+  assert.equal(cyStanNapis(cyZNiezapisanym(zSerwera("12:50"), nz).d, { teraz: T("2026-12-30T12:50") }).slowo, "stoi");
+  const d = cyZNiezapisanym(zSerwera("12:51"), nz).d;
+  const n = cyStanNapis(d, { teraz: d.teraz });
+  assert.deepEqual([n.slowo, n.dalej, n.pracuje], ["nie wiadomo", "sprawdzone 12:10", false]);
+  const k = cyStanKarty(d, { teraz: d.teraz, coDalej: "" });
+  assert.match(k.stan, /^Nie wiadomo, czy pompa teraz pracuje\. Ostatni znany stan: stała, sprawdzone 30\.12, 12:10/);
+  assert.doesNotMatch(k.stan + k.blad, /Stan wyżej potwierdziło gniazdko|^Stoi/);
+  assert.match(k.blad, /nie jest już pewn/);
+});
+
+test("cyrkulacja w panelu: po zmianie w harmonogramie niezapisana zmiana też przestaje obowiązywać", () => {
+  assert.equal(typeof cyNastepnaMs, "function");
+  // odpowiedź na „Wyłącz” o 12:10: harmonogram włączy pompę o 12:20
+  const odp = { ...pracuje, teraz: nz.t, wl: false, t: nz.t, zrodlo: "panel", nastepna: { za: 0, min: 12 * 60 + 20, wl: true }, niezapisany: true };
+  assert.equal(cyNastepnaMs(odp), T("2026-12-30T12:20"));
+  assert.equal(cyNastepnaMs({ ...odp, nastepna: { za: 1, min: 6 * 60, wl: true } }), T("2026-12-31T06:00"));
+  assert.equal(cyNastepnaMs({ ...odp, nastepna: null }), null);
+  const zapamietana = { ...nz, do: cyNastepnaMs(odp) };
+  assert.equal(cyStanNapis(cyZNiezapisanym(zSerwera("12:19"), zapamietana).d, { teraz: T("2026-12-30T12:19") }).slowo, "stoi");
+  const po = cyZNiezapisanym(zSerwera("12:21"), zapamietana).d;
+  assert.equal(cyStanNapis(po, { teraz: po.teraz }).slowo, "nie wiadomo");
+  assert.equal(cyStanNapis(po, { teraz: po.teraz }).pracuje, false);
+});
+
+test("cyrkulacja w panelu: starsza odpowiedź serwera nie zastępuje nowszej, ale czas idzie naprzód", () => {
+  assert.equal(typeof cyNowszy, "function");
+  // jedna kopia serwera oddała stan z gniazdka (12:10, niezapisany), inna oddaje potem stan sprzed awarii (12:05)
+  const zGniazdka = { ...pracuje, teraz: T("2026-12-30T12:12"), wl: false, t: T("2026-12-30T12:10"), zrodlo: "panel", niezapisany: true };
+  const stary = (g) => ({ ...pracuje, teraz: T("2026-12-30T" + g) });
+  const a = cyNowszy(zGniazdka, stary("12:14"));
+  assert.deepEqual([a.wl, a.t, a.niezapisany, a.teraz], [false, zGniazdka.t, true, T("2026-12-30T12:14")]);
+  assert.equal(cyStanNapis(a, { teraz: a.teraz }).slowo, "stoi");
+  // gdy tak zostaje, po 40 minutach ten stan też przestaje być pewny
+  const b = cyNowszy(a, stary("12:51"));
+  assert.equal(cyStanNapis(b, { teraz: b.teraz }).slowo, "nie wiadomo");
+  // nowsza odpowiedź wchodzi w całości, a pierwsza odpowiedź po otwarciu panelu zawsze
+  const nowa = { ...pracuje, teraz: T("2026-12-30T12:47"), wl: false, t: T("2026-12-30T12:42"), zrodlo: "gniazdko" };
+  assert.equal(cyNowszy(b, nowa), nowa);
+  assert.equal(cyNowszy(null, nowa), nowa);
+});
+
+// ------------------------------------------------------------------ serwer odpowiedział błędem na pytanie o swoje możliwości
+test("panel: błąd serwera przy otwarciu to nie jest „starsza wersja” serwera", () => {
+  const { infoSerwera } = new Function(wytnij("ODPOWIEDŹ ZAPIS-INFO") + "; return { infoSerwera: typeof infoSerwera === 'function' ? infoSerwera : null };")();
+  assert.equal(typeof infoSerwera, "function");
+  const blad = infoSerwera(false, 500, { error: "pamięć KV nie odpowiada" });
+  assert.equal(blad.stary, undefined);                 // inaczej panel nie zapyta drugi raz i cyrkulacja nie wróci
+  assert.match(blad.blad, /pamięć KV nie odpowiada/);
+  assert.match(infoSerwera(false, 502, null).blad, /502/);
+  // starszy serwer odpowiada na ten adres zwykłym odczytem pompy, a nowy - opisem możliwości
+  assert.deepEqual(infoSerwera(true, 200, { TA: 3.5 }), { stary: true, zapis: true });
+  const nowy = { wersja: 3, zapis: true, cyrkulacja: true };
+  assert.equal(infoSerwera(true, 200, nowy), nowy);
 });

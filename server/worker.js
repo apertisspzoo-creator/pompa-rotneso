@@ -48,6 +48,9 @@
 //   PANEL_DB                            - baza D1: licznik błędnych PIN-ów (tabelę pin_proby serwer zakłada sam).
 //                                         Bez niej licznik jest tylko w pamięci jednej kopii serwera i w KV,
 //                                         a adres /zapis-info podaje licznik_pin: "pamiec" zamiast "baza".
+//                                         Druga kopia stanu cyrkulacji (tabela cyrk_stan, też zakładana sama):
+//                                         bez niej awaria zapisu w KV cofa serwer do stanu sprzed zmiany,
+//                                         a adres /zapis-info podaje cyrk_stan: "kv" zamiast "baza".
 //
 // Harmonogram (Settings -> Trigger Events -> Cron Triggers): */15 * * * *
 // Co 15 minut Worker uruchamia w GitHub workflow loggera (logger.yml), bo
@@ -63,6 +66,8 @@
 // telefon albo komputer może dostać własny klucz, którym włącza i wyłącza cyrkulację bez PIN-u (i nic więcej).
 // Zmiana PIN-u unieważnia wszystkie klucze.
 // Harmonogram wykonuje drugi Cron Trigger: */5 * * * * (bez niego działa tylko ręczne przełączanie).
+// Gdy serwer nie może zapisać stanu (ani w KV, ani w bazie), zegar przełącza tylko na granicach planu,
+// a zmiana potwierdzona przez gniazdko wraca do panelu z dopiskiem niezapisany: true.
 
 const GH_REPO = "apertisspzoo-creator/pompa-rotneso";
 const GH_WORKFLOW = "logger.yml";
@@ -807,6 +812,7 @@ async function writeInfo(env) {
     zapis: !!ps.src,
     pin: ps.src,                          // "panel", "sekret" albo null
     licznik_pin: env.PANEL_DB ? "baza" : "pamiec",   // gdzie liczone są błędne PIN-y (baza = powiązanie PANEL_DB)
+    cyrk_stan: env.PANEL_DB ? "baza" : "kv",         // gdzie leży stan cyrkulacji (baza = także w PANEL_DB, kv = tylko pamięć KV)
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
     wymus_pin: !!env.PANEL_KV && ps.src === "sekret",   // najpierw własny PIN, potem zmiany parametrów
     grupy_zapis: writableGroups(env),
@@ -1056,6 +1062,7 @@ async function czujnikiNazwij(request, env) {
 // Harmonogram działa na zmianach: polecenie idzie raz, gdy plan przechodzi z „włączona” na „wyłączona” albo
 // odwrotnie. Ręczne przełączenie (z panelu, aplikacji albo przyciskiem) trwa więc do najbliższej zmiany planu.
 const CYRK_CRON = "*/5 * * * *";
+const CYRK_CO_MS = 5 * 60 * 1000;              // odstęp między przebiegami zegara (CYRK_CRON)
 const CYRK_KODY = ["switch_1", "switch"];      // tak Tuya nazywa przekaźnik gniazdka
 const CYRK_MAX = 12;                           // tyle przedziałów na dobę
 const CYRK_SPRAWDZ_MS = 29 * 60 * 1000;        // co tyle sprawdzamy stan, gdy nic się nie zmienia (co szósty przebieg zegara, 2 wywołania Tuya)
@@ -1119,11 +1126,71 @@ async function cyrkPrzelacz(env, wl) {
   throw new Error("Gniazdko nie potwierdziło przełączenia.");
 }
 const cyrkPlanDaj = (env) => kvJson(env, "cyrk-plan", { wl: false, robocze: [], wolne: [] });
-const cyrkStanDaj = (env) => kvJson(env, "cyrk-stan", {});
-const cyrkStanZapisz = (env, st) => env.PANEL_KV.put("cyrk-stan", JSON.stringify(st));
+
+// Stan cyrkulacji: co ostatnio potwierdziło gniazdko (wl, t) i co wtedy mówił plan. Leży w pamięci KV,
+// a gdy serwer ma bazę D1 (powiązanie PANEL_DB), także w niej; obowiązuje nowszy zapis (pole zap).
+// Pamięć KV ma dzienny limit zapisów i bywa spóźniona o minutę. Gdyby była jedynym miejscem, awaria jej
+// zapisu cofałaby serwer do stanu sprzed zmiany: inne urządzenia widziałyby „pracuje” po wyłączeniu,
+// a zegar powtarzałby zmianę planu, którą już wykonał.
+const CYRK_SQL_TABELA = "CREATE TABLE IF NOT EXISTS cyrk_stan (id INTEGER PRIMARY KEY CHECK (id = 1), zap INTEGER NOT NULL, stan TEXT NOT NULL)";
+const CYRK_SQL_CZYTAJ = "SELECT stan FROM cyrk_stan WHERE id = 1";
+// starszy zapis (wolniejsze zapytanie, które zaczęło się wcześniej) nie zastępuje nowszego
+const CYRK_SQL_ZAPISZ = "INSERT INTO cyrk_stan (id, zap, stan) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET zap = excluded.zap, stan = excluded.stan WHERE excluded.zap >= cyrk_stan.zap";
+const cyrkTabele = new WeakSet();
+async function cyrkBaza(env) {
+  const db = env.PANEL_DB;
+  if (!cyrkTabele.has(db)) { await db.prepare(CYRK_SQL_TABELA).run(); cyrkTabele.add(db); }
+  return db;
+}
+// Stan potwierdzony przez gniazdko, którego ta kopia serwera nie zdołała nigdzie zapisać. Inne kopie serwera
+// go nie znają, więc to tylko doraźna pomoc - trwałym drugim miejscem jest baza.
+const cyrkNiezapisane = new WeakMap();         // PANEL_KV -> stan
+const cyrkZap = (st) => st.zap || Math.max(st.t || 0, (st.blad && st.blad.t) || 0);   // stany sprzed tej zmiany nie mają pola zap
+const cyrkBezDopisku = ({ niezapisany, ...st }) => st;
+const cyrkTxt = (e) => String(e && e.message || e);
+async function cyrkStanDaj(env) {
+  const [db, kv] = await Promise.allSettled([
+    env.PANEL_DB ? cyrkBaza(env).then((b) => b.prepare(CYRK_SQL_CZYTAJ).first()).then((w) => (w ? JSON.parse(w.stan) : {})) : {},
+    kvJson(env, "cyrk-stan", {}),
+  ]);
+  if (kv.status === "rejected" && (db.status === "rejected" || !env.PANEL_DB)) throw kv.reason;
+  for (const [co, w] of [["baza", db], ["pamięć KV", kv]]) if (w.status === "rejected") console.log("stan cyrkulacji, " + co + ": " + cyrkTxt(w.reason));
+  // przy równych zapisach wygrywa baza: nie oddaje starych danych
+  const st = [db, kv].filter((w) => w.status === "fulfilled" && w.value && typeof w.value === "object")
+    .map((w) => w.value).reduce((a, b) => (cyrkZap(b) > cyrkZap(a) ? b : a), {});
+  const nz = cyrkNiezapisane.get(env.PANEL_KV);
+  if (!nz) return st;
+  if (cyrkZap(nz) > cyrkZap(st)) return { ...nz, niezapisany: true };
+  cyrkNiezapisane.delete(env.PANEL_KV);        // inna kopia serwera zapisała już coś nowszego
+  return st;
+}
+// Zapisuje stan wszędzie, gdzie się da. Wystarczy jedno miejsce; dopiero gdy żadne nie przyjmie zapisu, jest błąd.
+async function cyrkStanZapisz(env, st, teraz) {
+  const txt = JSON.stringify({ ...cyrkBezDopisku(st), zap: teraz });
+  const wyniki = await Promise.allSettled([
+    (async () => env.PANEL_KV.put("cyrk-stan", txt))(),
+    ...(env.PANEL_DB ? [cyrkBaza(env).then((b) => b.prepare(CYRK_SQL_ZAPISZ).bind(teraz, txt).run())] : []),
+  ]);
+  const bledy = wyniki.filter((w) => w.status === "rejected").map((w) => cyrkTxt(w.reason));
+  if (bledy.length === wyniki.length) throw new Error(bledy.join("; "));
+  if (bledy.length) console.log("stan cyrkulacji zapisany tylko w jednym miejscu: " + bledy.join("; "));
+  const nz = cyrkNiezapisane.get(env.PANEL_KV);
+  if (nz && cyrkZap(nz) <= teraz) cyrkNiezapisane.delete(env.PANEL_KV);
+}
+// Zapis stanu, który gniazdko właśnie potwierdziło. Nieudany zapis nie cofa przełączenia, więc nie jest
+// wyjątkiem: wraca opis błędu, a stan zostaje w pamięci tej kopii serwera.
+async function cyrkStanPotwierdzony(env, st, teraz, proby = 1) {
+  let blad = null;
+  for (let n = 0; n < proby; n++) {
+    try { await cyrkStanZapisz(env, st, teraz); return null; }
+    catch (e) { blad = cyrkTxt(e); if (n + 1 < proby) await sleep(500); }
+  }
+  cyrkNiezapisane.set(env.PANEL_KV, { ...cyrkBezDopisku(st), zap: teraz });
+  return blad;
+}
 const cyrkOpis = (env, plan, st, teraz) => ({
   teraz, polaczona: !!cyrkId(env), wl: st.wl ?? null, t: st.t ?? null, zrodlo: st.zrodlo ?? null,
-  blad: st.blad ?? null, harmonogram: !!plan.wl,
+  blad: st.blad ?? null, harmonogram: !!plan.wl, ...(st.niezapisany ? { niezapisany: true } : {}),
 });
 
 // Kiedy harmonogram przestawi pompę na stan inny niż wl: { za: ile dni, min: minuta doby, wl } albo null.
@@ -1161,24 +1228,40 @@ async function cyrkKluczOk(env, ps, klucz) {
 // Drugi Cron Trigger (co 5 minut). Tuya jest pytana tylko przy zmianie planu i raz na pół godziny.
 export async function cyrkulacjaCron(env, teraz = Date.now()) {
   if (!env.PANEL_KV || !cyrkId(env)) return "niepodłączona";
-  const [plan, st] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
+  const [plan, zPamieci] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
+  const st = cyrkBezDopisku(zPamieci);
   const ma = plan.wl ? cyrkWedlugPlanu(plan, teraz) : null;
   if (ma === null && st.plan != null) st.plan = null;   // po ponownym włączeniu plan ruszy od razu
-  const zmiana = ma !== null && ma !== st.plan;
+  // Zmianę planu widać na dwa sposoby. Zwykle mówi o niej pamięć: zapisany stan pochodzi sprzed zmiany.
+  // Pamięć, której nie da się zapisać, mówiłaby to samo przy każdym przebiegu i zegar co 5 minut cofałby
+  // ręczne „Wyłącz”. Dlatego liczy się też sam plan: czy jego granica minęła od poprzedniego przebiegu.
+  const wgPamieci = ma !== null && ma !== st.plan;
+  const granica = ma !== null && cyrkWedlugPlanu(plan, teraz - CYRK_CO_MS) !== ma;
+  // stan zapisany po granicy z nową wartością planu: tę zmianę ktoś już obsłużył (zegar albo ręczne przełączenie)
+  const obsluzona = cyrkZap(st) > teraz - CYRK_CO_MS;
+  const zmiana = wgPamieci || (granica && !obsluzona);
   if (!zmiana && st.t && teraz - st.t < CYRK_SPRAWDZ_MS) return "bez zmian";
   if (st.blad && st.blad.n >= CYRK_PROBY && teraz - st.blad.t < CYRK_PRZERWA_MS) return "czekam po błędach";
+  if (zmiana && !granica) {
+    // Zaległa zmiana: po awarii gniazdka, po nowym planie, po pominiętym przebiegu - albo pamięć, która
+    // przestała zapisywać i trzyma stan sprzed wielu godzin. Najpierw próba zapisu: bez działającej pamięci
+    // zegar nie będzie wiedział, że już przełączył, więc poza granicą planu niczego nie rusza.
+    try { await cyrkStanZapisz(env, st, teraz); }
+    catch (e) { return "pamięć serwera nie zapisuje (" + cyrkTxt(e) + "): przełączam tylko na granicach planu"; }
+  }
   try {
     if (zmiana) {
       const wl = await cyrkPrzelacz(env, ma);
-      await cyrkStanZapisz(env, { plan: ma, wl, t: teraz, zrodlo: "harmonogram", blad: null });
-      return ma ? "włączona" : "wyłączona";
+      const blad = await cyrkStanPotwierdzony(env, { plan: ma, wl, t: teraz, zrodlo: "harmonogram", blad: null }, teraz);
+      return (ma ? "włączona" : "wyłączona") + (blad ? ", stan niezapisany: " + blad : "");
     }
     const { wl } = await cyrkOdczyt(env, await cyrkToken(env));
-    await cyrkStanZapisz(env, { ...st, wl, t: teraz, zrodlo: wl === st.wl ? st.zrodlo : "gniazdko", blad: null });
-    return "sprawdzona";
+    const blad = await cyrkStanPotwierdzony(env, { ...st, wl, t: teraz, zrodlo: wl === st.wl ? st.zrodlo : "gniazdko", blad: null }, teraz);
+    return "sprawdzona" + (blad ? ", stan niezapisany: " + blad : "");
   } catch (e) {
-    const txt = String(e && e.message || e);
-    await cyrkStanZapisz(env, { ...st, blad: { t: teraz, n: ((st.blad && st.blad.n) || 0) + 1, txt } });
+    const txt = cyrkTxt(e);
+    try { await cyrkStanZapisz(env, { ...st, blad: { t: teraz, n: ((st.blad && st.blad.n) || 0) + 1, txt } }, teraz); }
+    catch (z) { console.log("stan cyrkulacji: " + cyrkTxt(z)); }   // błąd gniazdka jest ważniejszy niż to, że nie dało się go zapisać
     return "błąd: " + txt;
   }
 }
@@ -1222,21 +1305,21 @@ async function handleCyrkulacja(request, env, teraz = Date.now()) {
   if (body.akcja !== "wlacz" && body.akcja !== "wylacz") return [400, { error: "Nieznana czynność." }];
   if (!cyrkId(env)) return [503, { error: "Gniazdko nie jest jeszcze podłączone do serwera (zmienna TUYA_CYRK_ID)." }];
   // klucz wraca także wtedy, gdy gniazdko nie odpowie: PIN był dobry, więc nie trzeba go wpisywać drugi raz
-  const klucz = !zKluczem && body.zapamietaj === true ? { klucz: await cyrkNowyKlucz(env, ps) } : {};
+  let klucz = {};
+  if (!zKluczem && body.zapamietaj === true) {
+    // gdy klucza nie da się zapisać, urządzenie po prostu nie zostaje zapamiętane; przełączenie od tego nie zależy
+    try { klucz = { klucz: await cyrkNowyKlucz(env, ps) }; } catch (e) { console.log("klucz urządzenia: " + cyrkTxt(e)); }
+  }
   let wl;
   try { wl = await cyrkPrzelacz(env, body.akcja === "wlacz"); }
   catch (e) { return [502, { error: String(e && e.message || e), ...klucz }]; }
   // Od tej chwili gniazdko jest przełączone i potwierdzone. Ręczna zmiana trwa do następnej zmiany planu.
   // Zapisujemy, co plan mówi teraz, bo stan z pamięci KV może być sprzed minuty i zegar powtórzyłby
   // poprzednią zmianę.
-  const nowy = { ...st, plan: plan.wl ? cyrkWedlugPlanu(plan, teraz) : null, wl, t: teraz, zrodlo: "panel", blad: null };
+  const nowy = { ...cyrkBezDopisku(st), plan: plan.wl ? cyrkWedlugPlanu(plan, teraz) : null, wl, t: teraz, zrodlo: "panel", blad: null };
   // Nieudany zapis stanu nie cofa przełączenia, więc nie może wyglądać jak nieudane przełączenie:
   // odpowiedź podaje stan z gniazdka i osobno mówi, że pamięć serwera została przy starym.
-  let bladZapisu = null;
-  for (let n = 0; n < 2; n++) {
-    try { await cyrkStanZapisz(env, nowy); bladZapisu = null; break; }
-    catch (e) { bladZapisu = String(e && e.message || e); if (n === 0) await sleep(500); }
-  }
+  const bladZapisu = await cyrkStanPotwierdzony(env, nowy, teraz, 2);
   return [200, { ...(zKluczem ? zeZmiana : zGodzinami)(plan, nowy), ...klucz,
     ...(bladZapisu ? { niezapisany: true, blad_zapisu: bladZapisu } : {}) }];
 }
