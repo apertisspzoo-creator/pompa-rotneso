@@ -56,7 +56,9 @@
 // wiadomość, gdy dane wrócą. Niczego nie wysyła do pompy.
 //
 // CYRKULACJA (GET i POST /cyrkulacja): włącza i wyłącza gniazdko pompy cyrkulacyjnej ciepłej wody.
-// To osobne urządzenie, do pompy ciepła nic stąd nie idzie. Zmiany wymagają PIN-u panelu.
+// To osobne urządzenie, do pompy ciepła nic stąd nie idzie. Zmiany wymagają PIN-u panelu. Po podaniu PIN-u
+// telefon albo komputer może dostać własny klucz, którym włącza i wyłącza cyrkulację bez PIN-u (i nic więcej).
+// Zmiana PIN-u unieważnia wszystkie klucze.
 // Harmonogram wykonuje drugi Cron Trigger: */5 * * * * (bez niego działa tylko ręczne przełączanie).
 
 const GH_REPO = "apertisspzoo-creator/pompa-rotneso";
@@ -723,6 +725,7 @@ async function writeInfo(env) {
     wersja: 3,
     czujniki: !!env.PANEL_KV,             // serwer zna adres /czujniki
     cyrkulacja: !!env.PANEL_KV,           // serwer zna adres /cyrkulacja
+    cyrk_klucz: !!env.PANEL_KV,           // serwer pamięta urządzenia, które włączają cyrkulację bez PIN-u
     zapis: !!ps.src,
     pin: ps.src,                          // "panel", "sekret" albo null
     zmiana_pinu: !!env.PANEL_KV && !!ps.src,
@@ -976,7 +979,7 @@ async function czujnikiNazwij(request, env) {
 const CYRK_CRON = "*/5 * * * *";
 const CYRK_KODY = ["switch_1", "switch"];      // tak Tuya nazywa przekaźnik gniazdka
 const CYRK_MAX = 12;                           // tyle przedziałów na dobę
-const CYRK_SPRAWDZ_MS = 2 * 3600 * 1000;       // co tyle sprawdzamy stan, gdy nic się nie zmienia
+const CYRK_SPRAWDZ_MS = 29 * 60 * 1000;        // co tyle sprawdzamy stan, gdy nic się nie zmienia (co szósty przebieg zegara, 2 wywołania Tuya)
 const CYRK_PROBY = 3;                          // po tylu nieudanych próbach pytamy rzadziej
 const CYRK_PRZERWA_MS = 30 * 60 * 1000;
 const cyrkId = (env) => {
@@ -1044,7 +1047,39 @@ const cyrkOpis = (env, plan, st, teraz) => ({
   blad: st.blad ?? null, harmonogram: !!plan.wl,
 });
 
-// Drugi Cron Trigger (co 5 minut). Tuya jest pytana tylko przy zmianie planu i raz na 2 godziny.
+// Kiedy harmonogram przestawi pompę na stan inny niż wl: { za: ile dni, min: minuta doby, wl } albo null.
+export function cyrkNastepna(plan, wl, teraz) {
+  if (!plan.wl || typeof wl !== "boolean") return null;
+  const cz = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", weekday: "short",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(teraz)).map((x) => [x.type, x.value]));
+  const dzis = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(cz.weekday);
+  const min = Number(cz.hour) * 60 + Number(cz.minute);
+  const lista = (d) => ((dzis + d + 7) % 7 >= 5 ? plan.wolne : plan.robocze);
+  const praca = (d, m) => lista(d).some(([a, b]) => m >= a && m < b);
+  for (let d = 0; d <= 7; d++) {
+    const granice = [0, ...lista(d).flat()].filter((m) => m < 1440 && (d > 0 || m > min)).sort((a, b) => a - b);
+    for (const m of granice) if (praca(d, m) !== wl && (m ? praca(d, m - 1) : praca(d - 1, 1439)) === wl) return { za: d, min: m, wl: !wl };
+  }
+  return null;
+}
+
+// Klucz urządzenia: losowe 256 bitów. W pamięci KV leży tylko jego skrót i znak PIN-u, z którym powstał.
+const CYRK_KLUCZ_S = 366 * 24 * 3600;
+const cyrkZnakPinu = async (env, ps, klucz) => ps.src === "panel" ? "panel:" + ps.rec.salt
+  : ps.src === "sekret" ? "sekret:" + await sha256Hex(klucz + "|" + env.PANEL_PIN) : null;
+const cyrkMiejsceKlucza = async (klucz) => "cyrk-klucz:" + await sha256Hex(klucz);
+async function cyrkNowyKlucz(env, ps) {
+  const klucz = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await env.PANEL_KV.put(await cyrkMiejsceKlucza(klucz), JSON.stringify({ pin: await cyrkZnakPinu(env, ps, klucz) }), { expirationTtl: CYRK_KLUCZ_S });
+  return klucz;
+}
+async function cyrkKluczOk(env, ps, klucz) {
+  if (!/^[0-9a-f]{64}$/.test(klucz)) return false;
+  const rec = await kvJson(env, await cyrkMiejsceKlucza(klucz), {}), znak = await cyrkZnakPinu(env, ps, klucz);
+  return !!znak && rec.pin === znak;
+}
+
+// Drugi Cron Trigger (co 5 minut). Tuya jest pytana tylko przy zmianie planu i raz na pół godziny.
 export async function cyrkulacjaCron(env, teraz = Date.now()) {
   if (!env.PANEL_KV || !cyrkId(env)) return "niepodłączona";
   const [plan, st] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
@@ -1077,10 +1112,25 @@ async function handleCyrkulacja(request, env, teraz = Date.now()) {
   }
   let body;
   try { body = await request.json(); } catch { return [400, { error: "Zły format zapytania." }]; }
-  const gate = await pinGate(env, await pinSource(env), body && body.pin);
-  if (gate) return gate;
+  if (!body || typeof body !== "object") return [400, { error: "Zły format zapytania." }];
+  const ps = await pinSource(env);
+  const zKluczem = body.klucz !== undefined;
+  if (zKluczem) {
+    // klucz urządzenia otwiera tylko te cztery czynności; godziny planu i wszystko inne wymaga PIN-u
+    if (!["stan", "wlacz", "wylacz", "zapomnij"].includes(body.akcja)) return [403, { error: "Do tej czynności potrzebny jest PIN." }];
+    if (!(await cyrkKluczOk(env, ps, String(body.klucz)))) return [401, { error: "To urządzenie nie jest zapamiętane. Wpisz PIN." }];
+  } else {
+    const gate = await pinGate(env, ps, body.pin);
+    if (gate) return gate;
+  }
+  if (zKluczem && body.akcja === "zapomnij") {
+    await env.PANEL_KV.delete(await cyrkMiejsceKlucza(String(body.klucz)));
+    return [200, { ok: true }];
+  }
   const [plan, st] = await Promise.all([cyrkPlanDaj(env), cyrkStanDaj(env)]);
-  const zGodzinami = (p, s) => ({ ...cyrkOpis(env, p, s, teraz), robocze: p.robocze, wolne: p.wolne });
+  const zeZmiana = (p, s) => ({ ...cyrkOpis(env, p, s, teraz), nastepna: cyrkNastepna(p, s.wl, teraz) });
+  const zGodzinami = (p, s) => ({ ...zeZmiana(p, s), robocze: p.robocze, wolne: p.wolne });
+  if (zKluczem && body.akcja === "stan") return [200, zeZmiana(plan, st)];
   if (body.akcja === "pokaz") return [200, zGodzinami(plan, st)];
   if (body.akcja === "harmonogram") {
     let nowy;
@@ -1092,12 +1142,16 @@ async function handleCyrkulacja(request, env, teraz = Date.now()) {
   }
   if (body.akcja !== "wlacz" && body.akcja !== "wylacz") return [400, { error: "Nieznana czynność." }];
   if (!cyrkId(env)) return [503, { error: "Gniazdko nie jest jeszcze podłączone do serwera (zmienna TUYA_CYRK_ID)." }];
+  // klucz wraca także wtedy, gdy gniazdko nie odpowie: PIN był dobry, więc nie trzeba go wpisywać drugi raz
+  const klucz = !zKluczem && body.zapamietaj === true ? { klucz: await cyrkNowyKlucz(env, ps) } : {};
   try {
     const wl = await cyrkPrzelacz(env, body.akcja === "wlacz");
-    const nowy = { ...st, wl, t: teraz, zrodlo: "panel", blad: null };
+    // Ręczna zmiana trwa do następnej zmiany planu. Zapisujemy, co plan mówi teraz, bo stan z pamięci KV
+    // może być sprzed minuty i zegar powtórzyłby poprzednią zmianę.
+    const nowy = { ...st, plan: plan.wl ? cyrkWedlugPlanu(plan, teraz) : null, wl, t: teraz, zrodlo: "panel", blad: null };
     await cyrkStanZapisz(env, nowy);
-    return [200, zGodzinami(plan, nowy)];
-  } catch (e) { return [502, { error: String(e && e.message || e) }]; }
+    return [200, { ...(zKluczem ? zeZmiana : zGodzinami)(plan, nowy), ...klucz }];
+  } catch (e) { return [502, { error: String(e && e.message || e), ...klucz }]; }
 }
 
 // ------------------------------------------------------------ limit odczytów na żywo

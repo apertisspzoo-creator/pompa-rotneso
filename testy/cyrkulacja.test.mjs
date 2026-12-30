@@ -1,7 +1,7 @@
 // Testy pompy cyrkulacyjnej (gniazdko): bez sieci, chmura Tuya i pamięć KV podstawione.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import worker, { cyrkPrzedzialy, cyrkWedlugPlanu, cyrkulacjaCron } from "../server/worker.js";
+import worker, { cyrkPrzedzialy, cyrkWedlugPlanu, cyrkNastepna, cyrkulacjaCron } from "../server/worker.js";
 
 const PANEL = "https://apertisspzoo-creator.github.io", PIN = "pin-testowy";
 const T = (s) => Date.parse(s + "+01:00");           // czas polski zimą
@@ -23,7 +23,7 @@ beforeEach(() => {
     throw new Error("niedozwolony adres: " + p);
   };
   env = { TUYA_ACCESS_ID: "a", TUYA_ACCESS_SECRET: "b", TUYA_DEVICE_ID: "pompa", TUYA_CYRK_ID: "gniazdko", PANEL_PIN: PIN,
-    PANEL_KV: { async get(k, t) { const v = m.get(k) ?? null; return v && t === "json" ? JSON.parse(v) : v; }, async put(k, v) { m.set(k, v); } } };
+    PANEL_KV: { async get(k, t) { const v = m.get(k) ?? null; return v && t === "json" ? JSON.parse(v) : v; }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); } } };
 });
 const zap = (method, body, origin = PANEL) => worker.fetch(new Request("https://s/cyrkulacja",
   { method, headers: { Origin: origin }, body: body && JSON.stringify(body) }), env, {});
@@ -107,4 +107,75 @@ test("cyrkulacja: cron co 5 minut nie uruchamia loggera, wyłączony plan nic ni
   await worker.scheduled({ cron: "*/5 * * * *" }, env, {});
   assert.equal(polecenia.length, 0);
   assert.equal(JSON.parse(m.get("cyrk-stan")).wl, false);
+});
+const zapamietaj = async () => (await (await zap("POST", { pin: PIN, akcja: "wlacz", zapamietaj: true })).json()).klucz;
+test("cyrkulacja: zapamiętane urządzenie włącza i wyłącza bez PIN-u", async () => {
+  const klucz = await zapamietaj();
+  assert.match(klucz, /^[0-9a-f]{64}$/);
+  assert.ok(![...m.keys(), ...m.values()].some((x) => x.includes(klucz)), "klucz nie leży w pamięci serwera");
+  const d = await (await zap("POST", { klucz, akcja: "wylacz" })).json();
+  assert.deepEqual([d.wl, d.zrodlo, "klucz" in d, "robocze" in d], [false, "panel", false, false]);
+  assert.equal(gniazdko.wl, false);
+  assert.equal((await zap("POST", { klucz, akcja: "stan" })).status, 200);
+  assert.equal((await zap("POST", { klucz, akcja: "wlacz" }, "https://obca.pl")).status, 403);
+});
+test("cyrkulacja: klucz urządzenia nie daje niczego poza przełączaniem", async () => {
+  await plan("06:00-09:00");
+  const klucz = await zapamietaj();
+  for (const akcja of ["pokaz", "harmonogram", "reset"]) assert.equal((await zap("POST", { klucz, akcja, wl: false })).status, 403, akcja);
+  assert.equal(JSON.parse(m.get("cyrk-plan")).wl, true);
+  for (const adres of ["zapis", "pin", "czujniki-nazwy"]) {
+    const r = await worker.fetch(new Request("https://s/" + adres, { method: "POST", headers: { Origin: PANEL },
+      body: JSON.stringify({ klucz, pin: klucz, nowy: "nowy-pin-1", nazwy: {} }) }), env, {});
+    assert.ok(r.status >= 400, adres);
+  }
+  assert.equal(m.has("pin"), false);
+});
+test("cyrkulacja: zły, zapomniany i sprzed zmiany PIN-u klucz nie działa", async () => {
+  const klucz = await zapamietaj(), drugi = await zapamietaj();
+  const ile = polecenia.length;
+  for (const zly of ["", "a".repeat(64), "../pin", null, 5]) assert.equal((await zap("POST", { klucz: zly, akcja: "wylacz" })).status, 401);
+  assert.equal((await zap("POST", { klucz, akcja: "zapomnij" })).status, 200);
+  assert.equal((await zap("POST", { klucz, akcja: "wylacz" })).status, 401);
+  const zmiana = await worker.fetch(new Request("https://s/pin", { method: "POST", headers: { Origin: PANEL },
+    body: JSON.stringify({ pin: PIN, nowy: "nowy-pin-1" }) }), env, {});
+  assert.equal(zmiana.status, 200);
+  assert.equal((await zap("POST", { klucz: drugi, akcja: "wylacz" })).status, 401);
+  assert.equal(polecenia.length, ile);
+  const nowy = (await (await zap("POST", { pin: "nowy-pin-1", akcja: "wlacz", zapamietaj: true })).json()).klucz;
+  assert.equal((await zap("POST", { klucz: nowy, akcja: "wylacz" })).status, 200);
+});
+test("cyrkulacja: klucz wraca, gdy PIN jest dobry, a gniazdko milczy", async () => {
+  gniazdko.online = false;
+  const r = await zap("POST", { pin: PIN, akcja: "wlacz", zapamietaj: true });
+  assert.equal(r.status, 502);
+  assert.match((await r.json()).klucz, /^[0-9a-f]{64}$/);
+  assert.equal("klucz" in await (await zap("POST", { pin: "zły-pin-1", akcja: "wlacz", zapamietaj: true })).json(), false);
+});
+test("cyrkulacja: kiedy harmonogram przestawi pompę", () => {
+  const p = { wl: true, robocze: [[360, 540], [840, 1380]], wolne: [[480, 660]] };
+  const n = (wl, t, pl = p) => { const x = cyrkNastepna(pl, wl, T(t)); return x && [x.za, x.min, x.wl]; };
+  assert.deepEqual(n(true, "2026-12-29T07:00"), [0, 540, false]);
+  assert.deepEqual(n(false, "2026-12-29T07:00"), [0, 840, true]);      // ręcznie wyłączona w trakcie pracy
+  assert.deepEqual(n(true, "2026-12-29T10:00"), [0, 1380, false]);     // ręcznie włączona w przerwie: włączenie o 14:00 nic nie zmienia
+  assert.deepEqual(n(false, "2026-12-29T23:30"), [1, 360, true]);
+  assert.deepEqual(n(false, "2027-01-01T23:30"), [1, 480, true]);      // piątek, jutro sobota
+  assert.deepEqual(n(false, "2026-12-29T14:00"), [1, 360, true]);      // granica właśnie minęła
+  assert.equal(n(true, "2026-12-29T07:00", { ...p, wl: false }), null);
+  assert.equal(n(true, "2026-12-29T07:00", { wl: true, robocze: [[0, 1440]], wolne: [[0, 1440]] }), null);
+  assert.deepEqual(n(true, "2026-12-29T07:00", { wl: true, robocze: [[0, 1440]], wolne: [] }), [4, 0, false]);
+  assert.deepEqual(n(true, "2026-12-29T23:00", { wl: true, robocze: [[0, 60], [1320, 1440]], wolne: [] }), [1, 60, false]);   // przez północ
+  assert.equal(n(null, "2026-12-29T07:00"), null);
+});
+test("cyrkulacja: ręczna zmiana tuż po zmianie planu nie jest cofana przez zegar", async () => {
+  await plan("06:00-09:00", "06:00-09:00");
+  const org = Date.now;
+  try {
+    Date.now = () => T("2026-12-29T09:01");
+    m.set("cyrk-stan", JSON.stringify({ plan: true, wl: true, t: T("2026-12-29T06:00"), zrodlo: "harmonogram", blad: null }));  // stary stan z KV
+    gniazdko.wl = false;                                                                                       // zegar już ją wyłączył
+    assert.equal((await zap("POST", { pin: PIN, akcja: "wlacz" })).status, 200);
+  } finally { Date.now = org; }
+  assert.equal(await cyrkulacjaCron(env, T("2026-12-29T09:05")), "bez zmian");
+  assert.equal(gniazdko.wl, true);
 });

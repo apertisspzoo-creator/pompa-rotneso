@@ -130,6 +130,20 @@
     .cz-okno.cz-brak .tlo{fill-opacity:.12}
     .cz-okno .t{font-size:20px}
     .cz-okno .n{fill:#fff}
+    /* ---- pompa cyrkulacyjna: stan i przyciski na obu schematach ---- */
+    .cy-guzik{cursor:pointer;outline:none}
+    .cy-guzik rect{fill:#13202e;stroke:#3b5168;stroke-width:1.2}
+    .cy-guzik text{fill:#e6edf3;font-weight:600}
+    .cy-guzik:hover rect{fill:#1b2d40}
+    .cy-guzik:focus-visible rect{stroke:#fff;stroke-width:2.5}
+    .cy-guzik[aria-disabled=true]{opacity:.45;cursor:default}
+    #cyOkno{margin:auto;width:min(380px,calc(100vw - 32px));padding:20px;color:#e6edf3;background:#0d151f;border:1px solid #22364a;border-radius:14px}
+    #cyOkno::backdrop{background:rgba(3,7,12,.72)}
+    #cyOkno button,#cyMob button{min-height:44px;padding:0 14px;border:1px solid #3b5168;border-radius:8px;font-size:14px;font-weight:600;color:#e6edf3;background:#13202e;cursor:pointer}
+    #cyOkno button[type=submit]{background:#0369a1;border-color:#0ea5e9}
+    #cyOkno button:disabled,#cyMob button:disabled{opacity:.45}
+    #cyOkno input{width:100%;min-height:44px;font-size:16px;color:#fff;background:#070c12;border:1px solid #3b5168;border-radius:8px;padding:0 10px}
+    #cyOkno :focus-visible,#cyMob :focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
     @media(max-width:900px){#tab-sensors .cz-uklad{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
@@ -278,6 +292,16 @@
             <div class="p-2 rounded-lg bg-[#070c12] border border-[#1b2b3c]">
               <div class="text-[10px] text-slate-400">Grzałka IBH</div>
               <div id="mobIbh" class="text-sm font-bold font-mono-num text-slate-400 mt-0.5">OFF</div>
+            </div>
+          </div>
+          <div id="cyMob" class="flex flex-wrap items-center justify-between gap-2 border-t border-[#1b2b3c] pt-2.5" style="display:none">
+            <div>
+              <div class="text-xs text-slate-400">Pompa cyrkulacyjna</div>
+              <div class="text-sm font-bold"><span data-cy-stan>—</span> <span data-cy-do class="font-normal text-slate-300"></span></div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" data-cy-akcja="wlacz">Włącz</button>
+              <button type="button" data-cy-akcja="wylacz">Wyłącz</button>
             </div>
           </div>
         </div>
@@ -637,10 +661,16 @@
           </g>
 
           <!-- Powrót cyrkulacji do zasobnika -->
-          <path d="M 1410 546 L 1268 546" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4" opacity="0.55" />
+          <path data-cy-rura d="M 1410 546 L 1268 546" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4" opacity="0.55" />
           <g transform="translate(1346, 546)">
-            <circle cx="0" cy="0" r="16" fill="#070c12" stroke="#fb923c" stroke-width="1.5" />
-            <polygon points="5,-6 -7,0 5,6" fill="#fb923c" />
+            <circle data-cy-kolo cx="0" cy="0" r="16" fill="#070c12" stroke="#fb923c" stroke-width="1.5" />
+            <polygon data-cy-strzalka points="5,-6 -7,0 5,6" fill="#fb923c" />
+          </g>
+          <text data-cy-stan x="1346" y="509" text-anchor="middle" font-size="13" font-weight="700"></text>
+          <text data-cy-do x="1346" y="523" text-anchor="middle" fill="#cbd5e1" font-size="11"></text>
+          <g data-cy-guziki style="display:none">
+            <g class="cy-guzik" data-cy-akcja="wlacz" role="button" tabindex="0" aria-label="Włącz pompę cyrkulacyjną" transform="translate(1282, 632)"><rect width="61" height="36" rx="7" /><text x="30.5" y="23" text-anchor="middle" font-size="12.5">Włącz</text></g>
+            <g class="cy-guzik" data-cy-akcja="wylacz" role="button" tabindex="0" aria-label="Wyłącz pompę cyrkulacyjną" transform="translate(1349, 632)"><rect width="61" height="36" rx="7" /><text x="30.5" y="23" text-anchor="middle" font-size="12.5">Wyłącz</text></g>
           </g>
           <g transform="translate(1282, 572)">
             <title>Czujnik z tyłu pompy cyrkulacyjnej. Odczyt mówi o powrocie tylko wtedy, gdy ta pompa pracuje.</title>
@@ -736,10 +766,13 @@
           <p id="cyStan" class="text-sm text-slate-300" role="status"></p>
           <p id="cyBlad" class="text-sm text-orange-300"></p>
         </div>
-        <div class="flex flex-wrap items-end gap-3">
-          <label class="text-sm text-slate-300">PIN panelu<br><input id="cyPin" type="password" autocomplete="off" class="cz-pole mt-1"></label>
-          <button type="button" class="cz-btn" data-cy="wlacz">Włącz</button>
-          <button type="button" class="cz-btn" data-cy="wylacz">Wyłącz</button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" class="cz-btn" data-cy-akcja="wlacz">Włącz</button>
+          <button type="button" class="cz-btn" data-cy-akcja="wylacz">Wyłącz</button>
+          <button type="button" id="cyZapomnij" class="cz-btn" style="display:none">Zapomnij to urządzenie</button>
+        </div>
+        <div class="flex flex-wrap items-end gap-3 border-t border-[#1b2b3c] pt-3">
+          <label class="text-sm text-slate-300">PIN panelu do harmonogramu<br><input id="cyPin" type="password" autocomplete="off" class="cz-pole mt-1"></label>
           <button type="button" class="cz-btn" data-cy="pokaz">Pokaż harmonogram</button>
         </div>
         <form id="cyPlan" class="flex flex-col gap-3" style="display:none">
@@ -1323,7 +1356,20 @@
   </nav>
 
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-20 sm:bottom-5 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-medium text-slate-100 shadow-2xl"></div>
+  <!-- PIN pytany raz na urządzeniu, tylko dla pompy cyrkulacyjnej -->
+  <dialog id="cyOkno" aria-labelledby="cyOknoTytul">
+    <form id="cyOknoForm" class="flex flex-col gap-3">
+      <h2 id="cyOknoTytul" class="text-base font-bold"></h2>
+      <p id="cyOknoOpis" class="text-sm text-slate-300"></p>
+      <label class="text-sm text-slate-300">PIN panelu<br><input id="cyOknoPin" type="password" autocomplete="off" class="mt-1"></label>
+      <p id="cyOknoBlad" class="text-sm text-rose-300" role="alert"></p>
+      <div class="flex justify-end gap-3">
+        <button type="button" id="cyOknoAnuluj">Anuluj</button>
+        <button type="submit" id="cyOknoOk"></button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="fixed bottom-20 sm:bottom-5 left-4 sm:left-auto right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-medium text-slate-100 shadow-2xl"></div>
 
   <script>
     // =========================================================================
@@ -1494,7 +1540,7 @@
       if (tabId === 'curve') { renderCurveChart(); updateCostCalculator(); renderAdvisor(); advisorRefresh(false); advisorSync(); }
       if (tabId === 'diag') { renderDiagnostics(); evaluateBufferBalance(); loadWnioski(false); }
       if (tabId === 'params') loadParamGroups(false);
-      if (tabId === 'sensors') { czRysuj(); czOdswiez(); czWczytaj().then(cyWczytaj); }
+      if (tabId === 'sensors') { czRysuj(); czOdswiez(); czWczytaj(); }
     }
 
     // =========================================================================
@@ -3529,7 +3575,8 @@
         <circle cx="200" cy="350" r="56" fill="url(#czLampa)" opacity=".55"/><circle cx="200" cy="349" r="3.5" fill="#ffe3b5"/>
         <path d="M0 436H400V462H0Z" fill="#20262d"/><path d="M0 436H400" stroke="#56606a" stroke-width="2"/>
         ${opis('g2', 'Piętro', 84)}${okno('g2z', 106, 96, 90, 84)}${okno('g2p', 204, 96, 90, 84)}${petla('g2', 194)}
-        ${opis('g3', 'Parter', 220)}${okno('g3z', 76, 232, 82, 82)}${okno('g3p', 246, 232, 82, 82)}${petla('g3', 328)}
+        ${opis('g3', 'Parter', 220)}${okno('g3z', 76, 232, 82, 82)}${okno('g3p', 246, 232, 82, 82)}
+        <g id="cz-salon" transform="translate(166,238)" style="display:none"><title></title><rect width="72" height="58" rx="9" fill="#0a1119" fill-opacity=".88" stroke="#8fa3b7" stroke-width="1.2"/><text id="cz-salon-n" x="36" y="17" text-anchor="middle" fill="#dbe3ec" font-size="12">salon</text><text id="cz-salon-t" x="36" y="38" text-anchor="middle" fill="#fff" font-size="19" font-weight="700"></text><text id="cz-salon-g" x="36" y="52" text-anchor="middle" fill="#cbd5e1" font-size="10.5"></text></g>${petla('g3', 328)}
         ${opis('g1', 'Piwnica', 360)}${drzwi('g1z', 76, 374, 82, 58)}${drzwi('g1p', 246, 374, 82, 58)}${petla('g1', 441)}`;
       const tech=`
      <rect x="14" y="0" width="372" height="330" rx="14" fill="#0a121b" stroke="#22364a" stroke-width="1.5"/>
@@ -3541,7 +3588,9 @@
      <path d="M184 214h54q9 0 9 9t-9 9h-44q-9 0-9 9t9 9h54" fill="none" stroke="#f59e6b" stroke-width="4" stroke-linecap="round" opacity=".7"/>
      <path id="cz-ru-wyj" d="M213 48V38H372" fill="none" stroke-width="7" stroke-linejoin="round"/>
      <path id="cz-ru-cyr" d="M372 172H260" fill="none" stroke-width="7"/>
-     <circle cx="326" cy="172" r="14" fill="#0d151f" stroke="#7d93a8" stroke-width="2"/><path d="M322 165L334 172 322 179Z" fill="#cbd5e1"/>
+     <circle data-cy-kolo cx="326" cy="172" r="14" fill="#0d151f" stroke="#7d93a8" stroke-width="2"/><path data-cy-strzalka d="M330 165L318 172 330 179Z" fill="#cbd5e1"/>
+     <text data-cy-stan x="326" y="126" text-anchor="middle" font-size="14" font-weight="700"></text><text data-cy-do x="326" y="143" text-anchor="middle" fill="#dbe3ec" font-size="12"></text>
+     <g data-cy-guziki style="display:none">${[['wlacz', 'Włącz', 245], ['wylacz', 'Wyłącz', 287]].map(([a, t, y]) => `<g class="cy-guzik" data-cy-akcja="${a}" role="button" tabindex="0" aria-label="${t} pompę cyrkulacyjną" transform="translate(280,${y})"><rect width="92" height="37" rx="9"/><text x="46" y="24" text-anchor="middle" font-size="14">${t}</text></g>`).join('')}</g>
      ${etyk('wyj',280,52)}${etyk('cyr',280,194)}
     `;
       const defs = `<defs>
@@ -3595,6 +3644,7 @@
         g.addEventListener('click', wybierz);
         g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wybierz(); } });
       });
+      cyPodepnij(svg);
     }
     function czOdswiez() {
       if (czPoziomo === null) return;
@@ -3629,9 +3679,24 @@
         el('czSuwak').setAttribute('aria-valuetext', czKiedy(czDane.log[i][0]));
         el('czTeraz').disabled = czPunkt === null;
       }
+      czRysujSalon();
+      cyRysuj();
       czRysujStan(w);
       czRysujOcene(w);
       czRysujKarte(w);
+    }
+    // Czujnik pokojowy w salonie zna tylko ostatni odczyt, więc przy cofniętym suwaku podpis mówi „teraz”.
+    function czRysujSalon() {
+      const g = document.getElementById('cz-salon'), s = czDane && czDane.salon;
+      const wiek = s ? Date.now() + czDane.roznica - s.ts : Infinity;
+      g.style.display = s && wiek < 24 * 3600000 ? '' : 'none';
+      if (!s) return;
+      const stary = wiek > CZ_STARE_MS, el = k => document.getElementById('cz-salon-' + k);
+      el('n').textContent = czPunkt === null ? 'salon' : 'salon teraz';
+      el('t').textContent = czF(s.t) + '°';
+      el('g').textContent = stary ? 'o ' + czGodzina(s.ts) : s.rh == null ? '' : 'wilg. ' + s.rh + '%';
+      g.style.opacity = stary ? .7 : 1;
+      g.querySelector('title').textContent = 'Czujnik pokojowy w salonie, odczyt ' + czKiedy(s.ts);
     }
     function czRysujStan(w) {
       const s = document.getElementById('czStan');
@@ -3791,15 +3856,68 @@
       } finally { btn.disabled = false; pin.value = ''; }
     }
     // ---- pompa cyrkulacyjna (gniazdko Wi-Fi). Stan pochodzi z pamięci serwera, więc otwarcie zakładki nie zużywa limitu Tuya.
+    // Po jednorazowym podaniu PIN-u serwer daje temu urządzeniu klucz, który umie tylko włączyć i wyłączyć cyrkulację.
+    const CY_KLUCZ = 'rotenso_cyrk_klucz';
+    let cyDane = null, cyWysylam = false, cyAkcja = null;
+    const cyKlucz = () => { try { return localStorage.getItem(CY_KLUCZ) || ''; } catch (e) { return ''; } };
+    function cyKluczUstaw(k) {
+      try { if (k) localStorage.setItem(CY_KLUCZ, k); else localStorage.removeItem(CY_KLUCZ); } catch (e) { /* bez pamięci przeglądarki PIN będzie potrzebny za każdym razem */ }
+    }
+    // „22:00”, „jutro 06:00”, „sob. 07:00”; w zdaniu „o 22:00”, „jutro o 06:00”, „w sob. o 07:00”
+    function cyKiedyZmiana(d, zdanie) {
+      const n = d && d.nastepna;
+      if (!n) return '';
+      const g = String(Math.floor(n.min / 60)).padStart(2, '0') + ':' + String(n.min % 60).padStart(2, '0');
+      const dzien = n.za === 0 ? '' : n.za === 1 ? 'jutro ' : new Date(d.teraz + n.za * 86400000).toLocaleDateString('pl-PL', { weekday: 'short', timeZone: 'Europe/Warsaw' }) + ' ';
+      return zdanie ? (n.za > 1 ? 'w ' : '') + dzien + 'o ' + g : dzien + g;
+    }
+    // co harmonogram zrobi z obecnym stanem, także po ręcznym przełączeniu
+    function cyCoDalej(d) {
+      if (!d.harmonogram) return 'Harmonogram jest wyłączony, więc tak zostanie.';
+      const k = cyKiedyZmiana(d, true);
+      return k ? 'Harmonogram sam ją ' + (d.nastepna.wl ? 'włączy ' : 'wyłączy ') + k + '.' : 'Tak zostanie do najbliższej zmiany w harmonogramie.';
+    }
+    function cyPodepnij(gdzie) {
+      gdzie.querySelectorAll('[data-cy-akcja]').forEach(b => {
+        b.addEventListener('click', () => cyPrzelacz(b.dataset.cyAkcja));
+        if (b.tagName === 'g') b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cyPrzelacz(b.dataset.cyAkcja); } });
+      });
+    }
+    // stan przy pompie na głównym schemacie, w kartach na telefonie i w zakładce „Czujniki”
+    function cyRysuj() {
+      const d = cyDane;
+      if (!d || !d.polaczona) return;
+      const wl = typeof d.wl === 'boolean' ? d.wl : null;
+      const k = cyKiedyZmiana(d), dalej = cyWysylam ? '' : d.blad ? 'brak łączności' : k ? 'do ' + k : '';
+      const kolor = cyWysylam ? '#7dd3fc' : d.blad ? '#fdba74' : wl ? '#34d399' : '#cbd5e1';
+      document.querySelectorAll('[data-cy-stan]').forEach(e => {
+        const slowo = cyWysylam ? 'wysyłam…' : wl === null ? 'nie wiadomo' : wl ? 'pracuje' : 'stoi';
+        e.textContent = slowo; e.style[e.namespaceURI.endsWith('svg') ? 'fill' : 'color'] = kolor;
+      });
+      document.querySelectorAll('[data-cy-do]').forEach(e => { e.textContent = dalej; });
+      document.querySelectorAll('[data-cy-kolo]').forEach(e => e.setAttribute('stroke', wl ? '#34d399' : '#7d93a8'));
+      document.querySelectorAll('[data-cy-strzalka]').forEach(e => e.setAttribute('fill', wl ? '#34d399' : '#7d93a8'));
+      document.querySelectorAll('[data-cy-rura]').forEach(e => { e.setAttribute('class', wl ? 'pipe-flow' : ''); e.setAttribute('opacity', wl ? '0.95' : '0.4'); });
+      document.querySelectorAll('[data-cy-guziki]').forEach(e => { e.style.display = ''; });
+      document.getElementById('cyMob').style.display = '';
+      document.querySelectorAll('[data-cy-akcja]').forEach(b => {
+        if (b.tagName === 'g') b.setAttribute('aria-disabled', String(cyWysylam)); else b.disabled = cyWysylam;
+      });
+      document.getElementById('cyZapomnij').style.display = cyKlucz() ? '' : 'none';
+    }
     function cyPokaz(d) {
+      // pamięć serwera przez chwilę oddaje stary stan, więc starszy nie zastępuje nowszego
+      const wiek = x => Math.max(x.t || 0, x.blad ? x.blad.t : 0);
+      if (cyDane && wiek(d) < wiek(cyDane)) return;
+      cyDane = d;
       const kiedy = d.t ? new Date(d.t).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
       const kto = { harmonogram: 'harmonogram', panel: 'zmiana z panelu', gniazdko: 'zmiana poza panelem' }[d.zrodlo];
       let t = !d.polaczona ? 'Gniazdko nie jest jeszcze podłączone do serwera.'
         : typeof d.wl !== 'boolean' ? 'Stan gniazdka nie jest jeszcze znany.'
-        : (d.wl ? 'Włączona' : 'Wyłączona') + ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
-      if (d.polaczona) t += d.harmonogram ? ' Harmonogram działa.' : ' Harmonogram jest wyłączony.';
+        : (d.wl ? 'Pracuje' : 'Stoi') + ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
+      if (d.polaczona) t += ' ' + (d.nastepna ? cyCoDalej(d) : d.harmonogram ? 'Harmonogram działa.' : 'Harmonogram jest wyłączony.');
       document.getElementById('cyStan').textContent = t;
-      // serwer sprawdza gniazdko najrzadziej co 2 godziny; dłuższa cisza znaczy, że nie działa jego drugi Cron Trigger
+      // serwer sprawdza gniazdko co pół godziny; dłuższa cisza znaczy, że nie działa jego drugi Cron Trigger
       const cisza = d.polaczona && d.harmonogram && !d.blad && d.t && d.teraz - d.t > 3 * 3600000;
       document.getElementById('cyBlad').textContent = d.blad ? 'Ostatnia próba się nie udała: ' + d.blad.txt
         : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.' : '';
@@ -3811,6 +3929,65 @@
         plan.style.display = '';
         document.getElementById('cyWl').checked = true;
       }
+      cyRysuj();
+    }
+    async function cyPost(body) {
+      const r = await fetch(LIVE_URL + 'cyrkulacja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+      return [r, await r.json()];
+    }
+    // Włącz i Wyłącz: z kluczem od razu, bez niego najpierw okno z PIN-em
+    function cyPrzelacz(akcja) {
+      if (cyWysylam) return;
+      if (cyKlucz()) return cyWykonaj({ klucz: cyKlucz(), akcja });
+      cyZapytajPin(akcja, '');
+    }
+    function cyZapytajPin(akcja, blad) {
+      const el = id => document.getElementById(id);
+      cyAkcja = akcja;
+      const slowo = akcja === 'wlacz' ? 'Włącz' : 'Wyłącz';
+      el('cyOknoTytul').textContent = slowo + ' pompę cyrkulacyjną';
+      el('cyOknoOpis').textContent = writeInfo && writeInfo.cyrk_klucz
+        ? 'Wpisz PIN raz. To urządzenie zostanie zapamiętane i następnym razem przełączysz tę pompę bez PIN-u. Parametry pompy ciepła nadal będą go wymagać.'
+        : 'Wpisz PIN panelu.';
+      el('cyOknoOk').textContent = slowo;
+      el('cyOknoBlad').textContent = blad;
+      el('cyOknoPin').value = '';
+      if (!el('cyOkno').open) el('cyOkno').showModal();
+      el('cyOknoPin').focus();
+    }
+    async function cyWykonaj(body) {
+      const okno = document.getElementById('cyOkno'), ok = document.getElementById('cyOknoOk'), blad = document.getElementById('cyOknoBlad');
+      cyWysylam = true; ok.disabled = true; blad.textContent = '';
+      cyRysuj();
+      let wynik = '', dobrze = false, pytaj = null;
+      try {
+        const [r, j] = await cyPost(body);
+        if (j.klucz) cyKluczUstaw(j.klucz);
+        if (r.ok) {
+          dobrze = true;
+          cyPokaz(j);
+          wynik = (j.wl ? 'Pompa cyrkulacyjna włączona. ' : 'Pompa cyrkulacyjna wyłączona. ') + cyCoDalej(j);
+        } else if (r.status === 401) {          // klucz nieważny, na przykład po zmianie PIN-u
+          cyKluczUstaw('');
+          pytaj = 'To urządzenie trzeba zapamiętać od nowa, na przykład po zmianie PIN-u.';
+        } else wynik = j.error || 'HTTP ' + r.status;
+        if (!r.ok && !j.klucz && body.pin) pytaj = wynik;   // zły PIN: okno zostaje otwarte
+      } catch (e) {
+        wynik = 'Brak odpowiedzi serwera. Sprawdź stan za chwilę.';
+      } finally { cyWysylam = false; ok.disabled = false; }
+      cyRysuj();
+      if (pytaj !== null) return cyZapytajPin(body.akcja, pytaj);
+      if (okno.open) okno.close();
+      const out = document.getElementById('cyWynik');
+      out.textContent = wynik; out.className = 'text-sm ' + (dobrze ? 'text-emerald-300' : 'text-rose-300');
+      showToast(wynik, 7000);
+    }
+    async function cyZapomnij() {
+      const klucz = cyKlucz(), out = document.getElementById('cyWynik');
+      cyKluczUstaw('');
+      cyRysuj();
+      out.textContent = 'To urządzenie nie jest już zapamiętane. Następne przełączenie zapyta o PIN.'; out.className = 'text-sm text-slate-300';
+      try { await cyPost({ klucz, akcja: 'zapomnij' }); } catch (e) { /* klucz zniknął już z tego urządzenia */ }
     }
     function cyGodziny(lista) {
       const g = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -3819,6 +3996,12 @@
     async function cyWczytaj() {
       if (!writeInfo || !writeInfo.cyrkulacja) return;   // starszy serwer odpowiedziałby odczytem pompy
       try {
+        // zapamiętane urządzenie widzi też godzinę następnej zmiany, publicznie serwer jej nie podaje
+        if (cyKlucz()) {
+          const [r, j] = await cyPost({ klucz: cyKlucz(), akcja: 'stan' });
+          if (r.ok) return cyPokaz(j);
+          if (r.status === 401) cyKluczUstaw('');
+        }
         const r = await fetch(LIVE_URL + 'cyrkulacja', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
         const j = await r.json();
         if (r.ok) cyPokaz(j);
@@ -3830,12 +4013,11 @@
       if (!pin.value) return say('Wpisz PIN panelu.', 'text-orange-300');
       const body = { pin: pin.value, akcja };
       if (akcja === 'harmonogram') Object.assign(body, { wl: document.getElementById('cyWl').checked, robocze: document.getElementById('cyRob').value, wolne: document.getElementById('cyWol').value });
-      const guziki = document.querySelectorAll('#cyKarta button');
+      const guziki = document.querySelectorAll('#cyKarta [data-cy], #cyPlan button');
       guziki.forEach(b => { b.disabled = true; });
-      say(akcja === 'pokaz' ? 'Wczytuję…' : 'Wysyłam i sprawdzam…', 'text-sky-300');
+      say(akcja === 'pokaz' ? 'Wczytuję…' : 'Zapisuję…', 'text-sky-300');
       try {
-        const r = await fetch(LIVE_URL + 'cyrkulacja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
-        const j = await r.json();
+        const [r, j] = await cyPost(body);
         if (!r.ok) { if (r.status === 403) pin.value = ''; return say(j.error || 'HTTP ' + r.status, 'text-rose-300'); }
         cyPokaz(j);
         const pusty = !j.robocze.length && !j.wolne.length;
@@ -3847,15 +4029,23 @@
         }
         if (akcja === 'pokaz') plan.style.display = '';
         // PIN zostaje w polu, dopóki harmonogram czeka na zapis, żeby nie wpisywać go drugi raz
-        if (akcja === 'harmonogram' || (akcja !== 'pokaz' && j.harmonogram)) pin.value = '';
-        say({ pokaz: pusty ? 'Nie ma jeszcze zapisanych godzin.' : '', harmonogram: j.harmonogram ? 'Zapisano. Harmonogram zacznie działać w ciągu 5 minut.' : 'Zapisano. Harmonogram jest wyłączony.',
-          wlacz: 'Cyrkulacja włączona.', wylacz: 'Cyrkulacja wyłączona.' }[akcja] + ((akcja === 'wlacz' || akcja === 'wylacz') && j.harmonogram ? ' Tak zostanie do najbliższej zmiany w harmonogramie.' : ''), 'text-emerald-300');
+        if (akcja === 'harmonogram') pin.value = '';
+        say({ pokaz: pusty ? 'Nie ma jeszcze zapisanych godzin.' : '', harmonogram: j.harmonogram ? 'Zapisano. Harmonogram zacznie działać w ciągu 5 minut.' : 'Zapisano. Harmonogram jest wyłączony.' }[akcja], 'text-emerald-300');
       } catch (e) {
         say('Brak odpowiedzi serwera. Sprawdź stan za chwilę.', 'text-rose-300');
       } finally { guziki.forEach(b => { b.disabled = false; }); }
     }
     document.querySelectorAll('#cyKarta [data-cy]').forEach(b => b.addEventListener('click', () => cyWyslij(b.dataset.cy)));
     document.getElementById('cyPlan').addEventListener('submit', e => { e.preventDefault(); cyWyslij('harmonogram'); });
+    ['cyKarta', 'cyMob', 'scadaSvg'].forEach(id => cyPodepnij(document.getElementById(id)));
+    document.getElementById('cyZapomnij').addEventListener('click', cyZapomnij);
+    document.getElementById('cyOknoAnuluj').addEventListener('click', () => document.getElementById('cyOkno').close());
+    document.getElementById('cyOknoForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const pin = document.getElementById('cyOknoPin').value;
+      if (!pin) { document.getElementById('cyOknoBlad').textContent = 'Wpisz PIN panelu.'; return; }
+      if (!cyWysylam) cyWykonaj({ pin, akcja: cyAkcja, zapamietaj: true });
+    });
     let czNazwyDo = 0;   // po zapisie pamięć serwera przez chwilę oddaje stare nazwy, więc trzymamy nowe
 
     // ---- pobieranie
@@ -3882,6 +4072,7 @@
         czKomunikat = (siec ? 'Brak połączenia z serwerem.' : e.message) + (czOstatni() ? ' Ostatni znany odczyt: ' + czKiedy(czOstatni()[0]) + '.' : '');
       } finally { czZajete = false; }
       czPokaz();
+      cyWczytaj();
     }
     function czPokaz() {
       czOdswiez();
@@ -4170,12 +4361,12 @@
       }
     }
 
-    function showToast(text) {
+    function showToast(text, ms = 3200) {
       const t = document.getElementById('toast');
       t.textContent = text;
       t.classList.remove('hidden');
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+      t._timer = setTimeout(() => t.classList.add('hidden'), ms);
     }
 
     setInterval(() => {
