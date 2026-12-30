@@ -1,6 +1,6 @@
 {
  "opis": "Szacunek: moc sprężarki z falownika + 0,18 kW osprzętu (postój 0,05 kW), bez grzałek. Dni według czasu polskiego. brak_* = odczyty bez pewnych danych sprężarki.",
- "aktualizacja": "2026-12-30T20:00:43Z",
+ "aktualizacja": "2026-12-30T20:15:21Z",
  "dni": {
   "2026-12-17": {
    "cwu_kwh": 0.0,
@@ -137,8 +137,8 @@
    "cwu_h": 2.491,
    "co_kwh": 8.614,
    "co_h": 7.623,
-   "postoj_kwh": 0.557,
-   "postoj_h": 11.14,
+   "postoj_kwh": 0.569,
+   "postoj_h": 11.381,
    "brak_kwh": 0.0,
    "brak_h": 0.0
   }
