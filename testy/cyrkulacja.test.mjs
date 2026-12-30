@@ -179,3 +179,42 @@ test("cyrkulacja: ręczna zmiana tuż po zmianie planu nie jest cofana przez zeg
   assert.equal(await cyrkulacjaCron(env, T("2026-12-29T09:05")), "bez zmian");
   assert.equal(gniazdko.wl, true);
 });
+
+// Gniazdko przełączyło się, ale serwer nie zdołał zapisać stanu w pamięci KV.
+const bezZapisuStanu = () => {
+  const put = env.PANEL_KV.put;
+  let proby = 0;
+  env.PANEL_KV.put = async (k, v, o) => { if (k === "cyrk-stan") { proby++; throw new Error("KV: zapis odrzucony"); } return put(k, v, o); };
+  return () => proby;
+};
+test("cyrkulacja: po „Wyłącz” bez zapisu na serwerze odpowiedź podaje stan z gniazdka i mówi o braku zapisu", async () => {
+  await zap("POST", { pin: PIN, akcja: "wlacz" });
+  assert.equal(JSON.parse(m.get("cyrk-stan")).wl, true);
+  const proby = bezZapisuStanu();
+  const r = await zap("POST", { pin: PIN, akcja: "wylacz" });
+  const j = await r.json();
+  assert.equal(gniazdko.wl, false);                    // gniazdko naprawdę wyłączone
+  assert.equal(r.status, 200);                         // to nie jest nieudane przełączenie
+  assert.equal(j.wl, false);                           // stan potwierdzony przez gniazdko
+  assert.equal(j.niezapisany, true);                   // osobno: stanu nie udało się zapisać
+  assert.match(j.blad_zapisu, /zapis odrzucony/);
+  assert.ok(proby() >= 2);                             // zapis był ponawiany
+  assert.equal(JSON.parse(m.get("cyrk-stan")).wl, true);   // pamięć serwera została przy starym stanie
+});
+test("cyrkulacja: to samo po „Włącz”, także dla zapamiętanego urządzenia", async () => {
+  const klucz = await zapamietaj();
+  await zap("POST", { klucz, akcja: "wylacz" });
+  bezZapisuStanu();
+  const r = await zap("POST", { klucz, akcja: "wlacz" });
+  const j = await r.json();
+  assert.equal(gniazdko.wl, true);
+  assert.deepEqual([r.status, j.wl, j.niezapisany], [200, true, true]);
+  assert.equal(j.robocze, undefined);                  // klucz urządzenia nadal nie pokazuje godzin
+});
+test("cyrkulacja: udany zapis nie zgłasza braku zapisu, a głuche gniazdko nadal jest błędem", async () => {
+  const j = await (await zap("POST", { pin: PIN, akcja: "wlacz" })).json();
+  assert.equal(j.niezapisany, undefined);
+  bezZapisuStanu();
+  gniazdko.glucha = true;
+  assert.equal((await zap("POST", { pin: PIN, akcja: "wylacz" })).status, 502);
+});

@@ -2219,6 +2219,7 @@
         statusEl.className = 'text-xl font-bold text-emerald-400';
       }
       document.getElementById('kpiStatusSub').textContent = `INVT.INFO: ${d.INVT_INFO}`;
+      pokazTrybNieznany();
 
       renderCurveChart();
       renderAdvisor();
@@ -3858,7 +3859,65 @@
     // ---- pompa cyrkulacyjna (gniazdko Wi-Fi). Stan pochodzi z pamięci serwera, więc otwarcie zakładki nie zużywa limitu Tuya.
     // Po jednorazowym podaniu PIN-u serwer daje temu urządzeniu klucz, który umie tylko włączyć i wyłączyć cyrkulację.
     const CY_KLUCZ = 'rotenso_cyrk_klucz';
+    const CY_NIEZAPISANY = 'rotenso_cyrk_niezapisany';   // zmiana potwierdzona przez gniazdko, której serwer nie zapisał
     let cyDane = null, cyWysylam = false, cyAkcja = null;
+    let cyBrakOd = 0;                                    // od kiedy odczyt stanu z serwera się nie udaje (0 = działa)
+
+    // >>> STAN CYRKULACJI
+    // Czysta logika (testy/cyrkulacja-panel.test.mjs): co wolno napisać o pompie cyrkulacyjnej.
+    // d = ostatni stan z serwera; o = { teraz, wysylam, brakOd, do, coDalej }.
+    function cyCzas(ms, teraz, przecinek) {
+      const d = new Date(ms), p2 = (n) => String(n).padStart(2, '0');
+      const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`, dm = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}`;
+      if (przecinek) return `${dm}, ${hm}`;
+      return d.toDateString() === new Date(teraz).toDateString() ? hm : `${dm} ${hm}`;
+    }
+    // Napis przy pompie na schematach i w kartach. Bez połączenia z serwerem stan z pamięci nie jest
+    // stanem pompy: zostaje godzina ostatniego sprawdzenia, bez zielonego „pracuje” i bez ruchu w rurze.
+    function cyStanNapis(d, o) {
+      const wl = typeof d.wl === 'boolean' ? d.wl : null;
+      if (o.wysylam) return { slowo: 'wysyłam…', dalej: '', kolor: '#7dd3fc', pracuje: wl === true };
+      if (o.brakOd) return { slowo: 'brak połączenia', dalej: d.t ? 'sprawdzone ' + cyCzas(d.t, o.teraz) : '', kolor: '#fdba74', pracuje: false };
+      const slowo = wl === null ? 'nie wiadomo' : wl ? 'pracuje' : 'stoi';
+      if (d.niezapisany) return { slowo, dalej: 'nie zapisano na serwerze', kolor: '#fdba74', pracuje: wl === true };
+      return { slowo, dalej: d.blad ? 'brak łączności' : o.do ? 'do ' + o.do : '', kolor: d.blad ? '#fdba74' : wl ? '#34d399' : '#cbd5e1', pracuje: wl === true };
+    }
+    // Zdania w karcie „Cyrkulacja ciepłej wody”: { stan, blad }.
+    function cyStanKarty(d, o) {
+      const znany = typeof d.wl === 'boolean';
+      const kiedy = d.t ? cyCzas(d.t, o.teraz, true) : '';
+      const kto = { harmonogram: 'harmonogram', panel: 'zmiana z panelu', gniazdko: 'zmiana poza panelem' }[d.zrodlo];
+      if (o.brakOd) return {
+        stan: 'Brak połączenia z serwerem od ' + cyCzas(o.brakOd, o.teraz) + '. '
+          + (znany && d.t ? 'Ostatni znany stan: ' + (d.wl ? 'pracowała' : 'stała') + ', sprawdzone ' + kiedy + '. ' : '')
+          + 'Nie wiadomo, czy teraz pracuje.',
+        blad: '' };
+      let stan = !d.polaczona ? 'Gniazdko nie jest jeszcze podłączone do serwera.'
+        : !znany ? 'Stan gniazdka nie jest jeszcze znany.'
+        : (d.wl ? 'Pracuje' : 'Stoi') + ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
+      if (d.polaczona) stan += ' ' + (d.nastepna ? o.coDalej : d.harmonogram ? 'Harmonogram działa.' : 'Harmonogram jest wyłączony.');
+      // serwer sprawdza gniazdko co pół godziny; dłuższa cisza znaczy, że nie działa jego drugi Cron Trigger
+      const cisza = d.polaczona && d.harmonogram && !d.blad && d.t && d.teraz - d.t > 3 * 3600000;
+      const blad = d.niezapisany ? 'Serwer nie zapisał tej zmiany. Stan wyżej potwierdziło gniazdko, ale inne urządzenia zobaczą go dopiero, gdy serwer sam sprawdzi gniazdko (do 30 minut).'
+        : d.blad ? 'Ostatnia próba się nie udała: ' + d.blad.txt
+        : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.' : '';
+      return { stan, blad };
+    }
+    // Po odświeżeniu strony serwer oddaje stan sprzed niezapisanej zmiany. nz = { wl, t } z pamięci
+    // przeglądarki: obowiązuje, dopóki serwer nie sprawdzi gniazdka później niż ta zmiana.
+    function cyZNiezapisanym(d, nz) {
+      if (!nz || typeof nz.wl !== 'boolean' || !nz.t) return { d, czysc: false };
+      if ((d.t || 0) >= nz.t) return { d, czysc: !d.niezapisany };
+      return { d: { ...d, wl: nz.wl, t: nz.t, zrodlo: 'panel', blad: null, nastepna: null, niezapisany: true }, czysc: false };
+    }
+    // <<< STAN CYRKULACJI
+    function cyNiezapisany(nowy) {
+      try {
+        if (nowy === undefined) return JSON.parse(localStorage.getItem(CY_NIEZAPISANY) || 'null');
+        if (nowy) localStorage.setItem(CY_NIEZAPISANY, JSON.stringify(nowy)); else localStorage.removeItem(CY_NIEZAPISANY);
+      } catch (e) { /* bez pamięci przeglądarki ostrzeżenie zniknie po odświeżeniu strony */ }
+      return null;
+    }
     const cyKlucz = () => { try { return localStorage.getItem(CY_KLUCZ) || ''; } catch (e) { return ''; } };
     function cyKluczUstaw(k) {
       try { if (k) localStorage.setItem(CY_KLUCZ, k); else localStorage.removeItem(CY_KLUCZ); } catch (e) { /* bez pamięci przeglądarki PIN będzie potrzebny za każdym razem */ }
@@ -3887,14 +3946,12 @@
     function cyRysuj() {
       const d = cyDane;
       if (!d || !d.polaczona) return;
-      const wl = typeof d.wl === 'boolean' ? d.wl : null;
-      const k = cyKiedyZmiana(d), dalej = cyWysylam ? '' : d.blad ? 'brak łączności' : k ? 'do ' + k : '';
-      const kolor = cyWysylam ? '#7dd3fc' : d.blad ? '#fdba74' : wl ? '#34d399' : '#cbd5e1';
+      const n = cyStanNapis(d, { teraz: Date.now(), wysylam: cyWysylam, brakOd: cyBrakOd, do: cyKiedyZmiana(d) });
+      const wl = n.pracuje;
       document.querySelectorAll('[data-cy-stan]').forEach(e => {
-        const slowo = cyWysylam ? 'wysyłam…' : wl === null ? 'nie wiadomo' : wl ? 'pracuje' : 'stoi';
-        e.textContent = slowo; e.style[e.namespaceURI.endsWith('svg') ? 'fill' : 'color'] = kolor;
+        e.textContent = n.slowo; e.style[e.namespaceURI.endsWith('svg') ? 'fill' : 'color'] = n.kolor;
       });
-      document.querySelectorAll('[data-cy-do]').forEach(e => { e.textContent = dalej; });
+      document.querySelectorAll('[data-cy-do]').forEach(e => { e.textContent = n.dalej; });
       document.querySelectorAll('[data-cy-kolo]').forEach(e => e.setAttribute('stroke', wl ? '#34d399' : '#7d93a8'));
       document.querySelectorAll('[data-cy-strzalka]').forEach(e => e.setAttribute('fill', wl ? '#34d399' : '#7d93a8'));
       document.querySelectorAll('[data-cy-rura]').forEach(e => { e.setAttribute('class', wl ? 'pipe-flow' : ''); e.setAttribute('opacity', wl ? '0.95' : '0.4'); });
@@ -3908,19 +3965,16 @@
     function cyPokaz(d) {
       // pamięć serwera przez chwilę oddaje stary stan, więc starszy nie zastępuje nowszego
       const wiek = x => Math.max(x.t || 0, x.blad ? x.blad.t : 0);
-      if (cyDane && wiek(d) < wiek(cyDane)) return;
+      // zmiana, której serwer nie zapisał, jest pamiętana w przeglądarce: po odświeżeniu strony serwer
+      // oddałby stan sprzed niej bez żadnego śladu błędu
+      if (d.niezapisany && typeof d.wl === 'boolean') cyNiezapisany({ wl: d.wl, t: d.t });
+      const z = cyZNiezapisanym(d, cyNiezapisany());
+      if (z.czysc) cyNiezapisany(null);
+      d = z.d;
+      cyBrakOd = 0;                               // serwer właśnie odpowiedział
+      if (cyDane && wiek(d) < wiek(cyDane)) return cyOpisz();
       cyDane = d;
-      const kiedy = d.t ? new Date(d.t).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-      const kto = { harmonogram: 'harmonogram', panel: 'zmiana z panelu', gniazdko: 'zmiana poza panelem' }[d.zrodlo];
-      let t = !d.polaczona ? 'Gniazdko nie jest jeszcze podłączone do serwera.'
-        : typeof d.wl !== 'boolean' ? 'Stan gniazdka nie jest jeszcze znany.'
-        : (d.wl ? 'Pracuje' : 'Stoi') + ', sprawdzone ' + kiedy + (kto ? ' (' + kto + ')' : '') + '.';
-      if (d.polaczona) t += ' ' + (d.nastepna ? cyCoDalej(d) : d.harmonogram ? 'Harmonogram działa.' : 'Harmonogram jest wyłączony.');
-      document.getElementById('cyStan').textContent = t;
-      // serwer sprawdza gniazdko co pół godziny; dłuższa cisza znaczy, że nie działa jego drugi Cron Trigger
-      const cisza = d.polaczona && d.harmonogram && !d.blad && d.t && d.teraz - d.t > 3 * 3600000;
-      document.getElementById('cyBlad').textContent = d.blad ? 'Ostatnia próba się nie udała: ' + d.blad.txt
-        : cisza ? 'Serwer od ponad 3 godzin nie sprawdzał gniazdka. Sprawdź w Cloudflare Cron Trigger */5 * * * *.' : '';
+      cyOpisz();
       document.getElementById('cyKarta').style.display = '';
       // bez działającego harmonogramu pola godzin są widoczne od razu; działający wczytuje dopiero „Pokaż harmonogram”
       const plan = document.getElementById('cyPlan');
@@ -3929,7 +3983,20 @@
         plan.style.display = '';
         document.getElementById('cyWl').checked = true;
       }
+    }
+    // zdania w karcie i napisy na schematach z tego, co wiadomo teraz
+    function cyOpisz() {
+      const d = cyDane;
+      if (!d) return;
+      const k = cyStanKarty(d, { teraz: Date.now(), brakOd: cyBrakOd, coDalej: d.nastepna ? cyCoDalej(d) : '' });
+      document.getElementById('cyStan').textContent = k.stan;
+      document.getElementById('cyBlad').textContent = k.blad;
       cyRysuj();
+    }
+    // nieudany odczyt: karta i schematy przestają pokazywać stan z pamięci jako bieżący
+    function cyBrakPolaczenia() {
+      if (!cyBrakOd) cyBrakOd = Date.now();
+      cyOpisz();
     }
     async function cyPost(body) {
       const r = await fetch(LIVE_URL + 'cyrkulacja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
@@ -3959,14 +4026,16 @@
       const okno = document.getElementById('cyOkno'), ok = document.getElementById('cyOknoOk'), blad = document.getElementById('cyOknoBlad');
       cyWysylam = true; ok.disabled = true; blad.textContent = '';
       cyRysuj();
-      let wynik = '', dobrze = false, pytaj = null;
+      let wynik = '', dobrze = false, pytaj = null, niezapisany = false, brak = false;
       try {
         const [r, j] = await cyPost(body);
         if (j.klucz) cyKluczUstaw(j.klucz);
         if (r.ok) {
-          dobrze = true;
+          niezapisany = j.niezapisany === true;
+          dobrze = !niezapisany;
           cyPokaz(j);
-          wynik = (j.wl ? 'Pompa cyrkulacyjna włączona. ' : 'Pompa cyrkulacyjna wyłączona. ') + cyCoDalej(j);
+          wynik = (j.wl ? 'Pompa cyrkulacyjna włączona' : 'Pompa cyrkulacyjna wyłączona')
+            + (j.niezapisany ? ' (potwierdziło gniazdko), ale serwer nie zapisał tej zmiany. Inne urządzenia zobaczą ją z opóźnieniem do 30 minut.' : '. ' + cyCoDalej(j));
         } else if (r.status === 401) {          // klucz nieważny, na przykład po zmianie PIN-u
           cyKluczUstaw('');
           pytaj = 'To urządzenie trzeba zapamiętać od nowa, na przykład po zmianie PIN-u.';
@@ -3974,12 +4043,13 @@
         if (!r.ok && !j.klucz && body.pin) pytaj = wynik;   // zły PIN: okno zostaje otwarte
       } catch (e) {
         wynik = 'Brak odpowiedzi serwera. Sprawdź stan za chwilę.';
+        brak = true;                                // nie wiadomo, czy polecenie dotarło: stan z pamięci nie jest już pewny
       } finally { cyWysylam = false; ok.disabled = false; }
-      cyRysuj();
+      if (brak) cyBrakPolaczenia(); else cyRysuj();
       if (pytaj !== null) return cyZapytajPin(body.akcja, pytaj);
       if (okno.open) okno.close();
       const out = document.getElementById('cyWynik');
-      out.textContent = wynik; out.className = 'text-sm ' + (dobrze ? 'text-emerald-300' : 'text-rose-300');
+      out.textContent = wynik; out.className = 'text-sm ' + (dobrze ? 'text-emerald-300' : niezapisany ? 'text-orange-300' : 'text-rose-300');
       showToast(wynik, 7000);
     }
     async function cyZapomnij() {
@@ -3994,6 +4064,7 @@
       return lista.map(p => g(p[0]) + '-' + g(p[1])).join(', ');
     }
     async function cyWczytaj() {
+      if (writeInfo && writeInfo.blad) return cyBrakPolaczenia();   // serwer przestał odpowiadać już na pytanie o swoje możliwości
       if (!writeInfo || !writeInfo.cyrkulacja) return;   // starszy serwer odpowiedziałby odczytem pompy
       try {
         // zapamiętane urządzenie widzi też godzinę następnej zmiany, publicznie serwer jej nie podaje
@@ -4004,8 +4075,8 @@
         }
         const r = await fetch(LIVE_URL + 'cyrkulacja', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
         const j = await r.json();
-        if (r.ok) cyPokaz(j);
-      } catch (e) { /* karta zostaje z ostatnim stanem */ }
+        if (r.ok) cyPokaz(j); else cyBrakPolaczenia();
+      } catch (e) { cyBrakPolaczenia(); }   // ostatni stan zostaje tylko jako „sprawdzone o …”
     }
     async function cyWyslij(akcja) {
       const pin = document.getElementById('cyPin'), out = document.getElementById('cyWynik'), plan = document.getElementById('cyPlan');
@@ -4127,12 +4198,41 @@
     let refreshBusy = false;
     let lastRefreshAt = 0;
     let lastShown = null;                       // { json, src } - to, co jest teraz na ekranie
+    let trybNieznany = null;                    // opis, gdy danych na ekranie nie wolno brać za bieżące
 
     function dataTimeMs(j) {
       const dt = j && (j.data_time || j.timestamp);
       const ms = dt ? new Date(dt).getTime() : NaN;
       return isNaN(ms) ? 0 : ms;
     }
+
+    // >>> ŚWIEŻOŚĆ DANYCH
+    // Czysta logika (testy/swiezosc.test.mjs): z kiedy naprawdę są wartości i co wolno o nich napisać.
+    const STARE_PO_MIN = 45;
+    // Kiedy pompa potwierdziła te wartości; 0 = nie wiadomo. Gdy pompa nie odpowiedziała (fresh: false),
+    // chmura oddaje wartości zapamiętane, a data_time i timestamp mówią tylko, kiedy pytano.
+    function pewnyCzasMs(j) {
+      if (!j) return 0;
+      const dt = j.fresh === false ? j.fresh_time : (j.data_time || j.timestamp);
+      const ms = dt ? new Date(dt).getTime() : NaN;
+      return isNaN(ms) ? 0 : ms;
+    }
+    // src: 'live' | 'cloud' | 'saved'. „NA ŻYWO” tylko dla odpowiedzi pompy sprzed chwili;
+    // stare dane dostają swoją godzinę (z datą, gdy są z innego dnia), a tryb pracy jest nieznany.
+    function swiezosc(j, src, teraz) {
+      const ms = pewnyCzasMs(j);
+      const wiekMin = ms ? Math.round((teraz - ms) / 60000) : null;
+      const stare = !ms || j.fresh === false || wiekMin > STARE_PO_MIN;
+      const d = new Date(ms), dzis = new Date(teraz), p2 = (n) => String(n).padStart(2, '0');
+      const hm = ms ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : '';
+      const innyDzien = ms && (teraz - ms >= 86400000 || d.toDateString() !== dzis.toDateString());
+      const kiedy = !ms ? '' : innyDzien ? `${p2(d.getDate())}.${p2(d.getMonth() + 1)} ${hm}` : hm;
+      const wiek = wiekMin === null ? '' : wiekMin < 120 ? `${wiekMin} min temu`
+        : wiekMin < 48 * 60 ? `${Math.round(wiekMin / 60)} godz. temu` : `${Math.round(wiekMin / 1440)} dni temu`;
+      const napis = !stare ? `${src === 'live' ? 'NA ŻYWO' : 'POMPA'} ${hm}` : ms ? `DANE Z ${kiedy}` : 'BRAK ŚWIEŻYCH DANYCH';
+      return { ms, wiekMin, stare, kiedy, wiek, napis, tryb: !stare ? '' : ms ? `dane z ${kiedy}` : 'brak świeżych danych' };
+    }
+    // <<< ŚWIEŻOŚĆ DANYCH
 
     async function refreshFromCloud(manualClick = false, live = true) {
       if (refreshBusy) { if (manualClick) showToast('Odświeżanie już trwa…'); return; }
@@ -4160,6 +4260,7 @@
       const useLive = mode !== 'custom' && live;
       let liveLimit = false;
       let liveShown = false;
+      let liveStale = null;                     // serwer odpowiedział, ale pompa nie: wartości zapamiętane w chmurze
       let livePromise = Promise.resolve(false);
       if (useLive) {
         lastLiveAt = Date.now();
@@ -4174,6 +4275,7 @@
             clearTimeout(tm);
             const liveJson = await resLive.json();
             if (resLive.ok && !liveJson.error) {
+              if (liveJson.fresh === false) { liveStale = liveJson; return false; }
               liveShown = true;
               showLatest(liveJson, 'live');
               return true;
@@ -4189,7 +4291,8 @@
         const resL = await fetch(latestUrl + '?t=' + Date.now(), { cache: 'no-store' });
         if (resL.ok) latestJson = await resL.json();
       } catch (_) {}
-      const newer = latestJson && (!lastShown || dataTimeMs(latestJson) >= dataTimeMs(lastShown.json));
+      const newer = latestJson && (!lastShown || dataTimeMs(latestJson) >= dataTimeMs(lastShown.json)
+        || pewnyCzasMs(latestJson) > pewnyCzasMs(lastShown.json));
       if (latestJson && !liveShown && (newer || mode === 'custom')) showLatest(latestJson, 'cloud', useLive ? 'pending' : '');
 
       // historia nie czeka na odpowiedź pompy, bo ta może trwać do 45 sekund
@@ -4210,8 +4313,14 @@
       } catch (_) {}
 
       const liveOk = await livePromise;
+      // pompa milczy: zapamiętane wartości z serwera pokazujemy tylko wtedy, gdy nic na ekranie
+      // nie ma nowszego potwierdzenia - i zawsze z ich godziną, nigdy jako „na żywo”
+      if (liveStale && (!lastShown || pewnyCzasMs(liveStale) > pewnyCzasMs(lastShown.json))) showLatest(liveStale, 'live', 'silent');
       if (liveOk) {
         if (manualClick) showToast('Pobrano dane prosto z pompy.');
+      } else if (liveStale && lastShown) {
+        setCloudStatus(lastShown.json, lastShown.src, 'silent');
+        if (manualClick) showToast('Pompa nie odpowiedziała na pytanie o aktualne dane — pokazuję ostatnie potwierdzone.');
       } else if (lastShown && (latestJson || lastShown.src !== 'saved')) {
         setCloudStatus(lastShown.json, lastShown.src, liveLimit ? 'limit' : useLive ? 'failed' : '');
         if (manualClick) showToast(liveLimit ? 'Dzienny limit odczytów na żywo wykorzystany — pokazuję ostatni zapis.' : useLive ? 'Serwer na żywo nie odpowiedział — pokazuję ostatni zapis z chmury.' : 'Pobrano ostatni zapis z chmury.');
@@ -4236,10 +4345,10 @@
     // src: 'live' (pompa odpytana teraz), 'cloud' (ostatni zapis loggera), 'saved' (zapamiętane w tej przeglądarce)
     function setCloudStatus(latestJson, src, state) {
       const statusEl = document.getElementById('cloudStatusText');
-      const dtMs = dataTimeMs(latestJson);
+      const sw = swiezosc(latestJson, src, Date.now());
+      const dtMs = sw.ms;
       const dtTxt = dtMs ? new Date(dtMs).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-      const ageMin = dtMs ? Math.round((Date.now() - dtMs) / 60000) : null;
-      const old = latestJson.fresh === false || (ageMin !== null && ageMin > 45);
+      const old = sw.stare;
       const mod = latestJson.groups && latestJson.groups.module;
       // sprężarka, wentylator, zasilanie, powrót i przepływ to dane modułu: gdy są starsze
       // niż status, nie wolno ich podpisać jako „na żywo” ani liczyć z nich stanu pracy
@@ -4247,19 +4356,30 @@
       const modOld = moduleOld(latestJson);
       const modHM = modMs ? new Date(modMs).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
       const modTxt = (mod && mod.time && !mod.fresh) ? ` • dane modułu z ${new Date(mod.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '';
-      const head = src === 'live' ? 'Na żywo z pompy: ' : src === 'cloud' ? 'Ostatni zapis z chmury: ' : 'Zapamiętane z ostatniego otwarcia: ';
-      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'limit' ? ' • dzienny limit odczytów na żywo wykorzystany, dane z zapisu automatycznego' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : '';
-      statusEl.textContent = head + dtTxt + (ageMin !== null ? ` (${ageMin} min temu)` : '') + (latestJson.fresh === false ? ' — dane z wcześniejszego zapytania' : '') + modTxt + tail;
+      const zrodlo = src === 'live' ? 'Serwer na żywo' : src === 'cloud' ? 'Ostatni zapis z chmury' : 'Zapamiętane z ostatniego otwarcia';
+      const head = src === 'live' ? 'Na żywo z pompy: ' : zrodlo + ': ';
+      const tail = state === 'pending' ? ' • pytam pompę o aktualne dane…' : state === 'limit' ? ' • dzienny limit odczytów na żywo wykorzystany, dane z zapisu automatycznego' : state === 'failed' ? ' • odczyt na żywo teraz nie odpowiedział' : state === 'silent' ? ' • pompa nie odpowiedziała na pytanie o aktualne dane' : '';
+      statusEl.textContent = (!old ? head + dtTxt + ` (${sw.wiek})`
+        : dtMs ? `${zrodlo}: ostatnie potwierdzone dane pompy z ${dtTxt} (${sw.wiek})`
+        : `${zrodlo}: pompa nie odpowiedziała i nie wiadomo, z kiedy są pokazane wartości`) + modTxt + tail;
       statusEl.className = old || modOld ? 'text-xs text-orange-400' : 'text-xs text-emerald-400';
-      setBadge(src === 'live' ? 'NA ŻYWO' : src === 'cloud' ? 'CHMURA 24/7' : 'ZAPAMIĘTANE', old || modOld ? 'orange' : src === 'saved' ? 'sky' : 'emerald');
+      setBadge(src === 'live' ? (old ? 'POMPA MILCZY' : 'NA ŻYWO') : src === 'cloud' ? 'CHMURA 24/7' : 'ZAPAMIĘTANE', old || modOld ? 'orange' : src === 'saved' ? 'sky' : 'emerald');
       const lbl = document.getElementById('liveLabel');
-      if (lbl && dtMs) lbl.textContent = `${src === 'live' ? 'NA ŻYWO' : 'POMPA'} ${new Date(dtMs).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}${state === 'pending' ? ' ⟳' : ''}`;
-      if (modOld) {
-        if (lbl) lbl.textContent = (modHM ? `SPRĘŻARKA Z ${modHM}` : 'BRAK DANYCH SPRĘŻARKI') + (state === 'pending' ? ' ⟳' : '');
-        const st = document.getElementById('kpiStatus');
-        st.textContent = 'NIEZNANY'; st.className = 'text-xl font-bold text-orange-400';
-        document.getElementById('kpiStatusSub').textContent = modHM ? `dane sprężarki z ${modHM}` : 'brak danych sprężarki';
-      }
+      const czeka = state === 'pending' ? ' ⟳' : '';
+      // stare dane: ich godzina zamiast „NA ŻYWO”, a trybu pracy nie zgadujemy. Sprężarka, wentylator,
+      // zasilanie, powrót i przepływ to dane modułu: gdy tylko one są stare, obowiązuje to samo.
+      if (lbl) lbl.textContent = (old || !modOld ? sw.napis : modHM ? `SPRĘŻARKA Z ${modHM}` : 'BRAK DANYCH SPRĘŻARKI') + czeka;
+      trybNieznany = old ? sw.tryb : modOld ? (modHM ? `dane sprężarki z ${modHM}` : 'brak danych sprężarki') : null;
+      pokazTrybNieznany();
+    }
+
+    // Tryb pracy „NIEZNANY”, gdy danych na ekranie nie wolno brać za bieżące. Trzyma się także po
+    // ponownym narysowaniu ekranu (np. po odczycie czujników), dopóki nie przyjdą świeże dane.
+    function pokazTrybNieznany() {
+      if (trybNieznany === null || demoMode) return;
+      const st = document.getElementById('kpiStatus');
+      st.textContent = 'NIEZNANY'; st.className = 'text-xl font-bold text-orange-400';
+      document.getElementById('kpiStatusSub').textContent = trybNieznany;
     }
 
     function showLatest(latestJson, src, state) {
@@ -4269,6 +4389,7 @@
       }
       if (simTimer) toggleSimulation();
       currentData = {};
+      trybNieznany = null;                // o tym, czy tryb wolno pokazać, decyduje niżej setCloudStatus
       renderDashboard(latestJson);
       lastShown = { json: latestJson, src };
       setCloudStatus(latestJson, src, state || '');
@@ -4303,6 +4424,7 @@
     function applyPreset(key) {
       activePresetKey = key;
       setBadge('PRESET', 'sky');
+      trybNieznany = null;
       renderDashboard({ ...BEZ_CZASU, ...PRESETS[key] });
       ['co', 'defrost', 'cwu', 'standby'].forEach(k => {
         document.getElementById('btnPreset-' + k).className = k === key
@@ -4353,6 +4475,7 @@
       try {
         const parsed = JSON.parse(document.getElementById('manualJsonInput').value);
         setBadge('TEST JSON', 'orange');
+        trybNieznany = null;
         renderDashboard(parsed);
         msg.textContent = 'Zastosowano dane JSON.'; msg.className = 'text-xs text-emerald-400';
         showToast('Zaktualizowano dashboard danymi JSON.');
