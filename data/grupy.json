@@ -2,7 +2,7 @@
  "grupy": {
   "00": {
    "tytul": "Parametry",
-   "czas": "2026-12-31T10:30:50Z",
+   "czas": "2026-12-31T13:46:06Z",
    "kompletna": true,
    "pozycje": [
     {
@@ -56,11 +56,11 @@
     {
      "pid": 414,
      "nazwa": "Zadana temp. CWU",
-     "wartosc": 44,
+     "wartosc": 46,
      "jedn": "°C",
      "min": 20,
      "max": 60,
-     "raw": 44,
+     "raw": 46,
      "flaga": 0,
      "typ": 1,
      "rmin": 20,
@@ -8815,10 +8815,10 @@
   }
  },
  "ostatnie_zapytanie": {
-  "t": 1798723845590,
-  "grupa": "0d",
-  "sesja": "5f697d",
-  "wyslano": "01 5f 69 7d 03 00 00 0d",
+  "t": 1798724758174,
+  "grupa": "00",
+  "sesja": "acec75",
+  "wyslano": "01 ac ec 75 03 00 00 00",
   "send_ok": true,
   "blokow": 10
  },
