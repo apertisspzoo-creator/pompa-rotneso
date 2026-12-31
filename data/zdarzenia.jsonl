@@ -41,3 +41,4 @@
 {"ts":"2026-12-31T05:30:41Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":45,"na":44}
 {"ts":"2026-12-31T07:30:54Z","typ":"zmiana_nastawy","pole":"SET_CO","z":35,"na":31}
 {"ts":"2026-12-31T10:00:44Z","typ":"zmiana_nastawy","pole":"SET_CO","z":31,"na":30}
+{"ts":"2026-12-31T13:30:44Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":44,"na":46}
