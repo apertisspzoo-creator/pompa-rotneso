@@ -37,3 +37,5 @@
 {"ts":"2026-12-30T22:45:41Z","typ":"rozmrazanie","ta":6.6,"roznica_przed":null,"rh":null}
 {"ts":"2026-12-31T00:30:31Z","typ":"usterka","falownik":null,"pompa_obiegowa":5}
 {"ts":"2026-12-31T04:31:07Z","typ":"zmiana_nastawy","pole":"SET_CO","z":29,"na":36}
+{"ts":"2026-12-31T05:30:41Z","typ":"zmiana_nastawy","pole":"SET_CO","z":36,"na":35}
+{"ts":"2026-12-31T05:30:41Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":45,"na":44}
