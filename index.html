@@ -746,6 +746,7 @@
       <div>
         <h2 class="text-lg font-bold text-slate-100">Czujniki w domu</h2>
         <p id="czStan" class="text-sm text-slate-300" role="status">Wczytuję…</p>
+        <p id="czStanSalon" class="hidden mt-1 text-sm font-bold text-orange-300" role="status"></p>
       </div>
       <div class="cz-uklad">
         <div class="cz-karta overflow-hidden">
@@ -3535,7 +3536,6 @@
     // Sterownik wysyła odczyty do serwera co 5 minut, panel tylko je czyta.
     // Miejsca są przypisane do adresów czujników, nigdy do kolejności na linii.
     // =========================================================================
-    const CZ_STARE_MS = 20 * 60 * 1000;    // starszego odczytu nie pokazujemy na głównym schemacie
     const CZ_MIEJSCA = {
       g2z: { n: 'Piętro, zasilanie', k: 'zasilanie', para: 'g2p', o: 'Woda wchodząca do podłogówki na piętrze.' },
       g2p: { n: 'Piętro, powrót', k: 'powrót', para: 'g2z', o: 'Woda wracająca z podłogówki na piętrze.' },
@@ -3624,11 +3624,38 @@
           <g transform="translate(${dx},${dy}) scale(${s})" clip-path="url(#czRama)">${dom}</g><g transform="translate(${tx},${ty})">${tech}</g>`;
       } };
     })();
+    // >>> STAN CZUJNIKÓW (ten blok sprawdza testy/czujniki-panel.test.mjs)
+    const CZ_STARE_MS = 20 * 60 * 1000;    // starszego odczytu nie pokazujemy na głównym schemacie
     const czF = v => v == null ? '—' : v.toFixed(1).replace('.', ',');
     const czSr = (a, b) => a == null || b == null ? null : (a + b) / 2;
     const czGodzina = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-    const czKiedy = ms => new Date(ms).toDateString() === new Date().toDateString() ? czGodzina(ms)
+    const czTenDzien = (ms, teraz) => new Date(ms).toDateString() === new Date(teraz).toDateString();
+    const czKiedy = (ms, teraz = Date.now()) => czTenDzien(ms, teraz) ? czGodzina(ms)
       : new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }) + ', ' + czGodzina(ms);
+    // Salon to osobny czujnik (Bluetooth), który może zamilknąć, gdy 9 czujników na rurach działa. Liczymy go, odkąd
+    // serwer ma jego odczyt. Gdy milczy cały sterownik, przyczyna jest jedna, więc salonu osobno nie wymieniamy.
+    function czNaglowek({ teraz, ostatni, dziala, bez, swieze, salon }) {
+      if (!swieze) return { txt: 'Sterownik milczy. Ostatni odczyt: ' + czKiedy(ostatni, teraz) + '. Sprawdź jego zasilanie i Wi-Fi.', uwaga: true, salon: '' };
+      const cisza = !!salon && teraz - salon.ts > CZ_STARE_MS;
+      return {
+        txt: 'Działa ' + (dziala + (salon && !cisza ? 1 : 0)) + ' z ' + (salon ? 10 : 9) + ' czujników, ostatni odczyt ' + czKiedy(ostatni, teraz) + '.'
+          + (bez ? ' Bez przypisanego miejsca: ' + bez + '.' : ''),
+        uwaga: false,
+        salon: cisza ? 'Salon nie odpowiada od ' + czKiedy(salon.ts, teraz) + '.' : ''
+      };
+    }
+    // Napisy w ramce „salon” na rysunku domu. Po dobie ciszy temperatura nic już nie mówi, więc zostaje sama data.
+    function czSalonOpis(s, teraz, swieze) {
+      const wiek = teraz - s.ts, stary = wiek > CZ_STARE_MS, d = new Date(s.ts);
+      return {
+        t: wiek < 24 * 3600000 ? czF(s.t) + '°' : '—',
+        dol: !stary ? (s.rh == null ? '' : 'wilg. ' + s.rh + '%')
+          : czTenDzien(s.ts, teraz) ? 'o ' + czGodzina(s.ts)
+          : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + czGodzina(s.ts),
+        stary, alarm: stary && swieze
+      };
+    }
+    // <<< STAN CZUJNIKÓW
     const czOstatni = () => czDane && czDane.log.length ? czDane.log[czDane.log.length - 1] : null;
     // wiek liczony zegarem serwera, bo zegar telefonu może się spieszyć
     const czSwieze = () => { const w = czOstatni(); return !!w && Date.now() + czDane.roznica - w[0] < CZ_STARE_MS; };
@@ -3698,30 +3725,33 @@
     // Czujnik pokojowy w salonie zna tylko ostatni odczyt, więc przy cofniętym suwaku podpis mówi „teraz”.
     function czRysujSalon() {
       const g = document.getElementById('cz-salon'), s = czDane && czDane.salon;
-      const wiek = s ? Date.now() + czDane.roznica - s.ts : Infinity;
-      g.style.display = s && wiek < 24 * 3600000 ? '' : 'none';
+      g.style.display = s ? '' : 'none';
       if (!s) return;
-      const stary = wiek > CZ_STARE_MS, el = k => document.getElementById('cz-salon-' + k);
+      const o = czSalonOpis(s, Date.now() + czDane.roznica, czSwieze()), el = k => document.getElementById('cz-salon-' + k);
       el('n').textContent = czPunkt === null ? 'salon' : 'salon teraz';
-      el('t').textContent = czF(s.t) + '°';
-      el('g').textContent = stary ? 'o ' + czGodzina(s.ts) : s.rh == null ? '' : 'wilg. ' + s.rh + '%';
-      g.style.opacity = stary ? .7 : 1;
-      g.querySelector('title').textContent = 'Czujnik pokojowy w salonie, odczyt ' + czKiedy(s.ts);
+      el('t').textContent = o.t;
+      el('t').setAttribute('fill', o.alarm ? '#cbd5e1' : '#fff');
+      el('g').textContent = o.dol;
+      el('g').setAttribute('fill', o.alarm ? '#fdba74' : '#cbd5e1');
+      g.querySelector('rect').setAttribute('stroke', o.alarm ? '#fb923c' : '#8fa3b7');
+      g.style.opacity = o.stary && !o.alarm ? .7 : 1;
+      g.querySelector('title').textContent = 'Czujnik pokojowy w salonie' + (o.alarm ? ' nie odpowiada, ostatni odczyt ' : ', odczyt ') + czKiedy(s.ts);
     }
     function czRysujStan(w) {
       const s = document.getElementById('czStan');
-      let txt = czKomunikat, uwaga = true;
-      if (!txt && w) {
+      let n = { txt: czKomunikat, uwaga: true, salon: '' };
+      if (!n.txt && w) {
         const o = czOstatni();
-        const dziala = o.slice(1).filter(x => x != null).length;
-        const bez = czDane.adr.filter(a => !czDane.nazwy[a]).length;
-        const nieprzypisane = bez === 0 ? '' : ' Bez przypisanego miejsca: ' + bez + '.';
-        uwaga = !czSwieze();
-        txt = uwaga ? 'Sterownik milczy. Ostatni odczyt: ' + czKiedy(o[0]) + '. Sprawdź jego zasilanie i Wi-Fi.'
-          : 'Działa ' + dziala + ' z 9 czujników, ostatni odczyt ' + czKiedy(o[0]) + '.' + nieprzypisane;
+        n = czNaglowek({
+          teraz: Date.now() + czDane.roznica, ostatni: o[0], dziala: o.slice(1).filter(x => x != null).length,
+          bez: czDane.adr.filter(a => !czDane.nazwy[a]).length, swieze: czSwieze(), salon: czDane.salon
+        });
       }
-      s.textContent = txt;
-      s.className = 'text-sm ' + (uwaga ? 'text-orange-300' : 'text-slate-300');
+      s.textContent = n.txt;
+      s.className = 'text-sm ' + (n.uwaga ? 'text-orange-300' : 'text-slate-300');
+      const sal = document.getElementById('czStanSalon');
+      sal.textContent = n.salon;
+      sal.classList.toggle('hidden', !n.salon);
     }
     const CZ_STANY = { ok: ['#34d399', 'text-emerald-300'], info: ['#38bdf8', 'text-sky-300'], uwaga: ['#fb923c', 'text-orange-300'], brak: ['#64748b', 'text-slate-400'] };
     // co robi pompa w chwili w: na żywo z bieżących danych, przy cofniętym suwaku z najbliższego zapisu historii
