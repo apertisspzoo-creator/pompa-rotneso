@@ -1,56 +1,56 @@
 {
-  "timestamp": "2027-01-01T19:45:21Z",
+  "timestamp": "2027-01-01T20:00:21Z",
   "groups": {
     "system": {
-      "time": "2027-01-01T19:45:29Z",
+      "time": "2027-01-01T20:00:28Z",
       "fresh": true
     },
     "module": {
-      "time": "2027-01-01T19:45:39Z",
+      "time": "2027-01-01T20:00:39Z",
       "fresh": true
     }
   },
-  "data_time": "2027-01-01T19:45:39Z",
+  "data_time": "2027-01-01T20:00:39Z",
   "fresh": true,
-  "fresh_time": "2027-01-01T19:45:39Z",
+  "fresh_time": "2027-01-01T20:00:39Z",
   "TA": 3.7,
-  "TR": 22.9,
-  "T5": 42.2,
-  "TWwy1": 31.3,
-  "TWwy2": 31.1,
-  "TWW1": 27.4,
+  "TR": 23.1,
+  "T5": 41.6,
+  "TWwy1": 31.2,
+  "TWwy2": 31.0,
+  "TWW1": 27.6,
   "FLOW": 1606,
   "PUMP_RPM": 3056,
   "PWM": 38.0,
-  "COMP": 50.7,
+  "COMP": 46.9,
   "FAN": 540,
-  "TD": 64.4,
-  "TS": -2.7,
-  "TCS": 31.4,
-  "TF": -2.8,
-  "PRSd": 19.0,
+  "TD": 64.2,
+  "TS": -2.4,
+  "TCS": 31.3,
+  "TF": -2.5,
+  "PRSd": 18.9,
   "EEV": 86,
   "SHPV": 0.1,
-  "TPRZECH": 11.8,
-  "INVT_KW": 1.15,
+  "TPRZECH": 12.3,
+  "INVT_KW": 1.05,
   "INVT_I": 3.8,
-  "INVT_V": 177.2,
+  "INVT_V": 158.7,
   "INVT_INFO": 0,
   "PUMP_ERR": 0,
   "S3V1": true,
   "S3V2": false,
   "S3V3": true,
   "TA_SYS": 3.7,
-  "TWOUT2": 31.1,
+  "TWOUT2": 31.0,
   "PWM_IN": 25.2,
   "WSSW": 2.0,
   "TAFD": 5.1,
-  "COMP_SET": 50.8,
-  "INVT_I_IN": 5.4,
-  "FAN_SET": 548,
+  "COMP_SET": 46.8,
+  "INVT_I_IN": 5.1,
+  "FAN_SET": 538,
   "SET_CWU": 46,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2027-01-01T19:45:21Z",
+  "SET_CWU_TIME": "2027-01-01T20:00:21Z",
   "SET_CO": 31,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -64,7 +64,7 @@
   "params": [
     {
       "label": "TR temp. pokojowa",
-      "value": 22.9,
+      "value": 23.1,
       "unit": "",
       "module": false
     },
@@ -76,13 +76,13 @@
     },
     {
       "label": "T5 temp. CWU",
-      "value": 42.2,
+      "value": 41.6,
       "unit": "",
       "module": false
     },
     {
       "label": "TWout2_ac temp. wody",
-      "value": 31.1,
+      "value": 31.0,
       "unit": "",
       "module": false
     },
@@ -112,31 +112,31 @@
     },
     {
       "label": "Temp. lameli TF",
-      "value": -2.8,
+      "value": -2.5,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TD temp. tłoczenia",
-      "value": 64.4,
+      "value": 64.2,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TS temp. ssania",
-      "value": -2.7,
+      "value": -2.4,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TCS temp.",
-      "value": 31.4,
+      "value": 31.3,
       "unit": "°C",
       "module": true
     },
     {
       "label": "Ciśnienie tłoczenia PRSd",
-      "value": 19.0,
+      "value": 18.9,
       "unit": "bar",
       "module": true
     },
@@ -160,19 +160,19 @@
     },
     {
       "label": "COMPf.SET pręd. docelowa",
-      "value": 50.8,
+      "value": 46.8,
       "unit": "rps",
       "module": true
     },
     {
       "label": "COMPf.CUR aktualna pręd.",
-      "value": 50.7,
+      "value": 46.9,
       "unit": "rps",
       "module": true
     },
     {
       "label": "INVT.Vout napięcia",
-      "value": 177.2,
+      "value": 158.7,
       "unit": "V",
       "module": true
     },
@@ -184,7 +184,7 @@
     },
     {
       "label": "Temp.T.PRZECH.",
-      "value": 11.8,
+      "value": 12.3,
       "unit": "°C",
       "module": true
     },
@@ -196,19 +196,19 @@
     },
     {
       "label": "INVT.I w prądzie",
-      "value": 5.4,
+      "value": 5.1,
       "unit": "A",
       "module": true
     },
     {
       "label": "INVT. Moc wyjściowa",
-      "value": 1.15,
+      "value": 1.05,
       "unit": "",
       "module": true
     },
     {
       "label": "FAN1.SET pręd. docelowa",
-      "value": 548,
+      "value": 538,
       "unit": "rpm",
       "module": true
     },
@@ -220,19 +220,19 @@
     },
     {
       "label": "TWW1 temp. wody",
-      "value": 27.4,
+      "value": 27.6,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TWwy1 temp.",
-      "value": 31.3,
+      "value": 31.2,
       "unit": "°C",
       "module": true
     },
     {
       "label": "TWwy2 temp.",
-      "value": 31.1,
+      "value": 31.0,
       "unit": "°C",
       "module": true
     },
