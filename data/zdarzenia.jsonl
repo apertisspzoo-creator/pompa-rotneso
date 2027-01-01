@@ -46,3 +46,5 @@
 {"ts":"2027-01-01T02:15:36Z","typ":"zmiana_nastawy","pole":"SET_CO","z":29,"na":33}
 {"ts":"2027-01-01T02:15:36Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":46,"na":45}
 {"ts":"2027-01-01T05:45:41Z","typ":"rozmrazanie","ta":3.3,"roznica_przed":9.0,"rh":null}
+{"ts":"2027-01-01T07:15:34Z","typ":"zmiana_nastawy","pole":"SET_CO","z":33,"na":31}
+{"ts":"2027-01-01T07:15:34Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":45,"na":46}
