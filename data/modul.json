@@ -14,6 +14,9 @@
  "stan": {
   "ostatnie_t": 1798843525242,
   "braki": 0,
-  "ostatnia_odpowiedz_t": 1798843535041
+  "ostatnia_odpowiedz_t": 1798843535041,
+  "bez_statusu": [
+   1798844492
+  ]
  }
 }

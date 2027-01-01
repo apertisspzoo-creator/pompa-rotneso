@@ -1,17 +1,17 @@
 {
-  "timestamp": "2027-01-01T22:45:17Z",
+  "timestamp": "2027-01-01T23:00:21Z",
   "groups": {
     "system": {
-      "time": "2027-01-01T22:45:25Z",
-      "fresh": true
+      "time": "2027-01-01T22:45:22Z",
+      "fresh": false
     },
     "module": {
-      "time": "2027-01-01T22:45:35Z",
-      "fresh": true
+      "time": "2027-01-01T22:45:33Z",
+      "fresh": false
     }
   },
-  "data_time": "2027-01-01T22:45:35Z",
-  "fresh": true,
+  "data_time": "2027-01-01T22:45:33Z",
+  "fresh": false,
   "fresh_time": "2027-01-01T22:45:35Z",
   "TA": 6.9,
   "TR": 22.0,
@@ -50,7 +50,7 @@
   "FAN_SET": 0,
   "SET_CWU": 46,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2027-01-01T22:45:17Z",
+  "SET_CWU_TIME": "2027-01-01T23:00:21Z",
   "SET_CO": 31,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
@@ -62,48 +62,6 @@
   "switch": true,
   "mode": "auto",
   "params": [
-    {
-      "label": "TR temp. pokojowa",
-      "value": 22.0,
-      "unit": "",
-      "module": false
-    },
-    {
-      "label": "TA' temp. otoczenia",
-      "value": 6.9,
-      "unit": "",
-      "module": false
-    },
-    {
-      "label": "T5 temp. CWU",
-      "value": 38.0,
-      "unit": "",
-      "module": false
-    },
-    {
-      "label": "TWout2_ac temp. wody",
-      "value": 32.6,
-      "unit": "",
-      "module": false
-    },
-    {
-      "label": "Wyjście S3V1",
-      "value": "OFF",
-      "unit": "",
-      "module": false
-    },
-    {
-      "label": "Wyjście S3V2",
-      "value": "OFF",
-      "unit": "",
-      "module": false
-    },
-    {
-      "label": "Wyjście S3V3",
-      "value": "ON",
-      "unit": "",
-      "module": false
-    },
     {
       "label": "EEVm.CUR krok",
       "value": 336,
@@ -271,6 +229,48 @@
       "value": 0,
       "unit": "",
       "module": true
+    },
+    {
+      "label": "TR temp. pokojowa",
+      "value": 22.0,
+      "unit": "",
+      "module": false
+    },
+    {
+      "label": "TA' temp. otoczenia",
+      "value": 6.9,
+      "unit": "",
+      "module": false
+    },
+    {
+      "label": "T5 temp. CWU",
+      "value": 38.0,
+      "unit": "",
+      "module": false
+    },
+    {
+      "label": "TWout2_ac temp. wody",
+      "value": 32.6,
+      "unit": "",
+      "module": false
+    },
+    {
+      "label": "Wyjście S3V1",
+      "value": "OFF",
+      "unit": "",
+      "module": false
+    },
+    {
+      "label": "Wyjście S3V2",
+      "value": "OFF",
+      "unit": "",
+      "module": false
+    },
+    {
+      "label": "Wyjście S3V3",
+      "value": "ON",
+      "unit": "",
+      "module": false
     }
   ]
 }
