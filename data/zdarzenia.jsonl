@@ -50,3 +50,4 @@
 {"ts":"2027-01-01T07:15:34Z","typ":"zmiana_nastawy","pole":"SET_CWU","z":45,"na":46}
 {"ts":"2027-01-01T12:30:38Z","typ":"zmiana_nastawy","pole":"SET_CO","z":31,"na":30}
 {"ts":"2027-01-01T19:30:44Z","typ":"zmiana_nastawy","pole":"SET_CO","z":30,"na":31}
+{"ts":"2027-01-01T20:30:41Z","typ":"usterka","falownik":null,"pompa_obiegowa":5}
