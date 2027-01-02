@@ -1,15 +1,15 @@
 {
- "timestamp": "2027-01-02T00:30:41Z",
+ "timestamp": "2027-01-02T00:45:20Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "bb1fa9",
+   "session": "b58926",
    "ok": true,
    "msg": null
   },
   {
    "page": "retry",
-   "session": "64d648",
+   "session": "0cb056",
    "ok": true
   }
  ],
@@ -21,8 +21,15 @@
   "wyslano": false,
   "powod": "pompa nie odpowiedziała na zapytanie o status"
  },
- "log_count": 0,
- "log": [],
+ "log_count": 1,
+ "log": [
+  {
+   "t": 1798850559071,
+   "type": 7,
+   "code": "mod_stat_data_00",
+   "hex": ""
+  }
+ ],
  "publish_3h": [
   {
    "t": 1798826421797,
@@ -308,16 +315,16 @@
    "set": 31,
    "max": 65,
    "min": 25,
-   "cur": 44.3,
+   "cur": 31.6,
    "head": "02 01 02 01 04 01",
    "mode": "reczny"
   },
   "dhw": {
    "on": true,
-   "set": 46,
+   "set": 45,
    "max": 60,
    "min": 20,
-   "cur": 37.0,
+   "cur": 44.3,
    "head": "02 01 02 01 04 01",
    "mode": "reczny"
   }
@@ -365,19 +372,19 @@
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "zone1_func_info": {
-   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 1f 00 41 00 19 00 33 04 01 03 00 05 01 01 bb 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 1f 00 41 00 19 00 33 04 01 03 00 05 01 01 3c 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
   },
   "zone1_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "zone2_func_info": {
-   "hex": "01 01 01 01 00 00 00 32 02 01 02 01 04 01 00 00 00 00 00 00 00 33 04 01 03 00 05 01 01 bb 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 00 00 32 02 01 02 01 04 01 00 00 00 00 00 00 00 33 04 01 03 00 05 01 01 3d 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
   },
   "zone2_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "dhw_func_info": {
-   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 2e 00 3c 00 14 00 36 04 01 03 00 05 01 01 72 00 37 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 03 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 2d 00 3c 00 14 00 36 04 01 03 00 05 01 01 bb 00 37 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 03 07 01 07 00 00 00 07 01 08 00 "
   },
   "dhw_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
