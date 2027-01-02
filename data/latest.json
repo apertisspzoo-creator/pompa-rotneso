@@ -1,5 +1,5 @@
 {
-  "timestamp": "2027-01-02T07:00:18Z",
+  "timestamp": "2027-01-02T07:15:17Z",
   "groups": {
     "system": {
       "time": null,
@@ -50,7 +50,7 @@
   "FAN_SET": 0,
   "SET_CWU": 45,
   "SET_CWU_SRC": "dhw_func_info",
-  "SET_CWU_TIME": "2027-01-02T07:00:18Z",
+  "SET_CWU_TIME": "2027-01-02T07:15:17Z",
   "SET_CO": 31,
   "SET_CO_SRC": "zone1_func_info",
   "ZONE1_ON": true,
