@@ -1,20 +1,20 @@
 {
- "timestamp": "2027-01-02T08:45:19Z",
+ "timestamp": "2027-01-02T09:00:23Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "894733",
+   "session": "21fe85",
    "ok": true,
    "msg": null
   },
   {
    "page": "retry",
-   "session": "2fb80f",
+   "session": "cc442c",
    "ok": true
   }
  ],
  "errors": [],
- "diag": true,
+ "diag": false,
  "diag_t": 1798879520,
  "got_response": false,
  "modul": {
@@ -3261,5 +3261,5 @@
    "session": "prev"
   }
  ],
- "api_calls": 45
+ "api_calls": 23
 }
