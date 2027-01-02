@@ -1,15 +1,15 @@
 {
- "timestamp": "2027-01-02T00:45:20Z",
+ "timestamp": "2027-01-02T01:00:22Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "b58926",
+   "session": "85a06c",
    "ok": true,
    "msg": null
   },
   {
    "page": "retry",
-   "session": "0cb056",
+   "session": "cb4ce4",
    "ok": true
   }
  ],
@@ -378,7 +378,7 @@
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "zone2_func_info": {
-   "hex": "01 01 01 01 00 00 00 32 02 01 02 01 04 01 00 00 00 00 00 00 00 33 04 01 03 00 05 01 01 3d 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 00 00 32 02 01 02 01 04 01 00 00 00 00 00 00 00 33 04 01 03 00 05 01 01 3a 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
   },
   "zone2_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
