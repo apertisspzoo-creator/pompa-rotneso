@@ -1,15 +1,15 @@
 {
- "timestamp": "2027-01-02T01:15:17Z",
+ "timestamp": "2027-01-02T01:30:18Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "c134e3",
+   "session": "fff61d",
    "ok": true,
    "msg": null
   },
   {
    "page": "retry",
-   "session": "583978",
+   "session": "0f16f1",
    "ok": true
   }
  ],
@@ -21,15 +21,8 @@
   "wyslano": false,
   "powod": "pompa nie odpowiedziała na zapytanie o status"
  },
- "log_count": 1,
- "log": [
-  {
-   "t": 1798850559071,
-   "type": 7,
-   "code": "mod_stat_data_00",
-   "hex": ""
-  }
- ],
+ "log_count": 0,
+ "log": [],
  "publish_3h": [
   {
    "t": 1798826421797,
@@ -3498,5 +3491,5 @@
    "session": "prev"
   }
  ],
- "api_calls": 24
+ "api_calls": 23
 }
