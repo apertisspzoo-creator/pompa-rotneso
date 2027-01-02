@@ -1,15 +1,15 @@
 {
- "timestamp": "2027-01-02T10:30:22Z",
+ "timestamp": "2027-01-02T10:45:17Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "d09e6a",
+   "session": "0bd963",
    "ok": true,
    "msg": null
   },
   {
    "page": "retry",
-   "session": "2b38cf",
+   "session": "73451c",
    "ok": true
   }
  ],
@@ -72,7 +72,7 @@
    "set": 31,
    "max": 65,
    "min": 25,
-   "cur": 31.6,
+   "cur": 31.1,
    "head": "02 01 02 01 04 01",
    "mode": "reczny"
   },
@@ -81,7 +81,7 @@
    "set": 45,
    "max": 60,
    "min": 20,
-   "cur": 40.9,
+   "cur": 45.0,
    "head": "02 01 02 01 04 01",
    "mode": "reczny"
   }
@@ -135,19 +135,19 @@
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "zone1_func_info": {
-   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 1f 00 41 00 19 00 33 04 01 03 00 05 01 01 3c 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 1f 00 41 00 19 00 33 04 01 03 00 05 01 01 37 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
   },
   "zone1_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "zone2_func_info": {
-   "hex": "01 01 01 01 00 00 00 32 02 01 02 01 04 01 00 00 00 00 00 00 00 33 04 01 03 00 05 01 01 3a 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 00 00 32 02 01 02 01 04 01 00 00 00 00 00 00 00 33 04 01 03 00 05 01 01 37 00 35 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 02 07 01 07 00 00 00 07 01 08 00 "
   },
   "zone2_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "dhw_func_info": {
-   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 2d 00 3c 00 14 00 36 04 01 03 00 05 01 01 99 00 37 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 03 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 2d 00 3c 00 14 00 36 04 01 03 00 05 01 01 c2 00 37 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 03 07 01 07 00 00 00 07 01 08 00 "
   },
   "dhw_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
