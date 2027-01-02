@@ -12,9 +12,9 @@
   "uwaga": "Próbka zapytania aplikacji Smart Life z logów pompy. Nie edytować ręcznie."
  },
  "stan": {
-  "ostatnie_t": 1798843525242,
+  "ostatnie_t": 1798887628473,
   "braki": 0,
-  "ostatnia_odpowiedz_t": 1798843535041,
+  "ostatnia_odpowiedz_t": 1798887638698,
   "bez_statusu": [
    1798844492
   ]
