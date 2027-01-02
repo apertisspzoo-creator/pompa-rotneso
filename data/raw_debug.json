@@ -1,15 +1,15 @@
 {
- "timestamp": "2027-01-02T03:45:35Z",
+ "timestamp": "2027-01-02T04:00:24Z",
  "query": [
   {
    "page": "08 00 00",
-   "session": "16eaef",
+   "session": "0ad6fb",
    "ok": true,
    "msg": null
   },
   {
    "page": "retry",
-   "session": "5ad4f1",
+   "session": "3e7ec4",
    "ok": true
   }
  ],
@@ -94,7 +94,7 @@
    "set": 45,
    "max": 60,
    "min": 20,
-   "cur": 44.3,
+   "cur": 40.9,
    "head": "02 01 02 01 04 01",
    "mode": "reczny"
   }
@@ -160,7 +160,7 @@
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   },
   "dhw_func_info": {
-   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 2d 00 3c 00 14 00 36 04 01 03 00 05 01 01 bb 00 37 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 03 07 01 07 00 00 00 07 01 08 00 "
+   "hex": "01 01 01 01 00 01 00 32 02 01 02 01 04 01 00 2d 00 3c 00 14 00 36 04 01 03 00 05 01 01 99 00 37 03 01 04 01 00 02 00 03 00 34 05 bc 05 bc 00 ca 03 01 05 00 00 02 00 03 00 00 05 bc 05 bc 00 ca 07 01 06 00 00 03 07 01 07 00 00 00 07 01 08 00 "
   },
   "dhw_func_cmd": {
    "str": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -3274,5 +3274,5 @@
    "session": "prev"
   }
  ],
- "api_calls": 24
+ "api_calls": 23
 }
